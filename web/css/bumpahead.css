@@ -1,4 +1,4 @@
-/* Kuzhi — shared styles. High contrast, large targets, readable in sunlight. */
+/* BumpAhead — shared styles. High contrast, large targets, readable in sunlight. */
 :root {
   --bg: #0f1115;
   --panel: #1a1d24;
@@ -36,6 +36,7 @@ h1, h2, h3 { margin: 0 0 .4em; line-height: 1.2; }
   display: inline-flex; align-items: center; justify-content: center; gap: .4em;
   min-height: 52px; padding: 0 22px; border-radius: var(--radius); border: 0;
   background: var(--accent); color: #111; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  text-decoration: none;
 }
 .btn.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
 .btn.danger { background: var(--danger); color: #fff; }

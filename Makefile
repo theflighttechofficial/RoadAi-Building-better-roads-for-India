@@ -1,4 +1,4 @@
-# Kuzhi — one-command tasks. On Windows without make, run the commands after each target by hand
+# BumpAhead — one-command tasks. On Windows without make, run the commands after each target by hand
 # (use .venv\Scripts\ instead of .venv/bin/).
 
 PY ?= python3
@@ -17,16 +17,16 @@ setup:
 	$(BIN)/python -m pip install -e ".[dev,eval]"
 
 demo:
-	$(BIN)/kuzhi demo
+	$(BIN)/bumpahead demo
 
 test:
 	$(BIN)/python -m pytest -q
 
 rebuild:
-	$(BIN)/kuzhi rebuild
+	$(BIN)/bumpahead rebuild
 
 eval:
-	$(BIN)/kuzhi eval all
+	$(BIN)/bumpahead eval all
 
 zip:
 	bash scripts/package_zip.sh

@@ -24,8 +24,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from kuzhi import config
-from kuzhi.geo import interp_heading
+from bumpahead import config
+from bumpahead.geo import interp_heading
 
 
 def default_params() -> dict[str, float]:

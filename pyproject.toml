@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kuzhi"
+name = "bumpahead"
 version = "0.1.0"
 description = "Phone-based pothole early-warning network for two-wheeler riders"
 readme = "README.md"
@@ -28,13 +28,13 @@ vision = ["ultralytics>=8.3", "opencv-python-headless>=4.9"]
 eval = ["matplotlib>=3.8"]
 
 [project.scripts]
-kuzhi = "kuzhi.cli:app"
+bumpahead = "bumpahead.cli:app"
 
 [tool.setuptools.packages.find]
-include = ["kuzhi*"]
+include = ["bumpahead*"]
 
 [tool.setuptools.package-data]
-kuzhi = ["*.json"]
+bumpahead = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

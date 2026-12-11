@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kuzhi — hazard map and fix-first list</title>
+  <title>BumpAhead — hazard map and fix-first list</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/kuzhi.css">
+  <link rel="stylesheet" href="css/bumpahead.css">
   <style>
     #map { height: 62vh; border-radius: var(--radius); border: 1px solid var(--line); }
     .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
@@ -22,9 +23,9 @@
 </head>
 <body>
 <main class="wrap">
-  <div class="brand"><b>Kuzhi</b><span>Hazard map · fix-first list</span></div>
+  <div class="brand"><a href="./" style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><img src="img/logo.svg" alt="" width="30" height="30"><b>BumpAhead</b></a><span>Hazard map · fix-first list</span></div>
   <div id="synthetic" class="notice" hidden>Demo data: these rides are SYNTHETIC (made up by
-    <code>kuzhi seed-demo</code>), not field data.</div>
+    <code>bumpahead seed-demo</code>), not field data.</div>
 
   <div class="bar">
     <div class="legend">
@@ -121,7 +122,7 @@ function draw() {
     tr.onclick = () => { map.setView([h.lat, h.lon], 18); markers.get(h.id)?.openPopup(); };
     rows.appendChild(tr);
   });
-  if (!hazards.length) rows.innerHTML = `<tr><td colspan="8" class="muted">No hazards yet. Record rides, or run <code>kuzhi seed-demo</code>.</td></tr>`;
+  if (!hazards.length) rows.innerHTML = `<tr><td colspan="8" class="muted">No hazards yet. Record rides, or run <code>bumpahead seed-demo</code>.</td></tr>`;
 }
 
 document.getElementById("show-retired").onchange = draw;

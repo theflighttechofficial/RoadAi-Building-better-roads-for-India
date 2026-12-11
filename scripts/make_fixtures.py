@@ -2,7 +2,7 @@
 
 Writes tests/fixtures/bumps_cases.json: synthetic accelerometer + GPS streams with
 - expect_count: how many bump events the case is designed to produce (intent)
-- expected:     the events kuzhi/bumps.py produces (golden output for the JS mirror)
+- expected:     the events bumpahead/bumps.py produces (golden output for the JS mirror)
 
 Run after changing the detector or its constants:  python scripts/make_fixtures.py
 The signals are synthetic (seeded noise + damped-sine jolts), not real rides.
@@ -19,8 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from kuzhi.bumps import GpsFix, default_params, detect
-from kuzhi.geo import offset_latlon
+from bumpahead.bumps import GpsFix, default_params, detect
+from bumpahead.geo import offset_latlon
 
 HZ = 60
 T0 = 1765440000.0  # fixed unix time so fixtures never change
@@ -138,8 +138,8 @@ WARN_CASES = [
 
 
 def main_warn() -> None:
-    from kuzhi.warn import default_params as warn_params
-    from kuzhi.warn import replay, warn_distance
+    from bumpahead.warn import default_params as warn_params
+    from bumpahead.warn import replay, warn_distance
 
     out = {
         "params": warn_params(),

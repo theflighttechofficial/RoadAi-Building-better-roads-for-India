@@ -7,12 +7,12 @@ import io
 
 import pytest
 
-from kuzhi import config, store
-from kuzhi.db import init_db, session_scope
-from kuzhi.demo import seed_demo
-from kuzhi.hazards import rebuild
-from kuzhi.report import COLUMNS, fix_first_rows, to_csv, to_html
-from kuzhi.warn import replay
+from bumpahead import config, store
+from bumpahead.db import init_db, session_scope
+from bumpahead.demo import seed_demo
+from bumpahead.hazards import rebuild
+from bumpahead.report import COLUMNS, fix_first_rows, to_csv, to_html
+from bumpahead.warn import replay
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +49,7 @@ def test_seed_demo_is_repeatable(seeded, db_path):
 def test_replay_ride_session_warns_before_confirmed_hazards(seeded, db_path):
     with session_scope(db_path) as s:
         track = store.export_session(s, "synthetic-ride-8")["track"]
-        from kuzhi.server.routes.hazards import list_hazards
+        from bumpahead.server.routes.hazards import list_hazards
 
         hazards = list_hazards(bbox=None, status="all", db=s)
     warnings = replay(track, hazards, "en")
@@ -81,3 +81,14 @@ def test_api_report_and_session_list(client, db_path):
     for page in ("/map.html", "/replay.html", "/ride.html", "/tests.html",
                  "/vendor/leaflet/leaflet.js", "/fixtures/warn_cases.json"):
         assert client.get(page).status_code == 200, page
+
+
+def test_stats_endpoint(client, db_path):
+    assert client.get("/api/stats").json()["rides"] == 0
+    with session_scope(db_path) as s:
+        seed_demo(s)
+        rebuild(s)
+    st = client.get("/api/stats").json()
+    assert st["rides"] == st["synthetic_rides"] == 8
+    assert st["hazards"] == {"confirmed": 6, "candidate": 0, "retired": 1}
+    assert st["km"] > 10 and st["bumps"] > 20

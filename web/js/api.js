@@ -1,6 +1,6 @@
-// Thin wrappers around the Kuzhi HTTP API (PLAN 6.11).
+// Thin wrappers around the BumpAhead HTTP API (PLAN 6.11).
 
-const CONFIG_KEY = "kuzhi.config";
+const CONFIG_KEY = "bumpahead.config";
 
 async function check(res) {
   if (!res.ok) {

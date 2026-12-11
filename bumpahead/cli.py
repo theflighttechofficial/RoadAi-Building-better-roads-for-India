@@ -1,4 +1,4 @@
-"""The `kuzhi` command line (PLAN 6.12). Run `kuzhi --help`."""
+"""The `bumpahead` command line (PLAN 6.12). Run `bumpahead --help`."""
 
 from __future__ import annotations
 
@@ -6,18 +6,18 @@ from pathlib import Path
 
 import typer
 
-from kuzhi import config
+from bumpahead import config
 
-app = typer.Typer(help="Kuzhi: pothole early-warning network for two-wheeler riders.",
+app = typer.Typer(help="BumpAhead: pothole early-warning network for two-wheeler riders.",
                   no_args_is_help=True)
 
-DbOpt = typer.Option(None, "--db", help="SQLite file (default: data/kuzhi.db or $KUZHI_DB)")
+DbOpt = typer.Option(None, "--db", help="SQLite file (default: data/bumpahead.db or $BUMPAHEAD_DB)")
 
 
 @app.command("init-db")
 def init_db_cmd(db: Path = DbOpt) -> None:
     """Create the database tables."""
-    from kuzhi.db import init_db
+    from bumpahead.db import init_db
 
     init_db(db)
     typer.echo(f"Database ready: {db or config.DB_PATH}")
@@ -26,8 +26,8 @@ def init_db_cmd(db: Path = DbOpt) -> None:
 @app.command("import-session")
 def import_session_cmd(paths: list[Path], db: Path = DbOpt) -> None:
     """Import session JSON files exported by the web app."""
-    from kuzhi.db import init_db, session_scope
-    from kuzhi.importers.kuzhi_session import import_file
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.importers.bumpahead_session import import_file
 
     init_db(db)
     with session_scope(db) as s:
@@ -41,8 +41,8 @@ def import_sensorlogger_cmd(paths: list[Path], raining: bool = False, db: Path =
     """Import Sensor Logger app ZIP exports (runs the bump detector on them)."""
     from sqlmodel import func, select
 
-    from kuzhi.db import BumpEvent, init_db, session_scope
-    from kuzhi.importers.sensor_logger import import_zip
+    from bumpahead.db import BumpEvent, init_db, session_scope
+    from bumpahead.importers.sensor_logger import import_zip
 
     init_db(db)
     with session_scope(db) as s:
@@ -56,8 +56,8 @@ def import_sensorlogger_cmd(paths: list[Path], raining: bool = False, db: Path =
 @app.command()
 def rebuild(db: Path = DbOpt) -> None:
     """Recompute hazards from all raw data."""
-    from kuzhi.db import init_db, session_scope
-    from kuzhi.hazards import rebuild as do_rebuild
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.hazards import rebuild as do_rebuild
 
     init_db(db)
     with session_scope(db) as s:
@@ -68,9 +68,9 @@ def rebuild(db: Path = DbOpt) -> None:
 @app.command("seed-demo")
 def seed_demo_cmd(db: Path = DbOpt) -> None:
     """Load SYNTHETIC demo rides (clearly labelled) and rebuild hazards."""
-    from kuzhi.db import init_db, session_scope
-    from kuzhi.demo import seed_demo
-    from kuzhi.hazards import rebuild as do_rebuild
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.demo import seed_demo
+    from bumpahead.hazards import rebuild as do_rebuild
 
     init_db(db)
     with session_scope(db) as s:
@@ -85,8 +85,8 @@ def report(out: Path = typer.Option(Path("eval/results/fix_first"), help="output
     """Write the fix-first list as CSV and printable HTML."""
     import time
 
-    from kuzhi import report as rep
-    from kuzhi.db import init_db, session_scope
+    from bumpahead import report as rep
+    from bumpahead.db import init_db, session_scope
 
     init_db(db)
     with session_scope(db) as s:
@@ -102,19 +102,19 @@ def serve(host: str = "127.0.0.1", port: int = 8000, db: Path = DbOpt) -> None:
     """Run the web app and API."""
     import uvicorn
 
-    from kuzhi.server.app import create_app
+    from bumpahead.server.app import create_app
 
     shown = "localhost" if host in ("127.0.0.1", "0.0.0.0") else host
-    typer.echo(f"Kuzhi running at http://{shown}:{port}")
+    typer.echo(f"BumpAhead running at http://{shown}:{port}")
     uvicorn.run(create_app(db), host=host, port=port)
 
 
 @app.command()
 def demo(host: str = "127.0.0.1", port: int = 8000, db: Path = DbOpt) -> None:
     """Load data/sample into the database, rebuild hazards, then serve."""
-    from kuzhi.db import init_db, session_scope
-    from kuzhi.hazards import rebuild as do_rebuild
-    from kuzhi.importers.kuzhi_session import import_file
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.hazards import rebuild as do_rebuild
+    from bumpahead.importers.bumpahead_session import import_file
 
     init_db(db)
     samples = sorted(config.SAMPLE_DIR.glob("*.json"))
@@ -124,7 +124,7 @@ def demo(host: str = "127.0.0.1", port: int = 8000, db: Path = DbOpt) -> None:
                 import_file(s, p)
             source = f"{len(samples)} real sample sessions from data/sample"
         else:
-            from kuzhi.demo import seed_demo
+            from bumpahead.demo import seed_demo
 
             source = f"{seed_demo(s)} SYNTHETIC sessions (no real sample in data/sample yet)"
         counts = do_rebuild(s)

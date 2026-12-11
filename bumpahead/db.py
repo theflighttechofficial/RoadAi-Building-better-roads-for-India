@@ -2,7 +2,7 @@
 
 Raw data (sessions, track points, bump events, markers, warnings, detections) is the
 source of truth. Hazards and hazard observations are derived and fully recomputed by
-`kuzhi rebuild` (see hazards.py).
+`bumpahead rebuild` (see hazards.py).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlmodel import Field, Session, SQLModel, create_engine
 
-from kuzhi import config
+from bumpahead import config
 
 
 class RideSession(SQLModel, table=True):

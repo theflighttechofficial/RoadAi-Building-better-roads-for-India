@@ -1,4 +1,4 @@
-# Kuzhi — Build Plan for Road Safety Hackathon 2027 (CoERS, IIT Madras)
+# BumpAhead — Build Plan for Road Safety Hackathon 2027 (CoERS, IIT Madras)
 
 > This file is the single source of truth for building the project. Claude Code: read all of it
 > before writing code, then work milestone by milestone (Section 9). Tick the checkboxes as you go.
@@ -7,8 +7,8 @@
 - **Hackathon:** Road Safety Hackathon 2027, CoERS + RBG Labs, IIT Madras (submitted via Unstop)
 - **Hard deadline:** 20 Dec 2026, 11:59 PM IST. **Internal deadline: 19 Dec 2026, 8:00 PM IST.**
 - **Shortlist:** 28 Dec 2026. **Final pitch (online):** first week of Jan 2027. **Felicitation:** 9 Jan 2027, Bhubaneswar.
-- **Working name:** Kuzhi (குழி, Tamil for "pothole"). Rename everywhere in one commit if the owner chooses another name.
-- **Lineage:** Kuzhi is a ground-up rebuild that builds on the owner's earlier Road-AI project (2026). Say this
+- **Name:** BumpAhead (renamed from the working name "BumpAhead" on 11 Dec 2026).
+- **Lineage:** BumpAhead is a ground-up rebuild that builds on the owner's earlier Road-AI project (2026). Say this
   openly in the README and deck. No old Road-AI code is copied in; the old `best.pt` may be used only as a
   comparison baseline.
 
@@ -19,7 +19,7 @@
 **Theme 02 — Protecting Two-Wheeler Riders and Pedestrians.** Road users protected: two-wheeler riders
 and pillion passengers.
 
-**One line:** Kuzhi turns the phones riders already carry into a pothole early-warning network: phones feel
+**One line:** BumpAhead turns the phones riders already carry into a pothole early-warning network: phones feel
 potholes, the map confirms them across riders, and every rider behind gets a voice warning in Tamil or
 English early enough to slow down, while the city gets a fix-first list ranked by danger to riders.
 
@@ -49,7 +49,7 @@ Rules that can sink us if broken (from the brief):
 3. Everything shown in the video must run from the repository.
 4. Show who deploys it and what it takes to run after the pilot.
 5. State the theme and the road users protected.
-6. Navigation or traffic-flow tools with no safety outcome are out of scope — always frame Kuzhi as a
+6. Navigation or traffic-flow tools with no safety outcome are out of scope — always frame BumpAhead as a
    **crash-prevention** tool, not a navigation tool.
 
 ---
@@ -65,7 +65,7 @@ Existing reporting apps depend on people stopping to file complaints and give no
 ### 3.2 Solution
 Three roles, one system:
 
-1. **Rider phone (sensing + warning).** A phone in a handlebar mount runs the Kuzhi web app.
+1. **Rider phone (sensing + warning).** A phone in a handlebar mount runs the BumpAhead web app.
    - The motion sensor detects sharp vertical jolts (bump events) and tags them with GPS position,
      speed and heading.
    - When the rider approaches a confirmed hazard, the app plays a short voice warning
@@ -83,7 +83,7 @@ a photo. Sensors find hazards; the camera explains them.
 
 ### 3.3 Novelty (be honest about prior work)
 Phone-accelerometer pothole detection is known (e.g. MIT's Pothole Patrol, 2008; Boston's Street Bump
-app). Cite them in the README and deck. Kuzhi's contribution is a clearly better way to use that signal
+app). Cite them in the README and deck. BumpAhead's contribution is a clearly better way to use that signal
 for **rider safety**:
 1. **Closes the loop to the rider:** detections become speed-timed voice warnings for the riders behind,
    not just a complaint to the city.
@@ -154,7 +154,7 @@ builds do not support RTX 50-series GPUs.
 ## 5. Repository layout
 
 ```
-kuzhi/
+bumpahead/
 ├── README.md                 # 8 required sections (Section 10.2)
 ├── CLAUDE.md                 # rules for Claude Code
 ├── PLAN.md                   # this file
@@ -164,7 +164,7 @@ kuzhi/
 ├── Makefile                  # make setup | demo | test | rebuild | eval | zip
 ├── docker-compose.yml
 ├── Dockerfile
-├── kuzhi/                    # Python package
+├── bumpahead/                    # Python package
 │   ├── __init__.py
 │   ├── config.py             # all thresholds and constants, documented
 │   ├── db.py                 # SQLModel models + engine
@@ -176,14 +176,14 @@ kuzhi/
 │   ├── verify.py             # YOLO on video frames near bump events
 │   ├── report.py             # fix-first CSV + HTML
 │   ├── importers/
-│   │   ├── kuzhi_session.py  # import JSON exported by the web app
+│   │   ├── bumpahead_session.py  # import JSON exported by the web app
 │   │   └── sensor_logger.py  # import CSV zip from the "Sensor Logger" app (fallback collector)
 │   ├── analysis/
 │   │   ├── eval_bumps.py     # E1
 │   │   ├── eval_map.py       # E3
 │   │   ├── eval_warn.py      # E4
 │   │   └── eval_ab.py        # E5
-│   ├── cli.py                # `kuzhi` command (Typer)
+│   ├── cli.py                # `bumpahead` command (Typer)
 │   └── server/
 │       ├── app.py            # FastAPI app, static files, routers
 │       └── routes/           # sessions.py, hazards.py, report.py, media.py
@@ -194,8 +194,8 @@ kuzhi/
 │   ├── replay.html           # judges: replay a recorded ride with live warnings
 │   ├── js/
 │   │   ├── sensors.js        # DeviceMotion + geolocation capture
-│   │   ├── bumpdetector.js   # streaming bump detector (mirror of kuzhi/bumps.py)
-│   │   ├── warner.js         # warning logic (mirror of kuzhi/warn.py)
+│   │   ├── bumpdetector.js   # streaming bump detector (mirror of bumpahead/bumps.py)
+│   │   ├── warner.js         # warning logic (mirror of bumpahead/warn.py)
 │   │   ├── store.js          # IndexedDB queue + upload
 │   │   ├── audio.js          # clip playback + unlock
 │   │   └── api.js
@@ -207,8 +207,8 @@ kuzhi/
 │   ├── README.md             # data download, labelling, training, export steps
 │   ├── prepare_rdd2022.py    # India subset → YOLO format, fixed-seed split
 │   ├── train.py              # wraps ultralytics train with configs
-│   ├── configs/kuzhi.yaml
-│   └── weights/              # kuzhi_yolo11n.pt (committed if < 50 MB, else Drive link)
+│   ├── configs/bumpahead.yaml
+│   └── weights/              # bumpahead_yolo11n.pt (committed if < 50 MB, else Drive link)
 ├── data/
 │   ├── sample/               # small real ride: session JSON + 30 s clip + markers (judges' demo)
 │   └── raw/                  # .gitignored full field data
@@ -235,10 +235,10 @@ kuzhi/
 
 ## 6. Component specifications
 
-All numeric constants live in `kuzhi/config.py` with a comment saying where the value came from
+All numeric constants live in `bumpahead/config.py` with a comment saying where the value came from
 (chosen, calibrated on Ride 1, or literature). The JS mirrors read the same values from `GET /api/config`.
 
-### 6.1 Sensing (`web/js/sensors.js`, `bumpdetector.js`; mirror in `kuzhi/bumps.py`)
+### 6.1 Sensing (`web/js/sensors.js`, `bumpdetector.js`; mirror in `bumpahead/bumps.py`)
 Input: `devicemotion` events (~60 Hz) with `accelerationIncludingGravity`; geolocation `watchPosition`
 with `enableHighAccuracy: true`.
 
@@ -268,7 +268,7 @@ Uploads: every 30 s and at session end, batched from IndexedDB.
 Privacy: anonymous random `device_id` stored locally; no names, no phone numbers. Trim track points within
 200 m of the session's start and end before upload (home/work privacy zone).
 
-### 6.2 Data model (`kuzhi/db.py`)
+### 6.2 Data model (`bumpahead/db.py`)
 - `Session(id, device_id, mode, lang, raining, started_at, ended_at, app_version)`
 - `TrackPoint(session_id, t, lat, lon, speed_mps, heading_deg, accuracy_m)` — downsampled to 1 Hz
 - `BumpEvent(id, session_id, t, lat, lon, speed_mps, heading_deg, peak, p2p, duration_ms)`
@@ -279,8 +279,8 @@ Privacy: anonymous random `device_id` stored locally; no names, no phone numbers
 - `Warning(session_id, t, hazard_id, distance_m, speed_mps, played: bool)`
 - `Detection(session_id, t, cls, conf, bbox, frame_path)`
 
-### 6.3 Hazard rebuild (`kuzhi/hazards.py`) — deterministic, recomputed from raw data
-Run by `kuzhi rebuild` and automatically when a session finishes.
+### 6.3 Hazard rebuild (`bumpahead/hazards.py`) — deterministic, recomputed from raw data
+Run by `bumpahead rebuild` and automatically when a session finishes.
 1. DBSCAN on bump events with haversine metric, `eps = 12 m`, `min_samples = 1`.
 2. Split each cluster by heading: events whose headings differ by more than 60° go to separate hazards.
 3. Hazard position = median lat/lon of its events; heading = circular mean.
@@ -293,7 +293,7 @@ Run by `kuzhi rebuild` and automatically when a session finishes.
    - `retired`: passes_clean ≥ 3 and conf < 0.3 (likely repaired)
 7. Warnings use `confirmed` hazards only. Candidates show on the map, greyed out.
 
-### 6.4 Danger score (`kuzhi/danger.py`) — heuristic, documented as such
+### 6.4 Danger score (`bumpahead/danger.py`) — heuristic, documented as such
 ```
 severity  = clip(median_peak / S_REF, 0, 1)          # S_REF = 15 m/s², calibrate on Ride 1
 exposure  = 0.5 + 0.5 * min(1, sessions_hit / 5)
@@ -304,7 +304,7 @@ State plainly in docs that the weights are a transparent starting point, not a v
 and that a pilot would calibrate them against recorded falls/complaints. Show the per-factor breakdown
 in the map popup ("why this score").
 
-### 6.5 Warning logic (`web/js/warner.js`; reference `kuzhi/warn.py`)
+### 6.5 Warning logic (`web/js/warner.js`; reference `bumpahead/warn.py`)
 ```
 v        = current GPS speed (m/s), smoothed over 3 s
 d_warn   = max(D_MIN, v * T_REACT + v^2 / (2 * A_DECEL) + GPS_BUFFER)
@@ -330,11 +330,11 @@ Log every trigger as a `Warning` row, with `played = false` in `ride_control` mo
 `GET /api/hazards?bbox=...&status=confirmed` on start and every 2 minutes; cache in IndexedDB so
 warnings keep working without network.
 
-### 6.7 Camera verification (`kuzhi/verify.py`) — optional layer, offline
+### 6.7 Camera verification (`bumpahead/verify.py`) — optional layer, offline
 1. Video timestamps come from the MediaRecorder start time logged in the session. For video from another
    phone, accept `--offset-seconds` (sync by a hand tap on the mount visible in video and seen as a jolt).
 2. For each bump event in the session, extract frames at `t − 0.8 s … t + 0.2 s` (5 frames).
-3. Run YOLO11n (Kuzhi weights). Keep the best detection per event; attach `label`, `label_conf` and the
+3. Run YOLO11n (BumpAhead weights). Keep the best detection per event; attach `label`, `label_conf` and the
    frame image to the hazard.
 4. Classes: `pothole`, `crack` (RDD D00/D10/D20 merged), `speed_breaker` (only if enough labelled data;
    otherwise drop the class and say so).
@@ -348,7 +348,7 @@ warnings keep working without network.
 - Compare with the old Road-AI `best.pt` on the same splits if it loads; label it "previous baseline".
 - Export: `.pt` (used), `.onnx` (for future on-phone inference; mention as roadmap).
 
-### 6.9 City output (`kuzhi/report.py`, `web/map.html`)
+### 6.9 City output (`bumpahead/report.py`, `web/map.html`)
 - Map: Leaflet + OSM; hazards coloured by danger; popup with type, photo, hits, clean passes, confidence,
   first/last seen, danger breakdown.
 - Fix-first list: table under the map sorted by danger; download as CSV; printable HTML page.
@@ -361,7 +361,7 @@ Load a recorded session (sample included) and play its GPS track at 1×/4× spee
 real `warner.js` and playing the real voice clips. Shows a speed/distance HUD. This makes the PoC
 demonstrable on a laptop with zero setup beyond `make demo`.
 
-### 6.11 API (`kuzhi/server/routes/`)
+### 6.11 API (`bumpahead/server/routes/`)
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/config` | thresholds for JS |
@@ -377,7 +377,7 @@ demonstrable on a laptop with zero setup beyond `make demo`.
 | GET | `/api/report.csv` | fix-first list |
 | GET | `/api/sessions/{id}/export` | full session JSON (for replay / sharing) |
 
-### 6.12 CLI (`kuzhi ...`)
+### 6.12 CLI (`bumpahead ...`)
 `init-db`, `import-session PATH`, `import-sensorlogger PATH`, `rebuild`, `verify --session ID --video PATH
 [--offset-seconds S]`, `eval [e1|e2|e3|e4|e5|all]`, `report --out PATH`, `seed-demo`, `serve`.
 
@@ -386,7 +386,7 @@ demonstrable on a laptop with zero setup beyond `make demo`.
 - `make demo` — init DB, import `data/sample`, rebuild, serve at http://localhost:8000 (open `/replay.html`)
 - `make test` — pytest
 - `make eval` — regenerate everything in `eval/results/`
-- `make zip` — build `dist/kuzhi-submission.zip` via `scripts/package_zip.sh`
+- `make zip` — build `dist/bumpahead-submission.zip` via `scripts/package_zip.sh`
 - `docker compose up` must do the same as `make demo`.
 
 ---
@@ -439,8 +439,8 @@ Today is Fri 11 Dec 2026. Dates are targets.
 ### M0 — Scaffold (Fri 11 Dec)
 - [x] Create the layout in Section 5, `pyproject.toml`, `Makefile`, `Dockerfile`, `docker-compose.yml`,
       `LICENSE` (AGPL-3.0), `CREDITS.md` skeleton, `CLAUDE.md`.
-- [x] `kuzhi/config.py` with every constant from Section 6.
-- [x] `kuzhi/db.py` models; `kuzhi init-db` works.
+- [x] `bumpahead/config.py` with every constant from Section 6.
+- [x] `bumpahead/db.py` models; `bumpahead init-db` works.
 - [x] FastAPI app serves `web/` and `/api/config`; `make demo` starts a server (even with no data yet).
 - **Done when:** `make setup && make test && make demo` run clean on a fresh clone.
 
@@ -449,8 +449,8 @@ Today is Fri 11 Dec 2026. Dates are targets.
       wake lock, audio unlock).
 - [x] `sensors.js`, `bumpdetector.js`, `store.js`, `api.js`; MARK button; live counters (events, markers,
       GPS accuracy) in small text.
-- [x] Session endpoints (6.11) and `kuzhi import-session`.
-- [x] `kuzhi/bumps.py` mirror + unit tests on synthetic signals (clean ride, single jolt, double jolt
+- [x] Session endpoints (6.11) and `bumpahead import-session`.
+- [x] `bumpahead/bumps.py` mirror + unit tests on synthetic signals (clean ride, single jolt, double jolt
       inside refractory window, phone tilted 45°, stationary shake below speed gate).
 - [x] `importers/sensor_logger.py` fallback.
 - [x] Document the phone test steps with `cloudflared` in `docs/` and README.
@@ -471,13 +471,13 @@ Today is Fri 11 Dec 2026. Dates are targets.
       printable page.
 - [x] `replay.html` using real `warner.js` + audio + HUD.
 - [ ] `scripts/make_sample.py` cuts a 2–3 minute real segment into `data/sample/` (after Ride 1).
-      Script written; run it after Ride 1. Until then `make demo` loads SYNTHETIC data (`kuzhi seed-demo`).
+      Script written; run it after Ride 1. Until then `make demo` loads SYNTHETIC data (`bumpahead seed-demo`).
 - **Done when:** `make demo` on a fresh clone shows the sample map and plays warnings in replay.
 
 ### M4 — Vision layer (Mon 14 – Tue 15 Dec; training can run in parallel from 11 Dec)
 - [ ] `ml/prepare_rdd2022.py`, `ml/train.py`, `ml/README.md`.
-- [ ] `kuzhi/verify.py` + CLI; photo + label in map popup.
-- **Done when:** `kuzhi verify` labels hazards from Ride 1 video and E2 numbers are in `eval/results/`.
+- [ ] `bumpahead/verify.py` + CLI; photo + label in map popup.
+- **Done when:** `bumpahead verify` labels hazards from Ride 1 video and E2 numbers are in `eval/results/`.
 
 ### M5 — Evaluation (Wed 16 Dec, after Ride 2 on Tue 15 Dec)
 - [ ] `analysis/eval_bumps.py`, `eval_map.py`, `eval_warn.py`, `eval_ab.py`; `make eval` writes CSV +

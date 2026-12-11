@@ -29,12 +29,12 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Model weights: keep big files out of git. Kuzhi's own trained weights may be committed
+# Model weights: keep big files out of git. BumpAhead's own trained weights may be committed
 # if under 50 MB (PLAN 6.8); old Road-AI baselines stay local in ml/weights/baselines/.
 *.pt
 *.pth
 *.onnx
-!ml/weights/kuzhi_*.pt
+!ml/weights/bumpahead_*.pt
 *.log
 
 # Leftovers from the old Road-AI layout (delete these folders; ignored meanwhile)

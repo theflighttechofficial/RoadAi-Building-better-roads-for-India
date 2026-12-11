@@ -7,7 +7,7 @@ tunnel. The quick tunnel needs no account.
 ## 1. Start the server on the laptop
 
 ```bash
-make demo            # or: .venv/Scripts/kuzhi serve   (Windows)
+make demo            # or: .venv/Scripts/bumpahead serve   (Windows)
 ```
 
 The server listens on http://localhost:8000.
@@ -43,13 +43,13 @@ start the tunnel. Anyone with the URL can reach your server while the tunnel run
 
 Data is kept on the phone and sent every 30 s. If the network drops, it is sent later. After the
 ride, **Download ride data** saves the ride as a JSON file. Import it on the laptop with
-`kuzhi import-session FILE.json` if the upload did not reach the server.
+`bumpahead import-session FILE.json` if the upload did not reach the server.
 
 ## 4. Check the data arrived
 
 ```bash
-sqlite3 data/kuzhi.db "select mode, count(*) from session group by mode;"
-sqlite3 data/kuzhi.db "select count(*) from bumpevent;"
+sqlite3 data/bumpahead.db "select mode, count(*) from session group by mode;"
+sqlite3 data/bumpahead.db "select count(*) from bumpevent;"
 ```
 
 Or open http://localhost:8000/docs and call `GET /api/sessions/{id}/export`.
@@ -61,11 +61,11 @@ If the web app cannot get sensor access on a phone, record with the free **Senso
 *Location*. Export the recording as a ZIP of CSV files, then:
 
 ```bash
-kuzhi import-sensorlogger recording.zip
+bumpahead import-sensorlogger recording.zip
 ```
 
 The importer runs the same bump detector as the web app. Its column names were written from the
-app's documentation: check the first real export and fix `kuzhi/importers/sensor_logger.py` if
+app's documentation: check the first real export and fix `bumpahead/importers/sensor_logger.py` if
 they differ.
 
 ## Known browser limits

@@ -1,4 +1,4 @@
-# CLAUDE.md — rules for working on Kuzhi
+# CLAUDE.md — rules for working on BumpAhead
 
 Read `PLAN.md` fully before any work. It is the source of truth. Work through the milestones in
 Section 9 in order and tick checkboxes in `PLAN.md` as you finish them. Do not run `git commit`,
@@ -16,9 +16,9 @@ Section 9 in order and tick checkboxes in `PLAN.md` as you finish them. Do not r
 5. **Keep it lean.** Do not add features outside PLAN.md (no blockchain, gamification, accounts, payments,
    LLM chat, cost estimation). If an addition seems worth it, write it in `docs/decisions.md` and ask first.
 6. **No build step for the web app.** Plain HTML, CSS and ES modules. Vendor Leaflet into `web/vendor/`.
-7. **Mirrors stay in sync.** `web/js/bumpdetector.js` ↔ `kuzhi/bumps.py` and `web/js/warner.js` ↔
-   `kuzhi/warn.py` share test fixtures in `tests/fixtures/`. Change both or neither.
-8. **Constants live in `kuzhi/config.py`** with a comment on where each value came from. JS reads them
+7. **Mirrors stay in sync.** `web/js/bumpdetector.js` ↔ `bumpahead/bumps.py` and `web/js/warner.js` ↔
+   `bumpahead/warn.py` share test fixtures in `tests/fixtures/`. Change both or neither.
+8. **Constants live in `bumpahead/config.py`** with a comment on where each value came from. JS reads them
    from `GET /api/config`.
 9. **Rider safety:** the ride screen must never require interaction while moving. Large Start/Stop and
    MARK buttons only.

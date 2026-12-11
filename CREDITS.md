@@ -1,6 +1,6 @@
 # Credits
 
-Every dataset, model, library, asset and source used by Kuzhi, with its licence.
+Every dataset, model, library, asset and source used by BumpAhead, with its licence.
 Add an entry in the same commit that adds the item.
 
 ## Python libraries
@@ -40,8 +40,8 @@ TODO (M4): Ultralytics YOLO11n — AGPL-3.0.
 | Item | Use | Licence |
 |---|---|---|
 | [Leaflet 1.9.4](https://leafletjs.com/) | Web map (vendored in `web/vendor/leaflet/`, licence file included) | BSD-2-Clause |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles | Map background on the map and replay pages | Tiles © OSM contributors; data ODbL 1.0; attribution shown on every map |
-| OpenStreetMap data via [Overpass API](https://overpass-api.de/) | Shape of Sardar Patel Road for the SYNTHETIC demo rides (`kuzhi/demo_route.json`) | ODbL 1.0, © OpenStreetMap contributors |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles | Map background on the homepage, map and replay pages | Tiles © OSM contributors; data ODbL 1.0; attribution shown on every map |
+| OpenStreetMap data via [Overpass API](https://overpass-api.de/) | Shape of Sardar Patel Road for the SYNTHETIC demo rides (`bumpahead/demo_route.json`) | ODbL 1.0, © OpenStreetMap contributors |
 
 ## Sources and prior work
 

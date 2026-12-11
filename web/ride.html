@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kuzhi — Ride</title>
-  <link rel="stylesheet" href="css/kuzhi.css">
+  <title>BumpAhead — Ride</title>
+  <link rel="stylesheet" href="css/bumpahead.css">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f1115">
   <style>
@@ -29,7 +30,7 @@
 <body>
   <!-- Start screen: everything is chosen before riding. -->
   <section id="setup" class="screen on">
-    <div class="brand"><b>Kuzhi</b><span>Ride</span></div>
+    <div class="brand"><a href="./" style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><img src="img/logo.svg" alt="" width="30" height="30"><b>BumpAhead</b></a><span>Ride</span></div>
     <p class="muted small">Mount the phone firmly on the handlebar. Set everything here before you ride.
       Never touch the phone while moving.</p>
 
@@ -314,13 +315,13 @@ async function showDone() {
     `${ride.all.events.length} bumps, ${ride.all.markers.length} marks, ` +
     `${ride.all.warnings.length} warnings, ${ride.all.track.length} GPS points. ` +
     (left ? `${left} uploads waiting for network.` : "Everything sent.");
-  const data = { format: "kuzhi-session", version: 1, session: ride.session, ...ride.all };
+  const data = { format: "bumpahead-session", version: 1, session: ride.session, ...ride.all };
   $("dl-json").href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  $("dl-json").download = `kuzhi-${ride.id}.json`;
+  $("dl-json").download = `bumpahead-${ride.id}.json`;
   if (ride.videoChunks.length) {
     $("dl-video").hidden = false;
     $("dl-video").href = URL.createObjectURL(new Blob(ride.videoChunks, { type: "video/webm" }));
-    $("dl-video").download = `kuzhi-${ride.id}.webm`;
+    $("dl-video").download = `bumpahead-${ride.id}.webm`;
   }
 }
 

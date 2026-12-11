@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kuzhi.bumps import GpsFix, default_params, detect
+from bumpahead.bumps import GpsFix, default_params, detect
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bumps_cases.json"
 DATA = json.loads(FIXTURE.read_text(encoding="utf-8"))

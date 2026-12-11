@@ -1,7 +1,7 @@
 services:
-  kuzhi:
+  bumpahead:
     build: .
     ports:
       - "8000:8000"
     environment:
-      KUZHI_DB: /app/data/kuzhi.db
+      BUMPAHEAD_DB: /app/data/bumpahead.db

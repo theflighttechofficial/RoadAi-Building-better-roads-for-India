@@ -9,9 +9,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
-from kuzhi.db import Hazard, HazardObservation
-from kuzhi.hazards import hazard_dict
-from kuzhi.server.app import get_db
+from bumpahead.db import Hazard, HazardObservation
+from bumpahead.hazards import hazard_dict
+from bumpahead.server.app import get_db
 
 router = APIRouter(prefix="/api/hazards", tags=["hazards"])
 

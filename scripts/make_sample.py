@@ -1,14 +1,14 @@
 """Cut a small real sample from field data into data/sample/ for the judges' demo.
 
 Picks a 2-3 minute stretch of one session, takes the area it covers (plus a margin), and
-writes every session's data inside that area as kuzhi-session JSON files. Several rides over
+writes every session's data inside that area as bumpahead-session JSON files. Several rides over
 the same stretch are needed so the demo shows confirmed hazards and warnings.
 
     python scripts/make_sample.py --session <id> --start 120 --duration 180
     python scripts/make_sample.py --list            # show sessions to choose from
 
 Device ids are replaced with "sample-N". Raw motion and video are not copied (add a short
-clip by hand if wanted). Run `kuzhi demo` afterwards to check the sample.
+clip by hand if wanted). Run `bumpahead demo` afterwards to check the sample.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ sys.path.insert(0, str(ROOT))
 
 from sqlmodel import select
 
-from kuzhi import config, store
-from kuzhi.db import RideSession, init_db, session_scope
-from kuzhi.geo import offset_latlon
+from bumpahead import config, store
+from bumpahead.db import RideSession, init_db, session_scope
+from bumpahead.geo import offset_latlon
 
 
 def main() -> None:
@@ -80,7 +80,7 @@ def main() -> None:
             path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
             print(f"{path.relative_to(ROOT)}: {len(cut['track'])} points, "
                   f"{len(cut['events'])} bumps, {len(cut['markers'])} marks")
-        print(f"{n} sessions written. Check with: kuzhi demo --db data/sample-check.db")
+        print(f"{n} sessions written. Check with: bumpahead demo --db data/sample-check.db")
 
 
 if __name__ == "__main__":

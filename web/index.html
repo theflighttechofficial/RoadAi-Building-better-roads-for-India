@@ -3,34 +3,208 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kuzhi — pothole early warning for riders</title>
-  <link rel="stylesheet" href="css/kuzhi.css">
+  <title>BumpAhead — pothole early warning for two-wheeler riders</title>
+  <meta name="description" content="Riders' phones feel potholes, the map confirms them across riders, and every rider behind gets a voice warning in time to slow down.">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f1115">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/bumpahead.css">
+  <link rel="stylesheet" href="css/home.css">
 </head>
-<body>
-  <main class="wrap">
-    <div class="brand"><b>Kuzhi</b><span>குழி · pothole early warning for two-wheeler riders</span></div>
-    <p class="muted">Phones feel potholes. The map confirms them across riders. Riders behind get a voice
-      warning in time to slow down.</p>
+<body class="home">
+<main>
+  <nav class="nav">
+    <a class="logo" href="./"><img src="img/logo.svg" alt=""><b>BumpAhead</b></a>
+    <div class="links">
+      <a href="replay.html">Replay</a>
+      <a href="map.html">Hazard map</a>
+      <a href="ride.html">Ride</a>
+      <a href="#how">How it works</a>
+    </div>
+  </nav>
 
-    <div class="cards">
-      <a class="card" href="ride.html">
-        <h2>Ride</h2>
-        <p>Phone on the handlebar. Senses jolts and plays warnings. Needs HTTPS on a phone.</p>
-      </a>
-      <a class="card" href="map.html">
-        <h2>Map</h2>
-        <p>Hazard map and fix-first list for the city, ranked by danger to riders.</p>
-      </a>
-      <a class="card" href="replay.html">
-        <h2>Replay</h2>
-        <p>Replay a recorded ride on a laptop and hear the real warnings. For judges.</p>
-      </a>
+  <header class="hero">
+    <div>
+      <span class="eyebrow">● Theme 02 · Protecting two-wheeler riders</span>
+      <h1>Hear the pothole <em>before</em> you hit it.</h1>
+      <p class="lead">BumpAhead turns the phones riders already carry into a pothole early-warning
+        network. Phones feel the jolts. The map confirms them across riders. Every rider behind gets
+        a voice warning in Tamil or English, timed to their speed.</p>
+      <div class="cta">
+        <a class="btn" href="replay.html">▶ Hear a replay</a>
+        <a class="btn ghost" href="map.html">Open the hazard map</a>
+        <a class="btn ghost" href="ride.html">Start a ride</a>
+      </div>
+      <p class="hint">Replay runs on this laptop with sound. Riding needs a phone on a handlebar mount over HTTPS.</p>
     </div>
 
-    <p class="footer">Kuzhi is AGPL-3.0. Theme 02 — Protecting Two-Wheeler Riders and Pedestrians.
-      Road Safety Hackathon 2027, CoERS, IIT Madras.</p>
-  </main>
+    <div class="visual">
+      <div class="mapbox"><div id="mini"></div></div>
+      <div class="toast" id="toast">
+        <div class="ico">!</div>
+        <div>
+          <b id="toast-text">Pothole ahead · left</b>
+          <span id="toast-sub">at 40 km/h: warned 47 m (≈4.3 s) before</span>
+          <small>How a warning looks on the rider's phone</small>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="statnote">
+    <span id="data-tag" class="tag live">LIVE</span>
+    <span id="data-note">Figures from the rides in this server's database.</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="s-rides">–</b><span>rides recorded</span></div>
+    <div class="stat"><b id="s-km">–</b><span>km ridden</span></div>
+    <div class="stat"><b id="s-bumps">–</b><span>jolts felt</span></div>
+    <div class="stat"><b id="s-confirmed">–</b><span>confirmed hazards</span></div>
+    <div class="stat"><b id="s-retired">–</b><span>retired as repaired</span></div>
+    <div class="stat"><b id="s-warn">–</b><span>voice warnings given</span></div>
+  </div>
+
+  <section class="block" id="how">
+    <h2>How it works</h2>
+    <p class="sub">The phone's motion sensor does the finding, so it works at night and when rain
+      hides a pothole's depth. Every step is a simple, documented rule.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01 · FEEL</span><h3>Phones feel the jolt</h3>
+        <p>A sharp vertical jolt is tagged with GPS position, speed and heading. Any mount angle works.</p></div>
+      <div class="step"><span class="n">02 · CONFIRM</span><h3>Riders confirm it</h3>
+        <p>A hazard is confirmed once two separate rides hit it. Clean passes later retire it as repaired.</p></div>
+      <div class="step"><span class="n">03 · WARN</span><h3>Riders behind hear it</h3>
+        <p>A short voice warning plays early enough to brake: reaction time + braking distance + GPS margin.
+          Only for hazards on your side of the road.</p></div>
+      <div class="step"><span class="n">04 · FIX</span><h3>The city fixes the worst first</h3>
+        <p>A fix-first list ranks hazards by danger to two-wheelers, with location and evidence.</p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Why riders</h2>
+    <div class="why">
+      <div class="card">
+        <div class="big">46.2%</div>
+        <p>of road deaths in India in 2024 were two-wheeler riders and pillions
+          <span class="muted small">(hackathon brief, citing MoRTH)</span>. A pothole is a jolt in a
+          car and a fall on a two-wheeler.</p>
+      </div>
+      <div class="card">
+        <h3>What is different</h3>
+        <ul>
+          <li>Warns the next rider, not only the city</li>
+          <li>Map heals itself: no jolt on later passes retires a hazard</li>
+          <li>Direction-aware: no warnings from the other carriageway</li>
+          <li>Ranked by danger to riders, not by repair cost</li>
+          <li>No hardware: the rider's own phone, no app store install</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Fix first</h2>
+    <p class="sub">The most dangerous hazards for two-wheelers right now.</p>
+    <div class="fixlist">
+      <table>
+        <thead><tr><th>#</th><th>Hazard</th><th>Danger</th><th></th><th>Riders hit</th><th>Status</th></tr></thead>
+        <tbody id="fix-rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+      </table>
+      <div class="foot">
+        <a class="btn secondary" href="map.html">Full map and list</a>
+        <a class="btn secondary" href="/api/report.csv">Download CSV</a>
+        <a class="btn secondary" href="/api/report.html" target="_blank">Printable page</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Pick a role</h2>
+    <div class="roles">
+      <a class="role" href="ride.html"><span class="k">Rider · phone</span><h3>Ride</h3>
+        <p>Senses jolts and plays warnings. Set up once, then never touch the phone while moving.</p>
+        <span class="go">Start a ride →</span></a>
+      <a class="role" href="map.html"><span class="k">City · laptop</span><h3>Hazard map</h3>
+        <p>Every hazard with its evidence and "why this score", plus the fix-first list.</p>
+        <span class="go">Open the map →</span></a>
+      <a class="role" href="replay.html"><span class="k">Judges · laptop</span><h3>Replay</h3>
+        <p>Play a recorded ride and hear the real warnings, with no phone and no riding.</p>
+        <span class="go">Hear a replay →</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <span>BumpAhead · Road Safety Hackathon 2027, CoERS, IIT Madras · AGPL-3.0</span>
+    <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
+      <a href="tests.html">Browser tests</a></span>
+  </footer>
+</main>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module">
+import { getConfig, getJSON } from "./js/api.js";
+import { warnDistance, params } from "./js/warner.js";
+
+const $ = (id) => document.getElementById(id);
+const fmt = new Intl.NumberFormat("en-IN");
+const colour = (h) => h.status !== "confirmed" ? "#777" : h.danger >= 67 ? "#ff4d4f" : h.danger >= 34 ? "#ffb020" : "#3ccf91";
+const pulseClass = (h) => h.danger >= 67 ? "" : h.danger >= 34 ? "amber" : "green";
+
+// Warning timing in the example card comes from the real warning formula and config.
+try {
+  const p = params(await getConfig());
+  const v = 40 / 3.6, d = warnDistance(v, p);
+  $("toast-sub").textContent = `at 40 km/h: warned ${Math.round(d)} m (≈${(d / v).toFixed(1)} s) before`;
+} catch { /* keep the static text */ }
+
+// Mini map with confirmed hazards pulsing.
+const L = window.L;
+const mini = L.map("mini", { zoomControl: false, attributionControl: true, dragging: false,
+  scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false })
+  .setView([13.0827, 80.2707], 12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, className: "dark-tiles",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(mini);
+
+try {
+  const [stats, hazards] = await Promise.all([getJSON("/api/stats"), getJSON("/api/hazards?status=confirmed,candidate")]);
+  $("s-rides").textContent = fmt.format(stats.rides);
+  $("s-km").textContent = fmt.format(stats.km);
+  $("s-bumps").textContent = fmt.format(stats.bumps);
+  $("s-confirmed").textContent = fmt.format(stats.hazards.confirmed);
+  $("s-retired").textContent = fmt.format(stats.hazards.retired);
+  $("s-warn").textContent = fmt.format(stats.warnings_played);
+  if (stats.synthetic_rides > 0) {
+    $("data-tag").className = "tag synthetic";
+    $("data-tag").textContent = "SYNTHETIC";
+    $("data-note").textContent = `${stats.synthetic_rides} of ${stats.rides} rides are made-up demo data (bumpahead seed-demo), not field data.`;
+  }
+
+  const confirmed = hazards.filter((h) => h.status === "confirmed");
+  for (const h of confirmed) {
+    L.marker([h.lat, h.lon], { icon: L.divIcon({ className: "", html: `<div class="pulse ${pulseClass(h)}"></div>`, iconSize: [14, 14] }) }).addTo(mini);
+  }
+  if (confirmed.length) mini.fitBounds(L.latLngBounds(confirmed.map((h) => [h.lat, h.lon])).pad(0.15));
+
+  const rows = $("fix-rows");
+  rows.innerHTML = "";
+  hazards.slice(0, 5).forEach((h, i) => {
+    const tr = document.createElement("tr");
+    const type = { speed_breaker: "Speed breaker", crack: "Rough road" }[h.label] || "Pothole";
+    tr.innerHTML = `<td>${i + 1}</td><td>${type} #${h.id}</td><td><b style="color:${colour(h)}">${h.danger}</b></td>
+      <td><div class="bar"><i style="width:${h.danger}%;background:${colour(h)}"></i></div></td>
+      <td>${h.sessions_hit}</td><td>${h.status}</td>`;
+    tr.style.cursor = "pointer";
+    tr.onclick = () => { location.href = "map.html"; };
+    rows.appendChild(tr);
+  });
+  if (!hazards.length) rows.innerHTML = `<tr><td colspan="6" class="muted">No hazards yet. Record rides, or run <code>bumpahead seed-demo</code>.</td></tr>`;
+} catch (err) {
+  $("data-note").textContent = "Server not reachable: start it with `bumpahead demo`.";
+}
+</script>
 </body>
 </html>

@@ -11,10 +11,10 @@ import zipfile
 import pytest
 from sqlmodel import select
 
-from kuzhi import config, store
-from kuzhi.db import TrackPoint, init_db, session_scope
-from kuzhi.geo import offset_latlon
-from kuzhi.importers.sensor_logger import import_zip
+from bumpahead import config, store
+from bumpahead.db import TrackPoint, init_db, session_scope
+from bumpahead.geo import offset_latlon
+from bumpahead.importers.sensor_logger import import_zip
 
 T0 = 1765440000.0
 LAT0, LON0 = 13.0827, 80.2707
@@ -85,7 +85,7 @@ def test_export_import_round_trip(client, db_path, tmp_path):
                                                             "played": False}])
     client.post("/api/sessions/sess-0001/finish", json={"ended_at": T0 + 30})
     data = client.get("/api/sessions/sess-0001/export").json()
-    assert data["format"] == "kuzhi-session"
+    assert data["format"] == "bumpahead-session"
     assert data["session"]["trimmed"] is True
     assert len(data["events"]) == 1 and len(data["markers"]) == 1 and len(data["warnings"]) == 1
 
@@ -157,7 +157,7 @@ def test_sensor_logger_import_detects_jolt(db_path, tmp_path, in_g):
 
 def test_import_of_untrimmed_phone_file_applies_trim(db_path):
     init_db(db_path)
-    data = {"format": "kuzhi-session", "version": 1, "session": _session(),
+    data = {"format": "bumpahead-session", "version": 1, "session": _session(),
             "track": _track(100), "events": [], "markers": [], "warnings": []}
     with session_scope(db_path) as s:
         store.import_session(s, data)

@@ -1,6 +1,6 @@
 {
-  "name": "Kuzhi — pothole early warning",
-  "short_name": "Kuzhi",
+  "name": "BumpAhead — pothole early warning",
+  "short_name": "BumpAhead",
   "start_url": "/ride.html",
   "display": "standalone",
   "orientation": "portrait",

@@ -2,9 +2,9 @@
 // Network first, cache as fallback, so new versions load as soon as the server is reachable.
 // API calls are never cached here (the outbox in store.js handles offline uploads).
 
-const CACHE = "kuzhi-shell-v1";
+const CACHE = "bumpahead-shell-v1";
 const SHELL = [
-  "/ride.html", "/css/kuzhi.css", "/manifest.webmanifest",
+  "/ride.html", "/css/bumpahead.css", "/manifest.webmanifest",
   "/js/api.js", "/js/audio.js", "/js/bumpdetector.js", "/js/geo.js", "/js/sensors.js",
   "/js/store.js", "/js/warner.js",
 ];

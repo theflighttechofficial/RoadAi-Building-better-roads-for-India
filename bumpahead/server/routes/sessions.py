@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from kuzhi import store
-from kuzhi.db import RideSession
-from kuzhi.server.app import get_db
+from bumpahead import store
+from bumpahead.db import RideSession
+from bumpahead.server.app import get_db
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -79,7 +79,7 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     """All sessions, newest first, with row counts (for replay mode)."""
     from sqlmodel import func, select
 
-    from kuzhi.db import BumpEvent, TrackPoint, WarningLog
+    from bumpahead.db import BumpEvent, TrackPoint, WarningLog
 
     def counts(model: Any) -> dict[str, int]:
         q = select(model.session_id, func.count()).group_by(model.session_id)
@@ -147,7 +147,7 @@ def finish(sid: str, request: Request, body: FinishIn | None = None,
         s = store.finish_session(db, sid, body.ended_at if body else None)
     except KeyError:
         raise HTTPException(404, "unknown session") from None
-    from kuzhi.server.routes.media import assemble_video
+    from bumpahead.server.routes.media import assemble_video
 
     assemble_video(db, sid)
     result: dict[str, Any] = {"id": s.id, "ended_at": s.ended_at}
@@ -159,7 +159,7 @@ def finish(sid: str, request: Request, body: FinishIn | None = None,
 
 @router.get("/{sid}/export")
 def export(sid: str, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Full session JSON (kuzhi-session v1), for replay mode and sharing."""
+    """Full session JSON (bumpahead-session v1), for replay mode and sharing."""
     try:
         return store.export_session(db, sid)
     except KeyError:

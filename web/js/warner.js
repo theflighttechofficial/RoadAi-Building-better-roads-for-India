@@ -1,4 +1,4 @@
-// Warning distance and trigger logic. Mirror of kuzhi/warn.py (see the rules there).
+// Warning distance and trigger logic. Mirror of bumpahead/warn.py (see the rules there).
 // Checked against tests/fixtures/warn_cases.json in web/tests.html. Change both or neither.
 
 import { bearingDeg, haversineM, headingDiff, toLocalXY } from "./geo.js";
@@ -87,7 +87,7 @@ export class Warner {
   }
 }
 
-/** Run over a recorded track, same as kuzhi.warn.replay. */
+/** Run over a recorded track, same as bumpahead.warn.replay. */
 export function replay(fixes, hazards, lang, cfg) {
   const w = new Warner(hazards, lang, cfg);
   const out = [];

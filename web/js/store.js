@@ -3,7 +3,7 @@
 
 import { postBlob, postJSON } from "./api.js";
 
-const DB_NAME = "kuzhi";
+const DB_NAME = "bumpahead";
 const BATCH_KINDS = new Set(["track", "events", "markers", "warnings"]);
 const MAX_BATCH = 500;
 
@@ -36,10 +36,10 @@ function tx(store, mode, fn) {
 
 /** Anonymous random device id, kept on this phone only. */
 export function deviceId() {
-  let id = localStorage.getItem("kuzhi.device_id");
+  let id = localStorage.getItem("bumpahead.device_id");
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem("kuzhi.device_id", id);
+    localStorage.setItem("bumpahead.device_id", id);
   }
   return id;
 }

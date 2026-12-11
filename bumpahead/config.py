@@ -1,4 +1,4 @@
-"""All thresholds and constants for Kuzhi.
+"""All thresholds and constants for BumpAhead.
 
 Every value has a comment saying where it came from:
 - "chosen"      : a starting value picked by hand, documented in docs/algorithms.md
@@ -21,8 +21,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT_DIR / "web"
 DATA_DIR = ROOT_DIR / "data"
 SAMPLE_DIR = DATA_DIR / "sample"
-MEDIA_DIR = Path(os.environ.get("KUZHI_MEDIA", DATA_DIR / "media"))
-DB_PATH = Path(os.environ.get("KUZHI_DB", DATA_DIR / "kuzhi.db"))
+MEDIA_DIR = Path(os.environ.get("BUMPAHEAD_MEDIA", DATA_DIR / "media"))
+DB_PATH = Path(os.environ.get("BUMPAHEAD_DB", DATA_DIR / "bumpahead.db"))
 
 # --- Sensing: bump detector (PLAN 6.1) -------------------------------------------------------
 GRAVITY_ALPHA = 0.9  # chosen: low-pass factor for the gravity estimate at ~60 Hz

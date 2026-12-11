@@ -9,8 +9,8 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from kuzhi import config
-from kuzhi.db import get_engine, init_db
+from bumpahead import config
+from bumpahead.db import get_engine, init_db
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -21,11 +21,11 @@ def get_db(request: Request) -> Iterator[Session]:
 
 def create_app(db_path: Path | str | None = None) -> FastAPI:
     """Build the app. `db_path` defaults to config.DB_PATH (tests pass a temp file)."""
-    app = FastAPI(title="Kuzhi", version=config.APP_VERSION)
+    app = FastAPI(title="BumpAhead", version=config.APP_VERSION)
     app.state.db_path = Path(db_path) if db_path else config.DB_PATH
     init_db(app.state.db_path)
 
-    from kuzhi.hazards import rebuild
+    from bumpahead.hazards import rebuild
 
     app.state.rebuild = rebuild  # run after every finished session
 
@@ -35,12 +35,13 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
         return config.public_config()
 
     # Routers are imported here so the module has no import cycle with get_db.
-    from kuzhi.server.routes import hazards, media, report, sessions
+    from bumpahead.server.routes import hazards, media, report, sessions, stats
 
     app.include_router(sessions.router)
     app.include_router(hazards.router)
     app.include_router(report.router)
     app.include_router(media.router)
+    app.include_router(stats.router)
 
     # Shared test fixtures, so web/tests.html can check the JS mirrors in a browser.
     fixtures = config.ROOT_DIR / "tests" / "fixtures"

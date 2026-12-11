@@ -7,11 +7,11 @@ from datetime import UTC, datetime
 import pytest
 from sqlmodel import select
 
-from kuzhi import config, store
-from kuzhi.danger import danger_breakdown
-from kuzhi.db import Hazard, init_db, session_scope
-from kuzhi.geo import offset_latlon
-from kuzhi.hazards import is_night, rebuild, status_for
+from bumpahead import config, store
+from bumpahead.danger import danger_breakdown
+from bumpahead.db import Hazard, init_db, session_scope
+from bumpahead.geo import offset_latlon
+from bumpahead.hazards import is_night, rebuild, status_for
 
 LAT0, LON0 = 13.0827, 80.2707
 # 12:00 IST on 1 Dec 2026 = 06:30 UTC (daytime in Chennai)

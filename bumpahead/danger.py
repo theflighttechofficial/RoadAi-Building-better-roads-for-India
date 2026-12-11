@@ -11,7 +11,7 @@ point. A pilot would calibrate them against recorded falls and complaints.
 
 from __future__ import annotations
 
-from kuzhi import config
+from bumpahead import config
 
 
 def danger_breakdown(median_peak: float, sessions_hit: int, night_hits: int,

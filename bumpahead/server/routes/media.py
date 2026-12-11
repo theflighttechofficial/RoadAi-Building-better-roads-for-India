@@ -11,9 +11,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlmodel import Session
 
-from kuzhi import store
-from kuzhi.db import RideSession
-from kuzhi.server.app import get_db
+from bumpahead import store
+from bumpahead.db import RideSession
+from bumpahead.server.app import get_db
 
 router = APIRouter(prefix="/api/sessions", tags=["media"])
 

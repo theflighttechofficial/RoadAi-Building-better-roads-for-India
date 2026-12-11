@@ -33,10 +33,10 @@ from astral.sun import elevation
 from sklearn.cluster import DBSCAN, AgglomerativeClustering
 from sqlmodel import Session, delete, select
 
-from kuzhi import config, store
-from kuzhi.danger import danger_breakdown, score
-from kuzhi.db import BumpEvent, Detection, Hazard, HazardObservation, RideSession, TrackPoint
-from kuzhi.geo import (
+from bumpahead import config, store
+from bumpahead.danger import danger_breakdown, score
+from bumpahead.db import BumpEvent, Detection, Hazard, HazardObservation, RideSession, TrackPoint
+from bumpahead.geo import (
     EARTH_RADIUS_M,
     bearing_deg,
     circular_mean_deg,
@@ -175,7 +175,7 @@ def rebuild(db: Session) -> dict[str, int]:
     for e in events:
         bumps_by_session[e.session_id].append(e)
 
-    # Best camera label per bump event (from kuzhi verify).
+    # Best camera label per bump event (from bumpahead verify).
     best_det: dict[int, Detection] = {}
     for det in db.exec(select(Detection).where(Detection.bump_event_id != None)).all():  # noqa: E711
         cur = best_det.get(det.bump_event_id)  # type: ignore[arg-type]

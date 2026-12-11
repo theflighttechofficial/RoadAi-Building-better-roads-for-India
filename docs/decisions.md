@@ -9,16 +9,16 @@ Riders often lose network. The phone makes a UUID for each session when the ride
 record and queue data before the server has seen the session. `POST /api/sessions` is idempotent: sending
 the same id twice does not create a second session.
 
-## D0 — Kuzhi lives in the Road-AI repository (2026-12-11)
+## D0 — BumpAhead lives in the Road-AI repository (2026-12-11)
 
-Kuzhi replaces Road-AI in the same repository and folder. The Road-AI source files are removed from
+BumpAhead replaces Road-AI in the same repository and folder. The Road-AI source files are removed from
 the working tree; they remain in git history (commit `97e657f`). Road-AI weights are kept locally in
 `ml/weights/baselines/` for the E2 baseline comparison, and old videos in `data/raw/roadai_videos/`.
 
-## D2 — `kuzhi demo` does the demo work, `make demo` calls it (2026-12-11)
+## D2 — `bumpahead demo` does the demo work, `make demo` calls it (2026-12-11)
 
 The owner develops on Windows, where `make` is not installed by default. All demo steps (init DB, import
-sample, rebuild, serve) live in the `kuzhi demo` command. The Makefile and Docker only call it. This keeps
+sample, rebuild, serve) live in the `bumpahead demo` command. The Makefile and Docker only call it. This keeps
 one code path for Linux, macOS, Windows and Docker.
 
 ## D3 — Python 3.12 on the dev machine, 3.11 in Docker (2026-12-11)
@@ -46,7 +46,7 @@ uploads every 30 s and does not know where the ride ends until it ends, so it ca
 before uploading. The server trims both ends when the session finishes (`store.trim_privacy`).
 Points near the start and end are therefore held on the server for the length of one ride. Bump
 events are not trimmed: they are hazard positions, not a path. A session that never finishes is
-trimmed by the next `kuzhi rebuild` (6 hours after its last track point).
+trimmed by the next `bumpahead rebuild` (6 hours after its last track point).
 
 ## D7 — Hazard ids are reused across rebuilds (2026-12-11)
 
@@ -57,7 +57,7 @@ hazard within `CLUSTER_EPS_M` that was hit going the same way. Otherwise it gets
 ## D8 — Hazards with conflicting evidence stay "candidate" (2026-12-11)
 
 PLAN 6.3 defines candidate as sessions_hit = 1. A hazard with 2+ rides but confidence below 0.5
-(for example 2 hits and 3 clean passes) is neither confirmed nor retired. Kuzhi shows it as
+(for example 2 hits and 3 clean passes) is neither confirmed nor retired. BumpAhead shows it as
 `candidate` (greyed on the map, no warnings) until more rides settle it.
 
 ## D9 — Voice clips from gTTS, Tamil to be checked (2026-12-11)
@@ -69,8 +69,8 @@ The owner should listen to every `ta_*.mp3` and re-record any that sound wrong.
 
 ## D10 — Synthetic demo data until a real sample exists (2026-12-11)
 
-`make demo` must work on a fresh clone before Ride 1 happens. `kuzhi seed-demo` creates eight
+`make demo` must work on a fresh clone before Ride 1 happens. `bumpahead seed-demo` creates eight
 made-up rides on the real shape of Sardar Patel Road (from OpenStreetMap). They are marked
 `app_version = "synthetic-demo"`, and the map and replay pages show a SYNTHETIC notice when they are
 present. No number from synthetic data may appear in results, the idea document, the deck or the
-video. Once `data/sample/` holds real rides, `kuzhi demo` loads those instead.
+video. Once `data/sample/` holds real rides, `bumpahead demo` loads those instead.

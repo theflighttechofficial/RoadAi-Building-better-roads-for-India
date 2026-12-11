@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from kuzhi import config
-from kuzhi.db import init_db
+from bumpahead import config
+from bumpahead.db import init_db
 
 
 def test_warning_distance_at_40_kmh_matches_plan():
@@ -38,4 +38,4 @@ def test_api_config(client):
 def test_web_index_served(client):
     r = client.get("/")
     assert r.status_code == 200
-    assert "Kuzhi" in r.text
+    assert "BumpAhead" in r.text

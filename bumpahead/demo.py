@@ -1,12 +1,12 @@
-"""SYNTHETIC demo data (`kuzhi seed-demo`). Not field data.
+"""SYNTHETIC demo data (`bumpahead seed-demo`). Not field data.
 
 Lets the map, fix-first list and replay mode run before any real ride exists. Every session
 made here has app_version "synthetic-demo", and the web pages show a "synthetic data" notice
 when such sessions are present. Real sample rides go in data/sample/ (scripts/make_sample.py)
-and replace this data in `kuzhi demo`.
+and replace this data in `bumpahead demo`.
 
 Eight made-up rides on Sardar Patel Road, Chennai (both carriageways). The road shape comes
-from OpenStreetMap (kuzhi/demo_route.json, ODbL); the rides, potholes and jolts are invented:
+from OpenStreetMap (bumpahead/demo_route.json, ODbL); the rides, potholes and jolts are invented:
 - six potholes on the eastbound side, one on the westbound carriageway;
 - the pothole at 1250 m is hit once and then passed cleanly four times (it was "repaired");
 - one ride is at night, one in rain, two westbound;
@@ -23,9 +23,9 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from kuzhi import store
-from kuzhi.db import RideSession
-from kuzhi.geo import bearing_deg, haversine_m, offset_latlon
+from bumpahead import store
+from bumpahead.db import RideSession
+from bumpahead.geo import bearing_deg, haversine_m, offset_latlon
 
 APP_VERSION = "synthetic-demo"
 _ROUTE = json.loads((Path(__file__).parent / "demo_route.json").read_text(encoding="utf-8"))

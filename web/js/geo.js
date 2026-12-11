@@ -1,4 +1,4 @@
-// Geometry helpers. Mirror of kuzhi/geo.py — same formulas, metres and degrees.
+// Geometry helpers. Mirror of bumpahead/geo.py — same formulas, metres and degrees.
 
 export const EARTH_RADIUS_M = 6371008.8;
 const RAD = Math.PI / 180;

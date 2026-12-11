@@ -9,7 +9,7 @@ CSV files. This importer reads:
 
 If acceleration looks like it is in g rather than m/s^2 (median magnitude near 1), it is
 scaled by 9.80665. The raw motion is saved like a collect-mode web session, then the same
-bump detector as the web app (kuzhi/bumps.py) runs over it.
+bump detector as the web app (bumpahead/bumps.py) runs over it.
 
 The column layout was written from the app's documentation; check it against a real export
 before relying on it (see docs/phone-testing.md).
@@ -27,9 +27,9 @@ from typing import Any
 
 from sqlmodel import Session
 
-from kuzhi import config, store
-from kuzhi.bumps import GpsFix, detect
-from kuzhi.db import RideSession
+from bumpahead import config, store
+from bumpahead.bumps import GpsFix, detect
+from bumpahead.db import RideSession
 
 G0 = 9.80665
 

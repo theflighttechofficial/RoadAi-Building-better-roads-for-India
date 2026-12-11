@@ -1,4 +1,4 @@
-// Streaming bump detector. Line-by-line mirror of kuzhi/bumps.py (see the algorithm there).
+// Streaming bump detector. Line-by-line mirror of bumpahead/bumps.py (see the algorithm there).
 // Checked against tests/fixtures/bumps_cases.json in web/tests.html. Change both or neither.
 
 import { interpHeading } from "./geo.js";
@@ -138,7 +138,7 @@ export class BumpDetector {
   }
 }
 
-/** Offline run, same as kuzhi.bumps.detect: motion rows [t, ax, ay, az], fixes sorted by t. */
+/** Offline run, same as bumpahead.bumps.detect: motion rows [t, ax, ay, az], fixes sorted by t. */
 export function detect(motion, fixes, cfg) {
   const det = new BumpDetector(cfg);
   const events = [];

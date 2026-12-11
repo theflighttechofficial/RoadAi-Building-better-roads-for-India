@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from kuzhi.server.app import create_app
+from bumpahead.server.app import create_app
 
 
 @pytest.fixture

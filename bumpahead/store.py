@@ -13,11 +13,11 @@ from typing import Any
 
 from sqlmodel import Session, SQLModel, delete, select
 
-from kuzhi import config
-from kuzhi.db import BumpEvent, Marker, RideSession, TrackPoint, WarningLog
-from kuzhi.geo import haversine_m
+from bumpahead import config
+from bumpahead.db import BumpEvent, Marker, RideSession, TrackPoint, WarningLog
+from bumpahead.geo import haversine_m
 
-EXPORT_FORMAT = "kuzhi-session"
+EXPORT_FORMAT = "bumpahead-session"
 EXPORT_VERSION = 1
 
 _KINDS: dict[str, type[SQLModel]] = {
@@ -115,7 +115,7 @@ def _dump(row: SQLModel) -> dict[str, Any]:
 
 
 def export_session(db: Session, session_id: str) -> dict[str, Any]:
-    """Full session as JSON-ready dict (format kuzhi-session v1), for replay and sharing."""
+    """Full session as JSON-ready dict (format bumpahead-session v1), for replay and sharing."""
     sess = db.get(RideSession, session_id)
     if sess is None:
         raise KeyError(session_id)
@@ -132,9 +132,9 @@ def export_session(db: Session, session_id: str) -> dict[str, Any]:
 
 
 def import_session(db: Session, data: dict[str, Any], replace: bool = True) -> RideSession:
-    """Load a kuzhi-session export. replace=True replaces a session with the same id."""
+    """Load a bumpahead-session export. replace=True replaces a session with the same id."""
     if data.get("format") != EXPORT_FORMAT:
-        raise ValueError("not a kuzhi-session file")
+        raise ValueError("not a bumpahead-session file")
     sid = data["session"]["id"]
     if replace and db.get(RideSession, sid) is not None:
         delete_session(db, sid)
@@ -153,7 +153,7 @@ def import_session(db: Session, data: dict[str, Any], replace: bool = True) -> R
 
 def delete_session(db: Session, session_id: str) -> None:
     """Remove a session and its raw rows. Derived hazards are fixed by the next rebuild."""
-    from kuzhi.db import Detection, HazardObservation
+    from bumpahead.db import Detection, HazardObservation
 
     for model in (*_KINDS.values(), Detection, HazardObservation):
         db.exec(delete(model).where(model.session_id == session_id))  # type: ignore[attr-defined]

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kuzhi.warn import clip_names, default_params, replay, warn_distance
+from bumpahead.warn import clip_names, default_params, replay, warn_distance
 
 DATA = json.loads((Path(__file__).parent / "fixtures" / "warn_cases.json").read_text("utf-8"))
 CASES = {c["name"]: c for c in DATA["cases"]}

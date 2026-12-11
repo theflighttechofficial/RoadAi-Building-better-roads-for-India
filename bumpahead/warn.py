@@ -18,8 +18,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from kuzhi import config
-from kuzhi.geo import bearing_deg, haversine_m, heading_diff, to_local_xy
+from bumpahead import config
+from bumpahead.geo import bearing_deg, haversine_m, heading_diff, to_local_xy
 
 TYPE_BY_LABEL = {"pothole": "pothole", "speed_breaker": "speedbreaker", "crack": "rough"}
 

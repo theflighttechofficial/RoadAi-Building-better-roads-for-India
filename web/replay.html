@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kuzhi — replay a ride</title>
+  <title>BumpAhead — replay a ride</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/kuzhi.css">
+  <link rel="stylesheet" href="css/bumpahead.css">
   <style>
     .grid { display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
@@ -30,7 +31,7 @@
 </head>
 <body>
 <main class="wrap" style="max-width:1280px">
-  <div class="brand"><b>Kuzhi</b><span>Replay a recorded ride with live warnings</span></div>
+  <div class="brand"><a href="./" style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><img src="img/logo.svg" alt="" width="30" height="30"><b>BumpAhead</b></a><span>Replay a recorded ride with live warnings</span></div>
   <p class="muted small">Plays a recorded GPS track through the same warning code the phone runs
     (<code>web/js/warner.js</code>) and plays the same voice clips. Turn your sound on.</p>
   <div class="grid">
