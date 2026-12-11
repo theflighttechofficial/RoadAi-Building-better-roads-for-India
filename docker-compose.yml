@@ -1,0 +1,7 @@
+services:
+  kuzhi:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      KUZHI_DB: /app/data/kuzhi.db

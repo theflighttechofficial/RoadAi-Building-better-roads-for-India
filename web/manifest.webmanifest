@@ -1,0 +1,10 @@
+{
+  "name": "Kuzhi — pothole early warning",
+  "short_name": "Kuzhi",
+  "start_url": "/ride.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "icons": []
+}

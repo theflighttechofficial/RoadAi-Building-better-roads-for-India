@@ -1,244 +1,97 @@
-# 🛣️ Road-AI — Intelligent Road Damage Detection & Smart Infrastructure Management
+# Kuzhi (குழி): a pothole early-warning network for two-wheeler riders
 
----
+Kuzhi turns the phones riders already carry into a pothole early-warning network. Phones feel
+potholes. The map confirms them across riders. Every rider behind gets a voice warning in Tamil or
+English early enough to slow down. The city gets a fix-first list ranked by danger to riders.
 
-## 📌 Overview
+> **Status:** work in progress for the Road Safety Hackathon 2027 (CoERS + RBG Labs, IIT Madras).
+> Sections marked `TODO` are filled as milestones in [PLAN.md](PLAN.md) finish. Every result
+> number will come from files in `eval/results/`. No result is reported before it is measured.
 
-Road-AI is a full-stack AI pipeline for automated road damage detection, severity classification, and smart repair management. It processes road imagery (photos, video frames, or drone footage) and produces actionable repair reports grounded in real government costing standards.
+**Lineage:** Kuzhi is a ground-up rebuild in the same repository as the owner's earlier Road-AI
+project (2026), a camera-based road damage detector. No Road-AI code is carried over. The Road-AI
+code stays in the git history (last Road-AI commit: `97e657f`). Its trained weights are kept locally in
+`ml/weights/baselines/` (not committed) and are used only as a comparison baseline.
 
-The system combines computer vision, physics-based depth estimation, and civic-tech tooling into a single end-to-end platform — from raw image input to PDF/Excel repair tickets with QR codes.
+## 1. Theme and problem
 
----
+**Theme 02 — Protecting Two-Wheeler Riders and Pedestrians.** Road users protected: two-wheeler riders
+and pillion passengers.
 
-## 🚀 Key Features
+Potholes and unmarked speed breakers throw two-wheeler riders off balance. The risk is worst at night,
+and when rainwater fills a pothole so the rider cannot judge its depth. Riders get no warning. Cities
+learn about potholes slowly through complaints, so the same hazard keeps injuring riders for weeks.
 
-- **Ensemble YOLOv8 Detection** — fine-tuned `best.pt` model for multi-class road damage (potholes, cracks, delamination, patches, etc.), outperforming the base `YOLOv8_Small_RDD.pt`
-- **Temporal Fusion** — aggregates detections across video frames to reduce false positives
-- **Monte Carlo Dropout** — uncertainty quantification on detections, flagging low-confidence predictions
-- **Depth Estimation via Shadow-Gradient Physics** — estimates damage depth without LiDAR using shadow geometry and gradient analysis
-- **Cost Estimation** — repair cost modelling grounded in **Tamil Nadu PWD** and **NHAI Schedule of Rates (SOR)**
-- **Gamification Layer** — citizen reporting rewards and leaderboard system to crowdsource road condition data
-- **Blockchain Repair Tracking** — immutable repair event log for accountability across agencies
-- **Multilingual Accessibility** — UI and reports available in **English, Hindi, and Tamil**
-- **Rich Output Formats** — PDF reports, Excel sheets, GeoJSON overlays, interactive HTML maps, QR-coded repair tickets
+Two-wheeler occupants were 46.2% of road deaths in India in 2024 (hackathon brief, citing MoRTH).
+TODO: pothole crash and death figures, verified against the MoRTH *Road Accidents in India 2023* table.
 
----
+## 2. Solution overview
 
-## 🧠 Tech Stack
+Three roles, one system:
 
-| Layer | Tools |
-|-------|-------|
-| Detection | YOLOv8 (Ultralytics), OpenCV |
-| Uncertainty | Monte Carlo Dropout |
-| Depth Estimation | Shadow-gradient physics model |
-| Cost Engine | Tamil Nadu PWD SOR, NHAI SOR |
-| Mapping | GeoJSON, Folium (HTML maps) |
-| Output | ReportLab (PDF), openpyxl (Excel), qrcode |
-| Blockchain | [your chain/library here] |
-| Language | Python 3.10+ |
+1. **Rider phone (sensing and warning).** A phone in a handlebar mount runs the Kuzhi web app. It
+   detects sharp vertical jolts and tags them with GPS position, speed and heading. When the rider
+   approaches a confirmed hazard, it plays a short voice warning, timed to the rider's speed.
+2. **Hazard map (server).** Merges jolts from many riders into hazards. A hazard is confirmed once at
+   least two separate rides hit it. It is retired when riders pass the spot without a jolt.
+3. **City output.** A fix-first list sorted by danger to riders.
 
----
+## 3. How it works
 
-## 📁 Project Structure
+TODO (M6): architecture diagram. Algorithms: [docs/algorithms.md](docs/algorithms.md).
 
-```
-road-ai/
-├── main.py                  # Main 1600+ line pipeline
-├── best.pt                  # Fine-tuned YOLOv8 model (primary)
-├── YOLOv8_Small_RDD.pt      # Base model (fallback)
-├── detectors/
-│   ├── ensemble.py          # Ensemble detection logic
-│   ├── temporal_fusion.py   # Frame aggregation
-│   └── uncertainty.py       # Monte Carlo Dropout
-├── depth/
-│   └── shadow_gradient.py   # Physics-based depth estimator
-├── costing/
-│   ├── tnpwd_sor.py         # Tamil Nadu PWD rates
-│   └── nhai_sor.py          # NHAI rates
-├── outputs/
-│   ├── report_generator.py  # PDF + Excel reports
-│   ├── geojson_export.py    # GeoJSON map output
-│   └── qr_tickets.py        # QR-coded repair tickets
-├── gamification/
-│   └── leaderboard.py       # Citizen reporting rewards
-├── blockchain/
-│   └── tracker.py           # Repair event logging
-├── ui/
-│   └── multilingual.py      # EN / HI / TA support
-└── requirements.txt
-```
+## 4. Setup and run
 
----
-
-## ⚙️ Setup & Installation
+Requirements: Python 3.11 or newer. Docker is optional.
 
 ```bash
-# Clone the repository
-git clone https://github.com/theflighttechofficial/road-ai.git
-cd road-ai
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
+make setup     # create .venv and install
+make test      # run the tests
+make demo      # demo database + server at http://localhost:8000
 ```
 
-### Requirements (key packages)
-```
-ultralytics
-opencv-python
-torch
-torchvision
-reportlab
-openpyxl
-folium
-qrcode
-Pillow
-numpy
-pandas
-```
+Docker: `docker compose up`, then open http://localhost:8000.
 
----
+`make demo` loads the real sample rides in `data/sample/`. Until those exist it loads clearly
+labelled SYNTHETIC rides (`kuzhi seed-demo`) so the map, fix-first list and replay can be tried.
+Pages to open:
 
-## 🖥️ Usage
+- http://localhost:8000/replay.html — replay a ride and hear the warnings (sound on)
+- http://localhost:8000/map.html — hazard map and fix-first list
+- http://localhost:8000/ride.html — the rider screen (needs a phone over HTTPS)
+- http://localhost:8000/tests.html — checks the JavaScript mirrors against the shared fixtures
 
-```bash
-# Run on an image
-python main.py --input road_image.jpg --lang en
+Command line (`kuzhi --help`): `init-db`, `import-session`, `import-sensorlogger`, `rebuild`,
+`report`, `seed-demo`, `serve`, `demo`.
 
-# Run on a video
-python main.py --input road_video.mp4 --mode video --lang ta
+Windows without `make`:
 
-# Output to specific directory
-python main.py --input road_image.jpg --output ./reports/
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev,eval]"
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\kuzhi demo
 ```
 
-### CLI Arguments
+Phone testing over HTTPS: see [docs/phone-testing.md](docs/phone-testing.md).
 
-| Argument | Description | Default |
-|----------|-------------|---------|
-| `--input` | Path to image or video file | required |
-| `--mode` | `image` or `video` | `image` |
-| `--lang` | Output language: `en`, `hi`, `ta` | `en` |
-| `--output` | Output directory | `./outputs/` |
-| `--model` | Model weights path | `best.pt` |
-| `--uncertainty` | Enable MC Dropout uncertainty | `True` |
+## 5. Data or components
 
----
+TODO (M4, M6): datasets with licences, phone and mount cost table. See [CREDITS.md](CREDITS.md).
 
-## 📊 Output Samples
+## 6. Results
 
-The pipeline generates the following per run:
+TODO(result): E1–E5 tables, conditions, N, and where Kuzhi fails. Protocols are in
+[PLAN.md](PLAN.md), Section 7.
 
-- `report_<timestamp>.pdf` — full damage report with severity breakdown and cost estimates
-- `damage_log_<timestamp>.xlsx` — structured Excel sheet of all detections
-- `map_<timestamp>.html` — interactive Folium map with damage markers
-- `damages_<timestamp>.geojson` — GeoJSON for GIS integration
-- `ticket_<id>.png` — QR-coded repair ticket per damage cluster
+## 7. Demo and pitch links
 
----
+TODO: Google Drive links to the demo video and pitch deck.
 
-## 🎯 Model Performance
+## 8. Team
 
-| Metric | Value |
-|--------|-------|
-| Model | YOLOv8 (fine-tuned) |
-| Dataset | RDD2022 + custom collected frames |
-| Classes | Pothole, Longitudinal Crack, Transverse Crack, Alligator Crack, Patch |
-| mAP@0.5 | 
-| Inference speed |
+TODO: team members and who built what. Development tools are credited in [CREDITS.md](CREDITS.md).
 
-> Fine-tuned `best.pt` consistently outperforms base `YOLOv8_Small_RDD.pt` across all damage categories.
+## Licence
 
----
-
-## 🏗️ Pipeline Architecture
-
-```
-Input Image/Video
-       │
-       ▼
-Ensemble YOLOv8 Detection
-       │
-  ┌────┴─────┐
-  │Temporal  │  (video mode)
-  │Fusion    │
-  └────┬─────┘
-       │
-MC Dropout Uncertainty Filtering
-       │
-Shadow-Gradient Depth Estimation
-       │
-Cost Estimation (PWD/NHAI SOR)
-       │
-  ┌────┴──────────────────────┐
-  │  PDF │ Excel │ GeoJSON   │
-  │  HTML Map │ QR Tickets   │
-  └───────────────────────────┘
-       │
-Blockchain Repair Log
-```
-
-## 📸 Screenshots
-
-### Dashboard
-![Dashboard](images/Dashboard.png)
-
----
-
-### Upload Road Image
-![upload](images/upload.png)
-
----
-
-### Damage Analysis
-![analysis](images/analysis.png)
-
----
-
-### Export Report
-![export](images/export.png)
-
----
-
-### Citizen Reporting Portal
-![citizenreporting](images/citizenreporting.png)
-
----
-
-### Project Code Structure
-![vscode](images/vscode.png)
-
----
-
-## 🌐 Multilingual Support
-
-Reports and UI labels are available in:
-- 🇬🇧 English (`--lang en`)
-- 🇮🇳 Hindi (`--lang hi`)
-- 🇮🇳 Tamil (`--lang ta`)
-
----
-
-## 🙏 Acknowledgements
-
-- **RDD2022 Dataset** — Road Damage Detection and Classification Challenge
-- **Tamil Nadu PWD** and **NHAI** for public Schedule of Rates data
-- IIT Madras Hackathon organizers
-
----
-
-## 📜 License
-
-This project is for academic and hackathon demonstration purposes.  
-© 2025 S. Varun Vaibhav. All rights reserved.
-
----
-
-## 👤 Author
-
-**S. Varun Vaibhav**  
-B.Tech CSE (AI & Data Analytics) — SRIHER Chennai  
-🔗 [GitHub](https://github.com/theflighttechofficial) | [LinkedIn](https://linkedin.in/in/varun-vaibhav-s-11b69a2ba)
+AGPL-3.0. See [LICENSE](LICENSE). Ultralytics YOLO is AGPL-3.0, so Kuzhi is too.

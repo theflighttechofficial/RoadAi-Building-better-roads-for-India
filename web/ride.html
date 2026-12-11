@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kuzhi — Ride</title>
+  <link rel="stylesheet" href="css/kuzhi.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f1115">
+  <style>
+    body { overscroll-behavior: none; }
+    .screen { display: none; padding: 16px; max-width: 520px; margin: 0 auto; }
+    .screen.on { display: block; }
+    #run { display: none; flex-direction: column; height: 100dvh; padding: 12px; gap: 12px; }
+    #run.on { display: flex; }
+    #mark { flex: 1; font-size: 2.6rem; border-radius: 22px; background: #2a2f3a; color: var(--text); border: 3px solid var(--accent); }
+    #mark:active { background: var(--accent); color: #111; }
+    #banner { min-height: 88px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+              font-size: 1.8rem; font-weight: 800; background: var(--panel); color: var(--muted); text-align: center; padding: 8px; }
+    #banner.alert { background: var(--danger); color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: .85rem; color: var(--muted); }
+    .stats b { display: block; color: var(--text); font-size: 1.15rem; }
+    #stop { min-height: 64px; }
+    .err { color: var(--danger); margin: 8px 0; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row .opt { flex: 1 1 140px; }
+  </style>
+</head>
+<body>
+  <!-- Start screen: everything is chosen before riding. -->
+  <section id="setup" class="screen on">
+    <div class="brand"><b>Kuzhi</b><span>Ride</span></div>
+    <p class="muted small">Mount the phone firmly on the handlebar. Set everything here before you ride.
+      Never touch the phone while moving.</p>
+
+    <fieldset>
+      <legend>Mode</legend>
+      <label class="opt"><input type="radio" name="mode" value="ride" checked> Ride: sense and warn</label>
+      <label class="opt"><input type="radio" name="mode" value="collect"> Collect: sense only (data rides)</label>
+      <label class="opt"><input type="radio" name="mode" value="ride_control"> Control: warnings logged, not played (A/B test)</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Voice</legend>
+      <div class="row">
+        <label class="opt"><input type="radio" name="lang" value="ta" checked> தமிழ் Tamil</label>
+        <label class="opt"><input type="radio" name="lang" value="en"> English</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Conditions</legend>
+      <label class="opt"><input type="checkbox" id="raining"> Raining now</label>
+      <label class="opt"><input type="checkbox" id="camera"> Record video (collect mode, rear camera)</label>
+    </fieldset>
+
+    <div id="setup-err" class="err"></div>
+    <button id="start" class="btn huge">Start</button>
+    <p id="pending-note" class="muted small"></p>
+    <p class="small"><a href="index.html">Home</a></p>
+  </section>
+
+  <!-- Running screen: large targets only. MARK is for the pillion. -->
+  <section id="run">
+    <div id="banner">Riding safely</div>
+    <button id="mark" class="btn">MARK<br><span class="small">pillion: tap at each pothole</span></button>
+    <div class="stats">
+      <div>GPS <b id="s-acc">–</b></div>
+      <div>Speed <b id="s-speed">–</b></div>
+      <div>Bumps <b id="s-events">0</b></div>
+      <div>Marks <b id="s-marks">0</b></div>
+      <div>Warnings <b id="s-warn">0</b></div>
+      <div>To send <b id="s-queue">0</b></div>
+    </div>
+    <button id="stop" class="btn secondary">Stop</button>
+  </section>
+
+  <!-- After the ride -->
+  <section id="done" class="screen">
+    <h2>Ride saved</h2>
+    <p id="done-summary" class="muted"></p>
+    <div class="row">
+      <button id="send-now" class="btn">Send now</button>
+      <a id="dl-json" class="btn secondary" download>Download ride data</a>
+      <a id="dl-video" class="btn secondary" download hidden>Download video</a>
+    </div>
+    <p class="small"><a href="ride.html">New ride</a> · <a href="map.html">Map</a></p>
+  </section>
+
+<script type="module">
+import { getConfig, getHazards } from "./js/api.js";
+import { BumpDetector } from "./js/bumpdetector.js";
+import { Warner } from "./js/warner.js";
+import { Sensors, ScreenLock, requestMotionPermission } from "./js/sensors.js";
+import { deviceId, enqueue, flush, pendingCount, saveHazards, loadHazards } from "./js/store.js";
+import * as audio from "./js/audio.js";
+
+const $ = (id) => document.getElementById(id);
+const APP_VERSION = "0.1.0";
+
+// --- Ride state (the only global state in the web app) -----------------------------------
+const ride = {
+  cfg: null, id: null, mode: "ride", lang: "ta", raining: false,
+  detector: null, warner: null, sensors: null, lock: new ScreenLock(), bannerTimer: null,
+  lastFix: null, lastTrackT: -Infinity, speeds: [],
+  buf: { track: [], events: [], markers: [], warnings: [] },   // waiting for the next upload
+  all: { track: [], events: [], markers: [], warnings: [] },   // kept for "Download ride data"
+  motion: [], motionSeq: 0, recorder: null, videoChunks: [], videoSeq: 0,
+  session: null, timers: [], stopArmed: null,
+};
+
+function pick(name) { return document.querySelector(`input[name=${name}]:checked`).value; }
+const r4 = (x) => Math.round(x * 1e4) / 1e4;
+
+function record(kind, row) {
+  ride.buf[kind].push(row);
+  ride.all[kind].push(row);
+}
+
+async function uploadTick() {
+  for (const kind of ["track", "events", "markers", "warnings"]) {
+    if (ride.buf[kind].length) {
+      await enqueue(ride.id, kind, ride.buf[kind]);
+      ride.buf[kind] = [];
+    }
+  }
+  if (ride.motion.length) {
+    await enqueue(ride.id, "motion", { seq: ride.motionSeq++, samples: ride.motion });
+    ride.motion = [];
+  }
+  await flush();
+  $("s-queue").textContent = await pendingCount();
+}
+
+function onMotion(t, ax, ay, az) {
+  if (ride.mode === "collect") ride.motion.push([r4(t), r4(ax), r4(ay), r4(az)]);
+  for (const ev of ride.detector.addMotion(t, ax, ay, az)) {
+    record("events", ev);
+    $("s-events").textContent = ride.all.events.length;
+  }
+}
+
+const BANNER = {
+  en: { pothole: "Pothole ahead", speedbreaker: "Speed breaker ahead", rough: "Rough road ahead",
+        left: "left", centre: "centre", right: "right" },
+  ta: { pothole: "முன்னால் குழி", speedbreaker: "முன்னால் வேகத்தடை", rough: "முன்னால் மோசமான சாலை",
+        left: "இடது", centre: "நடுவில்", right: "வலது" },
+};
+
+function showWarning(w) {
+  const kind = w.clips[w.clips.length - 1].split("_")[1];
+  const words = BANNER[ride.lang];
+  $("banner").textContent = words[kind] + (w.side ? ` · ${words[w.side]}` : "");
+  $("banner").classList.add("alert");
+  clearTimeout(ride.bannerTimer);
+  ride.bannerTimer = setTimeout(() => {
+    $("banner").classList.remove("alert");
+    $("banner").textContent = "Riding safely";
+  }, 4000);
+}
+
+function onWarnings(list) {
+  for (const w of list) {
+    const played = ride.mode === "ride";
+    record("warnings", {
+      t: w.t, hazard_id: w.hazard_id, distance_m: w.distance_m, speed_mps: w.speed_mps,
+      played, lat: w.lat, lon: w.lon,
+    });
+    $("s-warn").textContent = ride.all.warnings.length;
+    if (played) {                                // ride_control: logged, never shown or played
+      audio.play(w.clips);
+      audio.buzz(200);
+      showWarning(w);
+    }
+  }
+}
+
+async function syncHazards() {
+  const f = ride.lastFix;
+  const bbox = f ? [f.lat - 0.1, f.lon - 0.1, f.lat + 0.1, f.lon + 0.1] : null;  // about 11 km
+  try {
+    const list = await getHazards(bbox);
+    await saveHazards(list);
+    ride.warner.setHazards(list);
+  } catch {
+    // Offline: keep warning from the cached list.
+  }
+}
+
+function onGps(fix) {
+  ride.lastFix = fix;
+  ride.detector.addGps(fix);
+  if (ride.warner) onWarnings(ride.warner.update(fix));
+  if (fix.t - ride.lastTrackT >= 1 / ride.cfg.TRACK_HZ - 1e-6) {
+    record("track", fix);
+    ride.lastTrackT = fix.t;
+  }
+  $("s-acc").textContent = fix.accuracy_m == null ? "–" : `${Math.round(fix.accuracy_m)} m`;
+  $("s-speed").textContent = fix.speed_mps == null ? "–" : `${Math.round(fix.speed_mps * 3.6)} km/h`;
+}
+
+async function startCamera() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    audio: false,
+  });
+  const rec = new MediaRecorder(stream, { videoBitsPerSecond: 1_500_000 });
+  rec.ondataavailable = async (e) => {
+    if (!e.data || !e.data.size) return;
+    ride.videoChunks.push(e.data);
+    await enqueue(ride.id, "video", { seq: ride.videoSeq++, blob: e.data });
+  };
+  return rec;
+}
+
+async function start() {
+  $("setup-err").textContent = "";
+  $("start").disabled = true;
+  try {
+    if (!window.isSecureContext) throw new Error("Open this page over HTTPS (see docs/phone-testing.md).");
+    // Both need the user's tap: start them before any other await (iOS is strict).
+    const motionOk = requestMotionPermission();
+    const audioOk = audio.unlock();
+    await Promise.all([motionOk, audioOk]);
+    ride.cfg = await getConfig();
+    ride.mode = pick("mode");
+    ride.lang = pick("lang");
+    ride.raining = $("raining").checked;
+    ride.id = crypto.randomUUID();
+    ride.detector = new BumpDetector(ride.cfg);
+    if (ride.mode !== "collect") {
+      ride.warner = new Warner(await loadHazards().catch(() => []), ride.lang, ride.cfg);
+      syncHazards();
+      ride.timers.push(setInterval(syncHazards, ride.cfg.HAZARD_SYNC_S * 1000));
+      const clips = [];
+      for (const kind of ["pothole", "speedbreaker", "rough"]) {
+        clips.push(`${ride.lang}_${kind}`);
+        for (const side of ["left", "centre", "right"]) clips.push(`${ride.lang}_${kind}_${side}`);
+      }
+      audio.preload(clips);
+    }
+
+    let videoStartedAt = null;
+    if ($("camera").checked && ride.mode === "collect") {
+      ride.recorder = await startCamera();
+      videoStartedAt = Date.now() / 1000;
+      ride.recorder.start(10_000);              // one chunk every 10 s
+    }
+
+    ride.session = {
+      id: ride.id, device_id: deviceId(), mode: ride.mode, lang: ride.lang, raining: ride.raining,
+      started_at: Date.now() / 1000, app_version: APP_VERSION, video_started_at: videoStartedAt,
+    };
+    await enqueue(ride.id, "session", ride.session);
+
+    ride.sensors = new Sensors({
+      onMotion, onGps,
+      onGpsError: (err) => { $("s-acc").textContent = "no fix"; console.warn(err); },
+    });
+    ride.sensors.start();
+    await ride.lock.acquire();
+    ride.timers.push(setInterval(uploadTick, ride.cfg.UPLOAD_INTERVAL_S * 1000));
+
+    $("setup").classList.remove("on");
+    $("run").classList.add("on");
+    $("banner").textContent = ride.mode === "collect" ? "Collecting" : "Riding safely";
+  } catch (err) {
+    $("setup-err").textContent = err.message;
+    $("start").disabled = false;
+  }
+}
+
+function mark() {
+  const f = ride.lastFix;
+  record("markers", { t: Date.now() / 1000, lat: f ? f.lat : null, lon: f ? f.lon : null });
+  $("s-marks").textContent = ride.all.markers.length;
+  audio.buzz(60);
+}
+
+async function stop() {
+  // Two taps within 3 s, so a bump cannot stop the ride by accident.
+  if (!ride.stopArmed) {
+    $("stop").textContent = "Tap again to stop";
+    $("stop").classList.add("danger");
+    ride.stopArmed = setTimeout(() => {
+      ride.stopArmed = null;
+      $("stop").textContent = "Stop";
+      $("stop").classList.remove("danger");
+    }, 3000);
+    return;
+  }
+  clearTimeout(ride.stopArmed);
+  ride.timers.forEach(clearInterval);
+  ride.sensors.stop();
+  for (const ev of ride.detector.flush()) record("events", ev);
+  if (ride.recorder && ride.recorder.state !== "inactive") {
+    await new Promise((res) => { ride.recorder.onstop = res; ride.recorder.stop(); });
+    ride.recorder.stream.getTracks().forEach((t) => t.stop());
+  }
+  ride.lock.release();
+  const endedAt = Date.now() / 1000;
+  ride.session.ended_at = endedAt;
+  await uploadTick();
+  await enqueue(ride.id, "finish", { ended_at: endedAt });
+  await flush();
+  showDone();
+}
+
+async function showDone() {
+  $("run").classList.remove("on");
+  $("done").classList.add("on");
+  const left = await pendingCount();
+  $("done-summary").textContent =
+    `${ride.all.events.length} bumps, ${ride.all.markers.length} marks, ` +
+    `${ride.all.warnings.length} warnings, ${ride.all.track.length} GPS points. ` +
+    (left ? `${left} uploads waiting for network.` : "Everything sent.");
+  const data = { format: "kuzhi-session", version: 1, session: ride.session, ...ride.all };
+  $("dl-json").href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+  $("dl-json").download = `kuzhi-${ride.id}.json`;
+  if (ride.videoChunks.length) {
+    $("dl-video").hidden = false;
+    $("dl-video").href = URL.createObjectURL(new Blob(ride.videoChunks, { type: "video/webm" }));
+    $("dl-video").download = `kuzhi-${ride.id}.webm`;
+  }
+}
+
+$("start").addEventListener("click", start);
+$("mark").addEventListener("click", mark);
+$("stop").addEventListener("click", stop);
+$("send-now").addEventListener("click", async () => {
+  const { left } = await flush();
+  $("done-summary").textContent += left ? ` Still ${left} waiting.` : " Everything sent.";
+});
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// Older rides may still have data waiting: try to send it now.
+pendingCount().then(async (n) => {
+  if (!n) return;
+  $("pending-note").textContent = `${n} items from earlier rides waiting to send…`;
+  const { left } = await flush();
+  $("pending-note").textContent = left ? `${left} items from earlier rides still waiting.` : "";
+}).catch(() => {});
+</script>
+</body>
+</html>

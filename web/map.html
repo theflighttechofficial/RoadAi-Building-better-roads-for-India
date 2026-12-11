@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kuzhi — hazard map and fix-first list</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/kuzhi.css">
+  <style>
+    #map { height: 62vh; border-radius: var(--radius); border: 1px solid var(--line); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; font-size: .85rem; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .notice { background: #3a2a00; border: 1px solid var(--accent); color: var(--accent);
+              padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--panel); }
+    .leaflet-popup-content { font-size: 13px; line-height: 1.4; }
+    .leaflet-popup-content table td { padding: 1px 6px 1px 0; border: 0; }
+    .leaflet-popup-content img { max-width: 220px; border-radius: 6px; display: block; margin-top: 4px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand"><b>Kuzhi</b><span>Hazard map · fix-first list</span></div>
+  <div id="synthetic" class="notice" hidden>Demo data: these rides are SYNTHETIC (made up by
+    <code>kuzhi seed-demo</code>), not field data.</div>
+
+  <div class="bar">
+    <div class="legend">
+      <span><i class="dot" style="background:#ff4d4f"></i>danger 67–100</span>
+      <span><i class="dot" style="background:#ffb020"></i>34–66</span>
+      <span><i class="dot" style="background:#3ccf91"></i>0–33</span>
+      <span><i class="dot" style="background:#777"></i>candidate (1 rider, no warnings)</span>
+    </div>
+    <label class="opt small"><input type="checkbox" id="show-retired"> show retired (likely repaired)</label>
+  </div>
+  <div id="map"></div>
+
+  <div class="bar">
+    <h2 style="margin:0">Fix-first list</h2>
+    <a class="btn secondary" href="/api/report.csv">Download CSV</a>
+    <a class="btn secondary" href="/api/report.html" target="_blank">Printable page</a>
+  </div>
+  <p class="muted small">Most dangerous to two-wheeler riders first. Danger is a transparent
+    heuristic: jolt severity × riders hit × night/rain. It is not a validated crash model.</p>
+  <table>
+    <thead><tr><th>#</th><th>ID</th><th>Type</th><th>Danger</th><th>Riders hit</th>
+      <th>Clean passes</th><th>Status</th><th>Last seen</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="footer">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+    contributors. <a href="index.html">Home</a> · <a href="replay.html">Replay</a></p>
+</main>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module">
+import { getJSON } from "./js/api.js";
+
+const L = window.L;
+const map = L.map("map").setView([13.0827, 80.2707], 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+
+const layer = L.layerGroup().addTo(map);
+const TYPE = { pothole: "Pothole", speed_breaker: "Speed breaker", crack: "Crack / rough road" };
+const fmt = (t) => new Date(t * 1000).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function colour(h) {
+  if (h.status !== "confirmed") return "#777";
+  return h.danger >= 67 ? "#ff4d4f" : h.danger >= 34 ? "#ffb020" : "#3ccf91";
+}
+
+function popup(h) {
+  const b = h.breakdown;
+  const type = h.label ? `${TYPE[h.label] || h.label} (camera ${Math.round(h.label_conf * 100)}%)` : "Pothole (not camera-checked)";
+  return `<b>${esc(type)}</b> · hazard #${h.id}<br>
+    <b>Danger ${h.danger}</b> / 100 · ${h.status}
+    <table>
+      <tr><td>Why this score</td><td>severity ${b.severity} × riders ${b.exposure} × conditions ${b.condition}</td></tr>
+      <tr><td>Riders hit</td><td>${h.sessions_hit} (${h.hits} jolts)</td></tr>
+      <tr><td>Clean passes</td><td>${h.passes_clean}</td></tr>
+      <tr><td>Confidence</td><td>${Math.round(h.confidence * 100)}%</td></tr>
+      <tr><td>Night / rain hits</td><td>${h.night_hits} / ${h.wet_hits}</td></tr>
+      <tr><td>First seen</td><td>${fmt(h.first_seen)}</td></tr>
+      <tr><td>Last seen</td><td>${fmt(h.last_seen)}</td></tr>
+      <tr><td>Direction</td><td>${h.heading_deg == null ? "–" : Math.round(h.heading_deg) + "°"}</td></tr>
+    </table>
+    ${h.photo_url ? `<img src="${h.photo_url}" alt="camera frame">` : ""}
+    <a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}#map=19/${h.lat}/${h.lon}" target="_blank">Open in OpenStreetMap</a>`;
+}
+
+let hazards = [];
+const markers = new Map();
+
+function draw() {
+  layer.clearLayers();
+  markers.clear();
+  const showRetired = document.getElementById("show-retired").checked;
+  const shown = hazards.filter((h) => showRetired || h.status !== "retired");
+  for (const h of shown) {
+    const m = L.circleMarker([h.lat, h.lon], {
+      radius: 7 + Math.round(h.danger / 20), color: colour(h), fillColor: colour(h),
+      fillOpacity: h.status === "retired" ? 0.15 : 0.7, weight: 2,
+      dashArray: h.status === "confirmed" ? null : "4 4",
+    }).bindPopup(popup(h)).addTo(layer);
+    markers.set(h.id, m);
+  }
+  if (shown.length) map.fitBounds(L.latLngBounds(shown.map((h) => [h.lat, h.lon])).pad(0.2));
+
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  hazards.filter((h) => h.status !== "retired").forEach((h, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${i + 1}</td><td>${h.id}</td><td>${esc(TYPE[h.label] || "Pothole")}</td>
+      <td><b style="color:${colour(h)}">${h.danger}</b></td><td>${h.sessions_hit}</td>
+      <td>${h.passes_clean}</td><td>${h.status}</td><td>${fmt(h.last_seen)}</td>`;
+    tr.onclick = () => { map.setView([h.lat, h.lon], 18); markers.get(h.id)?.openPopup(); };
+    rows.appendChild(tr);
+  });
+  if (!hazards.length) rows.innerHTML = `<tr><td colspan="8" class="muted">No hazards yet. Record rides, or run <code>kuzhi seed-demo</code>.</td></tr>`;
+}
+
+document.getElementById("show-retired").onchange = draw;
+hazards = await getJSON("/api/hazards?status=all");
+draw();
+const sessions = await getJSON("/api/sessions");
+document.getElementById("synthetic").hidden = !sessions.some((s) => s.synthetic);
+</script>
+</body>
+</html>

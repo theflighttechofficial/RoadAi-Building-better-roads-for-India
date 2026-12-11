@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kuzhi"
+version = "0.1.0"
+description = "Phone-based pothole early-warning network for two-wheeler riders"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "S. Varun Vaibhav (The Flight Tech Labs)" }]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "sqlmodel>=0.0.16",
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "astral>=3.2",
+    "typer>=0.12",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.4"]
+voice = ["gTTS>=2.5"]
+vision = ["ultralytics>=8.3", "opencv-python-headless>=4.9"]
+eval = ["matplotlib>=3.8"]
+
+[project.scripts]
+kuzhi = "kuzhi.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["kuzhi*"]
+
+[tool.setuptools.package-data]
+kuzhi = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "typer.Option"]

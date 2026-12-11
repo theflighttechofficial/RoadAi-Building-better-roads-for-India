@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kuzhi — browser tests</title>
+  <link rel="stylesheet" href="css/kuzhi.css">
+  <style>.ok { color: var(--ok); } .fail { color: var(--danger); font-weight: 700; }</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Browser tests</h1>
+  <p class="muted">Runs the JS mirrors (bumpdetector.js, warner.js) on the same fixtures as pytest
+    (tests/fixtures/). Every row must say OK. Run with the server: http://localhost:8000/tests.html</p>
+  <p id="summary"></p>
+  <table><thead><tr><th>Suite</th><th>Case</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script type="module">
+import { detect } from "./js/bumpdetector.js";
+import { replay, warnDistance, params } from "./js/warner.js";
+
+const rows = document.getElementById("rows");
+let pass = 0, fail = 0;
+
+function report(suite, name, ok, detail = "") {
+  ok ? pass++ : fail++;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${suite}</td><td>${name}</td><td class="${ok ? "ok" : "fail"}">${ok ? "OK" : "FAIL " + detail}</td>`;
+  rows.appendChild(tr);
+}
+
+function same(got, expected) {
+  if (got.length !== expected.length) return `count ${got.length} != ${expected.length}`;
+  for (let i = 0; i < got.length; i++) {
+    for (const [k, e] of Object.entries(expected[i])) {
+      const g = got[i][k];
+      const ok = typeof e === "number" ? Math.abs(g - e) <= 1e-9 : JSON.stringify(g) === JSON.stringify(e);
+      if (!ok) return `${k}: ${g} != ${e}`;
+    }
+  }
+  return "";
+}
+
+const bumps = await (await fetch("/fixtures/bumps_cases.json")).json();
+for (const c of bumps.cases) {
+  const err = same(detect(c.motion, c.gps, bumps.params), c.expected);
+  report("bumps", c.name, !err, err);
+}
+
+const warn = await (await fetch("/fixtures/warn_cases.json")).json();
+const p = params(warn.params);
+for (const row of warn.distance_table) {
+  const d = warnDistance(row.kmh / 3.6, p);
+  report("warn distance", `${row.kmh} km/h → ${d.toFixed(1)} m`, Math.abs(d - row.d_warn) <= 1e-9);
+}
+for (const c of warn.cases) {
+  const err = same(replay(c.fixes, c.hazards, c.lang, warn.params), c.expected);
+  report("warn", c.name, !err, err);
+}
+
+document.getElementById("summary").innerHTML =
+  `<b class="${fail ? "fail" : "ok"}">${pass} passed, ${fail} failed</b>`;
+</script>
+</body>
+</html>

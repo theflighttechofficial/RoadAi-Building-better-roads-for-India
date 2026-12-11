@@ -1,0 +1,24 @@
+en_pothole.mp3	Pothole ahead.
+en_pothole_left.mp3	Pothole ahead, on the left.
+en_pothole_centre.mp3	Pothole ahead, in the middle.
+en_pothole_right.mp3	Pothole ahead, on the right.
+en_speedbreaker.mp3	Speed breaker ahead.
+en_speedbreaker_left.mp3	Speed breaker ahead, on the left.
+en_speedbreaker_centre.mp3	Speed breaker ahead, in the middle.
+en_speedbreaker_right.mp3	Speed breaker ahead, on the right.
+en_rough.mp3	Rough road ahead.
+en_rough_left.mp3	Rough road ahead, on the left.
+en_rough_centre.mp3	Rough road ahead, in the middle.
+en_rough_right.mp3	Rough road ahead, on the right.
+ta_pothole.mp3	முன்னால் குழி.
+ta_pothole_left.mp3	முன்னால் குழி, இடது பக்கம்.
+ta_pothole_centre.mp3	முன்னால் குழி, நடுவில்.
+ta_pothole_right.mp3	முன்னால் குழி, வலது பக்கம்.
+ta_speedbreaker.mp3	முன்னால் வேகத்தடை.
+ta_speedbreaker_left.mp3	முன்னால் வேகத்தடை, இடது பக்கம்.
+ta_speedbreaker_centre.mp3	முன்னால் வேகத்தடை, நடுவில்.
+ta_speedbreaker_right.mp3	முன்னால் வேகத்தடை, வலது பக்கம்.
+ta_rough.mp3	முன்னால் மோசமான சாலை.
+ta_rough_left.mp3	முன்னால் மோசமான சாலை, இடது பக்கம்.
+ta_rough_centre.mp3	முன்னால் மோசமான சாலை, நடுவில்.
+ta_rough_right.mp3	முன்னால் மோசமான சாலை, வலது பக்கம்.

@@ -1,11 +1,44 @@
+# Python
+.venv/
 venv/
 __pycache__/
 *.pyc
-*.pyd
-*.dll
-*.exe
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Data: full field data and local databases stay out of git
+data/raw/*
+!data/raw/.gitkeep
+data/media/
+data/*.db
+data/*.db-*
+*.db-wal
+*.db-shm
+
+# ML: datasets and big runs
+ml/datasets/
+ml/runs/
+runs/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Model weights: keep big files out of git. Kuzhi's own trained weights may be committed
+# if under 50 MB (PLAN 6.8); old Road-AI baselines stay local in ml/weights/baselines/.
 *.pt
 *.pth
 *.onnx
-*.weights
+!ml/weights/kuzhi_*.pt
 *.log
+
+# Leftovers from the old Road-AI layout (delete these folders; ignored meanwhile)
+road_damage_ai/
+datasets/
+output/
+active_learning_queue/

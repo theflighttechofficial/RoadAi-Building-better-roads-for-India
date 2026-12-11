@@ -1,0 +1,9 @@
+.venv
+.git
+data/raw
+data/media
+data/*.db*
+ml/datasets
+ml/runs
+dist
+**/__pycache__

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kuzhi — replay a ride</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/kuzhi.css">
+  <style>
+    .grid { display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    #map { height: 70vh; border-radius: var(--radius); border: 1px solid var(--line); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+    .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+    .hud div { background: var(--bg); border-radius: 10px; padding: 8px 10px; color: var(--muted); font-size: .8rem; }
+    .hud b { display: block; color: var(--text); font-size: 1.5rem; }
+    #banner { min-height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+              font-size: 1.3rem; font-weight: 800; background: var(--bg); color: var(--muted); text-align: center; padding: 6px; }
+    #banner.alert { background: var(--danger); color: #fff; }
+    select { width: 100%; min-height: 40px; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+             border-radius: 10px; padding: 0 8px; font-size: .95rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .controls .btn { min-height: 42px; padding: 0 14px; font-size: 1rem; }
+    .controls .btn.on { outline: 2px solid var(--accent); }
+    #log { max-height: 26vh; overflow: auto; font-size: .85rem; }
+    #log div { padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .notice { background: #3a2a00; border: 1px solid var(--accent); color: var(--accent);
+              padding: 8px 12px; border-radius: 10px; margin: 8px 0; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main class="wrap" style="max-width:1280px">
+  <div class="brand"><b>Kuzhi</b><span>Replay a recorded ride with live warnings</span></div>
+  <p class="muted small">Plays a recorded GPS track through the same warning code the phone runs
+    (<code>web/js/warner.js</code>) and plays the same voice clips. Turn your sound on.</p>
+  <div class="grid">
+    <div id="map"></div>
+    <div class="panel">
+      <label class="small muted">Ride
+        <select id="session"></select></label>
+      <div id="synthetic" class="notice" hidden>This ride is SYNTHETIC demo data, not a real ride.</div>
+      <div class="controls">
+        <button class="btn" id="play">Play</button>
+        <button class="btn secondary" id="reset">Reset</button>
+        <button class="btn secondary speed on" data-x="1">1×</button>
+        <button class="btn secondary speed" data-x="4">4×</button>
+        <button class="btn secondary speed" data-x="16">16×</button>
+      </div>
+      <div class="controls">
+        <label class="opt small"><input type="radio" name="lang" value="ta" checked> தமிழ்</label>
+        <label class="opt small"><input type="radio" name="lang" value="en"> English</label>
+      </div>
+      <div id="banner">–</div>
+      <div class="hud">
+        <div>Speed <b id="h-speed">–</b></div>
+        <div>Warn at <b id="h-dwarn">–</b></div>
+        <div>Next hazard ahead <b id="h-next">–</b></div>
+        <div>Ride time <b id="h-time">0:00</b></div>
+      </div>
+      <div class="small muted">Warnings (<span id="n-warn">0</span>)</div>
+      <div id="log"></div>
+      <p class="small muted">Replay uses today's hazard map, including hazards this ride helped
+        confirm. Audio plays at 1× and 4×; at 16× only the banner shows.</p>
+    </div>
+  </div>
+  <p class="footer">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+    contributors. <a href="index.html">Home</a> · <a href="map.html">Map</a></p>
+</main>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module">
+import { getConfig, getJSON } from "./js/api.js";
+import { Warner, warnDistance, params } from "./js/warner.js";
+import { bearingDeg, haversineM, headingDiff } from "./js/geo.js";
+import * as audio from "./js/audio.js";
+
+const $ = (id) => document.getElementById(id);
+const L = window.L;
+const cfg = await getConfig();
+const P = params(cfg);
+
+const map = L.map("map").setView([13.0827, 80.2707], 14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+const trackLayer = L.layerGroup().addTo(map);
+const hazardLayer = L.layerGroup().addTo(map);
+const rider = L.circleMarker([0, 0], { radius: 9, color: "#fff", fillColor: "#2f80ff", fillOpacity: 1, weight: 3 });
+
+const BANNER = {
+  en: { pothole: "Pothole ahead", speedbreaker: "Speed breaker ahead", rough: "Rough road ahead",
+        left: "left", centre: "centre", right: "right" },
+  ta: { pothole: "முன்னால் குழி", speedbreaker: "முன்னால் வேகத்தடை", rough: "முன்னால் மோசமான சாலை",
+        left: "இடது", centre: "நடுவில்", right: "வலது" },
+};
+
+const st = { track: [], hazards: [], warner: null, i: 0, simT: 0, playing: false, x: 1, last: 0,
+             bannerUntil: 0, sessions: [] };
+const lang = () => document.querySelector("input[name=lang]:checked").value;
+
+function drawHazards() {
+  hazardLayer.clearLayers();
+  for (const h of st.hazards) {
+    if (h.status === "retired") continue;
+    const c = h.status === "confirmed" ? (h.danger >= 67 ? "#ff4d4f" : h.danger >= 34 ? "#ffb020" : "#3ccf91") : "#777";
+    L.circleMarker([h.lat, h.lon], { radius: 8, color: c, fillColor: c, fillOpacity: 0.7,
+      dashArray: h.status === "confirmed" ? null : "4 4" })
+      .bindTooltip(`#${h.id} danger ${h.danger} (${h.status})`).addTo(hazardLayer);
+  }
+}
+
+async function load(id) {
+  pause();
+  const [data, hazards] = await Promise.all([getJSON(`/api/sessions/${id}/export`), getJSON("/api/hazards?status=all")]);
+  st.track = data.track.filter((f) => f.lat != null);
+  st.hazards = hazards;
+  $("synthetic").hidden = !(data.session.app_version || "").startsWith("synthetic");
+  trackLayer.clearLayers();
+  if (!st.track.length) { $("banner").textContent = "This ride has no GPS track"; return; }
+  const line = L.polyline(st.track.map((f) => [f.lat, f.lon]), { color: "#9aa1ad", weight: 3, opacity: 0.6 }).addTo(trackLayer);
+  rider.addTo(trackLayer);
+  map.fitBounds(line.getBounds().pad(0.1));
+  drawHazards();
+  reset();
+}
+
+function reset() {
+  pause();
+  st.i = 0;
+  st.simT = st.track.length ? st.track[0].t : 0;
+  st.warner = new Warner(st.hazards, lang(), cfg);
+  $("log").innerHTML = "";
+  $("n-warn").textContent = "0";
+  $("banner").className = "";
+  $("banner").textContent = "Ready";
+  if (st.track.length) rider.setLatLng([st.track[0].lat, st.track[0].lon]);
+  hud(st.track[0]);
+}
+
+function nextHazardAhead(f) {
+  let best = null;
+  for (const h of st.warner.hazards) {
+    const d = haversineM(f.lat, f.lon, h.lat, h.lon);
+    if (headingDiff(bearingDeg(f.lat, f.lon, h.lat, h.lon), f.heading_deg) > P.AHEAD_BEARING_DEG) continue;
+    if (h.heading_deg != null && headingDiff(h.heading_deg, f.heading_deg) > P.SAME_DIRECTION_DEG) continue;
+    if (best === null || d < best) best = d;
+  }
+  return best;
+}
+
+function hud(f) {
+  if (!f) return;
+  const v = st.warner.smoothedSpeed(f.t) ?? f.speed_mps;
+  $("h-speed").textContent = v == null ? "–" : `${Math.round(v * 3.6)} km/h`;
+  $("h-dwarn").textContent = v == null ? "–" : `${Math.round(warnDistance(v, P))} m`;
+  const nh = f.heading_deg == null ? null : nextHazardAhead(f);
+  $("h-next").textContent = nh == null || nh > 1000 ? "–" : `${Math.round(nh)} m`;
+  const secs = Math.max(0, Math.round(st.simT - st.track[0].t));
+  $("h-time").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+}
+
+function onWarning(w) {
+  const kind = w.clips[w.clips.length - 1].split("_")[1];
+  const words = BANNER[lang()];
+  const text = words[kind] + (w.side ? ` · ${words[w.side]}` : "");
+  $("banner").textContent = text;
+  $("banner").className = "alert";
+  st.bannerUntil = performance.now() + 3500;
+  if (st.x <= 4) audio.play(w.clips);
+  const secs = Math.round(w.t - st.track[0].t);
+  const row = document.createElement("div");
+  row.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} · ${text} · ` +
+    `${Math.round(w.distance_m)} m before, ${Math.round(w.speed_mps * 3.6)} km/h (≈${(w.distance_m / w.speed_mps).toFixed(1)} s)`;
+  $("log").prepend(row);
+  $("n-warn").textContent = String(Number($("n-warn").textContent) + 1);
+}
+
+function frame(now) {
+  if (!st.playing) return;
+  const dt = (now - st.last) / 1000;
+  st.last = now;
+  st.simT += dt * st.x;
+  while (st.i < st.track.length && st.track[st.i].t <= st.simT) {
+    const f = st.track[st.i++];
+    st.warner.update(f).forEach(onWarning);
+    hud(f);
+  }
+  if (st.i >= st.track.length) { pause(); $("banner").textContent = "End of ride"; return; }
+  // Move the rider smoothly between fixes.
+  const a = st.track[Math.max(0, st.i - 1)], b = st.track[st.i];
+  const fr = Math.min(1, Math.max(0, (st.simT - a.t) / Math.max(0.001, b.t - a.t)));
+  const pos = [a.lat + (b.lat - a.lat) * fr, a.lon + (b.lon - a.lon) * fr];
+  rider.setLatLng(pos);
+  if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos);
+  if (performance.now() > st.bannerUntil && $("banner").className === "alert") {
+    $("banner").className = "";
+    $("banner").textContent = "Riding";
+  }
+  requestAnimationFrame(frame);
+}
+
+function play() {
+  if (!st.track.length) return;
+  if (st.i >= st.track.length) reset();
+  st.playing = true;
+  st.last = performance.now();
+  $("play").textContent = "Pause";
+  $("banner").textContent = "Riding";
+  requestAnimationFrame(frame);
+}
+
+function pause() {
+  st.playing = false;
+  $("play").textContent = "Play";
+}
+
+$("play").onclick = async () => {
+  await audio.unlock();
+  audio.preload(["pothole", "speedbreaker", "rough"].flatMap((k) =>
+    [`${lang()}_${k}`, ...["left", "centre", "right"].map((s) => `${lang()}_${k}_${s}`)]));
+  st.playing ? pause() : play();
+};
+$("reset").onclick = reset;
+for (const b of document.querySelectorAll(".speed")) {
+  b.onclick = () => {
+    st.x = Number(b.dataset.x);
+    document.querySelectorAll(".speed").forEach((x) => x.classList.toggle("on", x === b));
+  };
+}
+for (const r of document.querySelectorAll("input[name=lang]")) r.onchange = reset;
+$("session").onchange = () => load($("session").value);
+
+st.sessions = (await getJSON("/api/sessions")).filter((s) => s.track_points > 0);
+for (const s of st.sessions) {
+  const o = document.createElement("option");
+  o.value = s.id;
+  const when = new Date(s.started_at * 1000).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  o.textContent = `${when} · ${s.mode}${s.raining ? " · rain" : ""}${s.synthetic ? " · synthetic" : ""} · ${s.events} bumps`;
+  $("session").appendChild(o);
+}
+const pick = new URLSearchParams(location.search).get("session") ||
+  (st.sessions.find((s) => s.mode !== "collect") || st.sessions[0] || {}).id;
+if (pick) { $("session").value = pick; load(pick); } else { $("banner").textContent = "No recorded rides yet"; }
+</script>
+</body>
+</html>
