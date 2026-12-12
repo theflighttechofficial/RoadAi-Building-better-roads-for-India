@@ -1,60 +1,118 @@
-"""API routes: sessions and their raw data (PLAN 6.11)."""
+"""API routes: sessions and their raw data (PLAN 6.11).
+
+Every batch endpoint takes `{"batch_id": "<uuid>", "items": [...]}`. A batch id that was stored
+before is ignored, so the phone can safely retry an upload whose response was lost. Each row is
+range-checked (coordinates, speed, time) before anything is written.
+"""
 
 from __future__ import annotations
 
-from typing import Any
+import time
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
-from bumpahead import store
+from bumpahead import config, store
 from bumpahead.db import RideSession
 from bumpahead.server.app import get_db
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
+SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+Sid = Annotated[str, Path(pattern=SESSION_ID_PATTERN, description="session id")]
+Lat = Annotated[float, Field(ge=-90, le=90)]
+Lon = Annotated[float, Field(ge=-180, le=180)]
+Speed = Annotated[float | None, Field(default=None, ge=0, le=config.MAX_SPEED_MPS)]
+Heading = Annotated[float | None, Field(default=None, ge=0, le=360)]
+Accuracy = Annotated[float | None, Field(default=None, ge=0, le=10000)]
+
+
+def check_time(t: float) -> float:
+    """Reject times before 2026 or more than FUTURE_SLACK_S in the future."""
+    if t < config.EARLIEST_T:
+        raise ValueError("timestamp is before 2026-01-01")
+    if t > time.time() + config.FUTURE_SLACK_S:
+        raise ValueError("timestamp is in the future")
+    return t
+
+
+class Stamped(BaseModel):
+    t: float
+
+    @field_validator("t")
+    @classmethod
+    def _t(cls, v: float) -> float:
+        return check_time(v)
+
 
 class SessionIn(BaseModel):
-    id: str = Field(min_length=8, max_length=64)
+    id: str = Field(pattern=SESSION_ID_PATTERN)
     device_id: str = Field(min_length=4, max_length=64)
-    mode: str
-    lang: str = "en"
+    mode: str = Field(pattern=r"^(collect|ride|ride_control)$")
+    lang: str = Field(default="en", pattern=r"^(en|ta)$")
     raining: bool = False
     started_at: float
-    app_version: str = ""
+    app_version: str = Field(default="", max_length=40)
     video_started_at: float | None = None
 
+    @field_validator("started_at")
+    @classmethod
+    def _started(cls, v: float) -> float:
+        return check_time(v)
 
-class TrackIn(BaseModel):
-    t: float
-    lat: float
-    lon: float
-    speed_mps: float | None = None
-    heading_deg: float | None = None
-    accuracy_m: float | None = None
+
+class TrackIn(Stamped):
+    lat: Lat
+    lon: Lon
+    speed_mps: Speed = None
+    heading_deg: Heading = None
+    accuracy_m: Accuracy = None
 
 
 class EventIn(TrackIn):
-    peak: float
-    p2p: float
-    duration_ms: float
+    peak: float = Field(ge=0, le=500)
+    p2p: float = Field(ge=0, le=1000)
+    duration_ms: float = Field(ge=0, le=60000)
 
 
-class MarkerIn(BaseModel):
-    t: float
-    lat: float | None = None
-    lon: float | None = None
+class MarkerIn(Stamped):
+    lat: Lat | None = None
+    lon: Lon | None = None
 
 
-class WarningIn(BaseModel):
-    t: float
-    hazard_id: int
-    distance_m: float
-    speed_mps: float
+class WarningIn(Stamped):
+    hazard_id: int = Field(ge=0)
+    distance_m: float = Field(ge=0, le=10000)
+    speed_mps: float = Field(ge=0, le=config.MAX_SPEED_MPS)
     played: bool
-    lat: float | None = None
-    lon: float | None = None
+    lat: Lat | None = None
+    lon: Lon | None = None
+
+
+BatchId = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]
+Items = Field(max_length=config.MAX_BATCH_ITEMS)
+
+
+class TrackBatch(BaseModel):
+    batch_id: BatchId
+    items: list[TrackIn] = Items
+
+
+class EventBatch(BaseModel):
+    batch_id: BatchId
+    items: list[EventIn] = Items
+
+
+class MarkerBatch(BaseModel):
+    batch_id: BatchId
+    items: list[MarkerIn] = Items
+
+
+class WarningBatch(BaseModel):
+    batch_id: BatchId
+    items: list[WarningIn] = Items
 
 
 class FinishIn(BaseModel):
@@ -62,16 +120,20 @@ class FinishIn(BaseModel):
 
 
 class MotionIn(BaseModel):
-    seq: int = Field(ge=0)
-    samples: list[list[float]]
+    seq: int = Field(ge=0, le=1_000_000)
+    samples: list[Annotated[list[float], Field(min_length=4, max_length=4)]] = Field(
+        max_length=config.MAX_MOTION_SAMPLES)
 
 
-def _add(db: Session, sid: str, kind: str, rows: list[BaseModel]) -> dict[str, int]:
+def _add(db: Session, sid: str, kind: str, batch: BaseModel) -> dict[str, Any]:
+    items = batch.items  # type: ignore[attr-defined]
+    duplicate = store.batch_seen(db, batch.batch_id)  # type: ignore[attr-defined]
     try:
-        n = store.add_rows(db, sid, kind, [r.model_dump() for r in rows])
+        n = store.add_rows(db, sid, kind, [r.model_dump() for r in items],
+                           batch_id=batch.batch_id)  # type: ignore[attr-defined]
     except KeyError:
         raise HTTPException(404, "unknown session") from None
-    return {"received": len(rows), "added": n}
+    return {"received": len(items), "added": n, "duplicate": duplicate}
 
 
 @router.get("")
@@ -86,7 +148,8 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
         return dict(db.exec(q).all())
 
     track, events, warnings = counts(TrackPoint), counts(BumpEvent), counts(WarningLog)
-    rows = db.exec(select(RideSession).order_by(RideSession.started_at.desc())).all()  # type: ignore[attr-defined]
+    order = RideSession.started_at.desc()  # type: ignore[attr-defined]
+    rows = db.exec(select(RideSession).order_by(order)).all()
     return [{
         "id": s.id, "mode": s.mode, "lang": s.lang, "raining": s.raining,
         "started_at": s.started_at, "ended_at": s.ended_at, "app_version": s.app_version,
@@ -99,39 +162,36 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
 @router.post("")
 def create_session(body: SessionIn, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Create a session. The id comes from the phone; repeating the call is harmless."""
-    try:
-        s = store.upsert_session(db, body.model_dump())
-    except ValueError as e:
-        raise HTTPException(422, str(e)) from None
+    s = store.upsert_session(db, body.model_dump())
     return {"id": s.id}
 
 
 @router.post("/{sid}/track")
-def add_track(sid: str, body: list[TrackIn], db: Session = Depends(get_db)) -> dict[str, int]:
+def add_track(sid: Sid, body: TrackBatch, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Batch of 1 Hz track points."""
     return _add(db, sid, "track", body)
 
 
 @router.post("/{sid}/events")
-def add_events(sid: str, body: list[EventIn], db: Session = Depends(get_db)) -> dict[str, int]:
+def add_events(sid: Sid, body: EventBatch, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Batch of bump events."""
     return _add(db, sid, "events", body)
 
 
 @router.post("/{sid}/markers")
-def add_markers(sid: str, body: list[MarkerIn], db: Session = Depends(get_db)) -> dict[str, int]:
+def add_markers(sid: Sid, body: MarkerBatch, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Batch of pillion MARK taps (ground truth for evaluation)."""
     return _add(db, sid, "markers", body)
 
 
 @router.post("/{sid}/warnings")
-def add_warnings(sid: str, body: list[WarningIn], db: Session = Depends(get_db)) -> dict[str, int]:
+def add_warnings(sid: Sid, body: WarningBatch, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Batch of warning logs (played or, in ride_control mode, silent)."""
     return _add(db, sid, "warnings", body)
 
 
 @router.post("/{sid}/motion")
-def add_motion(sid: str, body: MotionIn, db: Session = Depends(get_db)) -> dict[str, int]:
+def add_motion(sid: Sid, body: MotionIn, db: Session = Depends(get_db)) -> dict[str, int]:
     """Raw accelerometer samples [t, ax, ay, az] (collect mode), kept for calibration."""
     if db.get(RideSession, sid) is None:
         raise HTTPException(404, "unknown session")
@@ -140,7 +200,7 @@ def add_motion(sid: str, body: MotionIn, db: Session = Depends(get_db)) -> dict[
 
 
 @router.post("/{sid}/finish")
-def finish(sid: str, request: Request, body: FinishIn | None = None,
+def finish(sid: Sid, request: Request, body: FinishIn | None = None,
            db: Session = Depends(get_db)) -> dict[str, Any]:
     """Close the session, trim the privacy zones, join video chunks and rebuild hazards."""
     try:
@@ -158,7 +218,7 @@ def finish(sid: str, request: Request, body: FinishIn | None = None,
 
 
 @router.get("/{sid}/export")
-def export(sid: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+def export(sid: Sid, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Full session JSON (bumpahead-session v1), for replay mode and sharing."""
     try:
         return store.export_session(db, sid)

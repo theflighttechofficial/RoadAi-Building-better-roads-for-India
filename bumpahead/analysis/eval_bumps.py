@@ -1,0 +1,78 @@
+"""E1: does the phone find the jolts a pillion marks? Precision, recall and F1 per ride.
+
+Ground truth is the pillion's MARK taps. A bump event and a tap match if they are within
+MARKER_MATCH_S of each other (one-to-one, see matching.py). Only rides with taps count.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from sqlmodel import Session, select
+
+from bumpahead import config
+from bumpahead.analysis.common import ratio, write_csv
+from bumpahead.analysis.matching import match_events
+from bumpahead.db import BumpEvent, Marker, RideSession
+
+COLUMNS = [
+    "session_id",
+    "data_source",
+    "events",
+    "markers",
+    "tp",
+    "fp",
+    "fn",
+    "precision",
+    "recall",
+    "f1",
+    "match_window_s",
+]
+
+
+def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
+    """Write e1_bumps.csv. Returns the totals row."""
+    marks: dict[str, list[float]] = defaultdict(list)
+    for m in db.exec(select(Marker)).all():
+        marks[m.session_id].append(m.t)
+    events: dict[str, list[float]] = defaultdict(list)
+    for e in db.exec(select(BumpEvent)).all():
+        events[e.session_id].append(e.t)
+    rows = []
+    tot = {"events": 0, "markers": 0, "tp": 0, "fp": 0, "fn": 0}
+    for s in db.exec(select(RideSession).order_by(RideSession.started_at)).all():
+        if not marks.get(s.id):
+            continue
+        r = match_events(events.get(s.id, []), marks[s.id])
+        row = {
+            "session_id": s.id,
+            "data_source": source,
+            "events": len(events.get(s.id, [])),
+            "markers": len(marks[s.id]),
+            "tp": r.tp,
+            "fp": r.fp,
+            "fn": r.fn,
+            "precision": r.precision,
+            "recall": r.recall,
+            "f1": r.f1,
+            "match_window_s": config.MARKER_MATCH_S,
+        }
+        rows.append(row)
+        for k in tot:
+            tot[k] += row[k]
+    p, rc = ratio(tot["tp"], tot["tp"] + tot["fp"]), ratio(tot["tp"], tot["tp"] + tot["fn"])
+    f1 = 2 * p * rc / (p + rc) if p and rc else None
+    total = {
+        "session_id": "ALL",
+        "data_source": source,
+        **tot,
+        "precision": p,
+        "recall": rc,
+        "f1": f1,
+        "match_window_s": config.MARKER_MATCH_S,
+        "rides": len(rows),
+    }
+    write_csv(out_dir / "e1_bumps.csv", COLUMNS, [*rows, total])
+    return total

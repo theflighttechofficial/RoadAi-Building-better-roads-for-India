@@ -176,9 +176,9 @@ def test_api_lists_confirmed_and_finish_rebuilds(client):
     for i, sid in enumerate(["sess-aaaa", "sess-bbbb"]):
         client.post("/api/sessions", json={"id": sid, **sess})
         lat, lon = offset_latlon(LAT0, LON0, 0, 2 * i)
-        client.post(f"/api/sessions/{sid}/events", json=[{
+        client.post(f"/api/sessions/{sid}/events", json={"batch_id": f"b-{sid}", "items": [{
             "t": NOON + i, "lat": lat, "lon": lon, "speed_mps": 10, "heading_deg": 0,
-            "peak": 11, "p2p": 18, "duration_ms": 50}])
+            "peak": 11, "p2p": 18, "duration_ms": 50}]})
         r = client.post(f"/api/sessions/{sid}/finish", json={})
     assert r.json()["hazards"]["confirmed"] == 1
     hz = client.get("/api/hazards").json()

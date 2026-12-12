@@ -1,135 +1,266 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
   <meta charset="utf-8">
-  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BumpAhead — hazard map and fix-first list</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/bumpahead.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
   <style>
-    #map { height: 62vh; border-radius: var(--radius); border: 1px solid var(--line); }
-    .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; font-size: .85rem; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-    .notice { background: #3a2a00; border: 1px solid var(--accent); color: var(--accent);
-              padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: var(--panel); }
-    .leaflet-popup-content { font-size: 13px; line-height: 1.4; }
-    .leaflet-popup-content table td { padding: 1px 6px 1px 0; border: 0; }
-    .leaflet-popup-content img { max-width: 220px; border-radius: 6px; display: block; margin-top: 4px; }
+    .page { max-width: 1600px; }
+    .filters { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: end; margin: var(--s3) 0; }
+    .filters label { display: grid; gap: 2px; font-size: var(--fs-sm); color: var(--muted); }
+    .filters .opt { color: var(--text); }
+    .filters .spacer { flex: 1; }
+    .layout { display: grid; grid-template-columns: minmax(0, 65fr) minmax(320px, 35fr); gap: var(--s4); height: calc(100vh - 220px); min-height: 520px; }
+    #map { height: 100%; border-radius: var(--radius-lg); border: 1px solid var(--line); }
+    .side { position: relative; display: flex; flex-direction: column; min-height: 0; }
+    .side .panel { flex: 1; overflow: auto; padding: 0; }
+    .side .panel header { position: sticky; top: 0; background: var(--surface); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); z-index: 1; }
+    .side h2 { font-size: var(--fs-lg); margin: 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--fs-sm); margin: 0 0 var(--s3); padding: 0; list-style: none; }
+    .legend li { display: inline-flex; align-items: center; gap: 6px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      #map { height: 55vh; }
+      .side .panel { max-height: none; }
+    }
+
+    /* Drawer: hazard details. Over the list on desktop, bottom sheet on phones. */
+    .drawer { position: absolute; inset: 0; z-index: 1100; background: var(--surface); border: 2px solid var(--amber);
+      border-radius: var(--radius-lg); padding: var(--s4); overflow: auto; box-shadow: var(--shadow); }
+    .drawer[hidden] { display: none; }
+    .drawer header { display: flex; align-items: flex-start; gap: var(--s3); }
+    .drawer h2 { flex: 1; margin: 0; font-size: var(--fs-xl); }
+    .drawer h3 { font-size: var(--fs-md); margin: var(--s4) 0 var(--s2); }
+    .drawer .facts { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+    .drawer .facts th { text-align: left; color: var(--muted); font-weight: 400; padding: 4px 0; width: 45%; }
+    .drawer .facts td { padding: 4px 0; font-variant-numeric: tabular-nums; }
+    .drawer img { border-radius: var(--radius); margin-top: var(--s2); border: 1px solid var(--line); }
+    .heading { display: inline-flex; align-items: center; gap: var(--s2); }
+    .heading .icon { width: 28px; height: 28px; color: var(--accent-text); transition: transform .2s; }
+    .formula { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); margin-top: var(--s2); }
+    @media (max-width: 900px) {
+      .drawer { position: fixed; inset: auto 0 0 0; max-height: 75vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    }
+
+    @media print {
+      .topbar, .filters, .skip, #map, .drawer, .site-footer, .no-print { display: none !important; }
+      :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #333; --line: #999; }
+      .layout { display: block; height: auto; }
+      .side .panel { overflow: visible; border: 0; }
+      .side .panel header { position: static; }
+      .table { font-size: 10pt; }
+      .table tr { break-inside: avoid; }
+      a { color: #000; text-decoration: none; }
+    }
   </style>
 </head>
 <body>
-<main class="wrap">
-  <div class="brand"><a href="./" style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><img src="img/logo.svg" alt="" width="30" height="30"><b>BumpAhead</b></a><span>Hazard map · fix-first list</span></div>
-  <div id="synthetic" class="notice" hidden>Demo data: these rides are SYNTHETIC (made up by
-    <code>bumpahead seed-demo</code>), not field data.</div>
+<a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+<header class="wrap page topbar">
+  <a class="logo" href="./"><img src="img/logo.svg" alt="" width="34" height="34">BumpAhead</a>
+  <nav aria-label="Main">
+    <a href="ride.html" data-i18n="nav.ride">Ride</a>
+    <a href="map.html" aria-current="page" data-i18n="nav.map">Hazard map</a>
+    <a href="replay.html" data-i18n="nav.replay">Replay</a>
+  </nav>
+  <div class="lang-toggle" role="group" aria-label="Language" data-i18n="lang.label" data-i18n-attr="aria-label">
+    <button type="button" data-lang="en" lang="en">EN</button>
+    <button type="button" data-lang="ta" lang="ta">தமிழ்</button>
+  </div>
+</header>
 
-  <div class="bar">
-    <div class="legend">
-      <span><i class="dot" style="background:#ff4d4f"></i>danger 67–100</span>
-      <span><i class="dot" style="background:#ffb020"></i>34–66</span>
-      <span><i class="dot" style="background:#3ccf91"></i>0–33</span>
-      <span><i class="dot" style="background:#777"></i>candidate (1 rider, no warnings)</span>
+<main id="main" class="wrap page">
+  <h1 class="visually-hidden" data-i18n="map.title">Hazard map and fix-first list</h1>
+  <div id="synthetic" class="synthetic" hidden><strong data-i18n="synthetic.tag">SYNTHETIC</strong><span data-i18n="synthetic.map">These rides are made-up demo data.</span></div>
+  <div id="load-err"></div>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label><span data-i18n="map.filter.status">Status</span>
+      <select id="f-status">
+        <option value="active" data-i18n="map.filter.all">All active</option>
+        <option value="confirmed" data-i18n="status.confirmed">Confirmed</option>
+        <option value="candidate" data-i18n="status.candidate">Candidate</option>
+        <option value="retired" data-i18n="status.retired">Retired</option>
+      </select></label>
+    <label><span data-i18n="map.filter.minDanger">Minimum danger</span>
+      <select id="f-danger"></select></label>
+    <span class="spacer"></span>
+    <a class="btn btn-secondary btn-small" href="/api/report.csv"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-download"/></svg><span data-i18n="map.csv">Download CSV</span></a>
+    <button class="btn btn-secondary btn-small" type="button" onclick="window.print()"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-print"/></svg><span data-i18n="map.print">Print</span></button>
+  </div>
+  <ul class="legend" id="legend" aria-label="Legend"></ul>
+
+  <div class="layout">
+    <div id="map" role="region" aria-label="Map"></div>
+    <div class="side">
+      <div class="panel">
+        <header>
+          <h2 data-i18n="map.list.title">Fix-first list</h2>
+          <p class="muted xs" style="margin:4px 0 0" data-i18n="map.list.note">Most dangerous to two-wheeler riders first.</p>
+          <p class="small" style="margin:4px 0 0" id="count" aria-live="polite"></p>
+        </header>
+        <table class="table">
+          <thead><tr><th data-i18n="map.col.rank">#</th><th data-i18n="map.col.hazard">Hazard</th><th data-i18n="map.col.danger">Danger</th><th data-i18n="map.col.riders">Riders hit</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <aside id="drawer" class="drawer" hidden aria-labelledby="d-title" tabindex="-1"></aside>
     </div>
-    <label class="opt small"><input type="checkbox" id="show-retired"> show retired (likely repaired)</label>
   </div>
-  <div id="map"></div>
-
-  <div class="bar">
-    <h2 style="margin:0">Fix-first list</h2>
-    <a class="btn secondary" href="/api/report.csv">Download CSV</a>
-    <a class="btn secondary" href="/api/report.html" target="_blank">Printable page</a>
-  </div>
-  <p class="muted small">Most dangerous to two-wheeler riders first. Danger is a transparent
-    heuristic: jolt severity × riders hit × night/rain. It is not a validated crash model.</p>
-  <table>
-    <thead><tr><th>#</th><th>ID</th><th>Type</th><th>Danger</th><th>Riders hit</th>
-      <th>Clean passes</th><th>Status</th><th>Last seen</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
-  <p class="footer">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
-    contributors. <a href="index.html">Home</a> · <a href="replay.html">Replay</a></p>
 </main>
+<footer class="wrap page site-footer">
+  <span>BumpAhead · AGPL-3.0</span>
+  <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</span>
+</footer>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import { getJSON } from "./js/api.js";
+import { getConfig, getJSON } from "./js/api.js";
+import { t } from "./js/i18n.js";
+import { addTiles, dangerChip, esc, fmtDate, hazardColour, icon, mountI18n, typeName } from "./js/ui.js";
+import { registerPwa } from "./js/pwa.js";
+
+const $ = (id) => document.getElementById(id);
+mountI18n();
+registerPwa();
 
 const L = window.L;
 const map = L.map("map").setView([13.0827, 80.2707], 13);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
-
+addTiles(L, map);
 const layer = L.layerGroup().addTo(map);
-const TYPE = { pothole: "Pothole", speed_breaker: "Speed breaker", crack: "Crack / rough road" };
-const fmt = (t) => new Date(t * 1000).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-function colour(h) {
-  if (h.status !== "confirmed") return "#777";
-  return h.danger >= 67 ? "#ff4d4f" : h.danger >= 34 ? "#ffb020" : "#3ccf91";
-}
-
-function popup(h) {
-  const b = h.breakdown;
-  const type = h.label ? `${TYPE[h.label] || h.label} (camera ${Math.round(h.label_conf * 100)}%)` : "Pothole (not camera-checked)";
-  return `<b>${esc(type)}</b> · hazard #${h.id}<br>
-    <b>Danger ${h.danger}</b> / 100 · ${h.status}
-    <table>
-      <tr><td>Why this score</td><td>severity ${b.severity} × riders ${b.exposure} × conditions ${b.condition}</td></tr>
-      <tr><td>Riders hit</td><td>${h.sessions_hit} (${h.hits} jolts)</td></tr>
-      <tr><td>Clean passes</td><td>${h.passes_clean}</td></tr>
-      <tr><td>Confidence</td><td>${Math.round(h.confidence * 100)}%</td></tr>
-      <tr><td>Night / rain hits</td><td>${h.night_hits} / ${h.wet_hits}</td></tr>
-      <tr><td>First seen</td><td>${fmt(h.first_seen)}</td></tr>
-      <tr><td>Last seen</td><td>${fmt(h.last_seen)}</td></tr>
-      <tr><td>Direction</td><td>${h.heading_deg == null ? "–" : Math.round(h.heading_deg) + "°"}</td></tr>
-    </table>
-    ${h.photo_url ? `<img src="${h.photo_url}" alt="camera frame">` : ""}
-    <a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}#map=19/${h.lat}/${h.lon}" target="_blank">Open in OpenStreetMap</a>`;
-}
-
-let hazards = [];
 const markers = new Map();
+let cfg = null;
+let hazards = [];
+let selected = null;
+let fitted = false;
+
+function legend() {
+  const items = [1, 2, 3, 4, 5].map((l) => {
+    const lo = l === 1 ? 0 : cfg.DANGER_BANDS[l - 2];
+    const hi = l === 5 ? 100 : cfg.DANGER_BANDS[l - 1] - 1;
+    return `<li><span class="swatch" style="background:var(--d${l})"></span>${lo}–${hi} ${esc(t(`danger.${l}`))}</li>`;
+  });
+  items.push(`<li><span class="swatch" style="background:var(--candidate)"></span>${esc(t("map.legend.candidate"))}</li>`);
+  items.push(`<li><span class="swatch" style="background:var(--retired)"></span>${esc(t("map.legend.retired"))}</li>`);
+  $("legend").innerHTML = items.join("");
+  const sel = $("f-danger");
+  const cur = sel.value || "0";
+  sel.innerHTML = [0, ...cfg.DANGER_BANDS].map((b, i) =>
+    `<option value="${b}">${b === 0 ? "0+" : `${b}+ ${esc(t(`danger.${i + 1}`))}`}</option>`).join("");
+  sel.value = cur;
+}
+
+function visible() {
+  const st = $("f-status").value;
+  const min = Number($("f-danger").value || 0);
+  return hazards.filter((h) => (st === "active" ? h.status !== "retired" : h.status === st) && h.danger >= min);
+}
 
 function draw() {
   layer.clearLayers();
   markers.clear();
-  const showRetired = document.getElementById("show-retired").checked;
-  const shown = hazards.filter((h) => showRetired || h.status !== "retired");
+  const shown = visible();
   for (const h of shown) {
+    const c = hazardColour(h, cfg);
     const m = L.circleMarker([h.lat, h.lon], {
-      radius: 7 + Math.round(h.danger / 20), color: colour(h), fillColor: colour(h),
-      fillOpacity: h.status === "retired" ? 0.15 : 0.7, weight: 2,
-      dashArray: h.status === "confirmed" ? null : "4 4",
-    }).bindPopup(popup(h)).addTo(layer);
+      radius: 7 + Math.round(h.danger / 20), color: "#14161A", weight: 2, fillColor: c,
+      fillOpacity: h.status === "retired" ? 0.5 : 0.95, dashArray: h.status === "candidate" ? "3 3" : null,
+    }).addTo(layer);
+    m.bindTooltip(`${typeName(h.label)} #${h.id} · ${h.danger}`);
+    m.on("click", () => open(h.id));
     markers.set(h.id, m);
   }
-  if (shown.length) map.fitBounds(L.latLngBounds(shown.map((h) => [h.lat, h.lon])).pad(0.2));
-
-  const rows = document.getElementById("rows");
-  rows.innerHTML = "";
-  hazards.filter((h) => h.status !== "retired").forEach((h, i) => {
+  if (shown.length && !fitted) {
+    map.fitBounds(L.latLngBounds(shown.map((h) => [h.lat, h.lon])).pad(0.2));
+    fitted = true;
+  }
+  $("count").textContent = t("map.list.count", { n: shown.length });
+  const rows = $("rows");
+  rows.innerHTML = shown.length ? "" : `<tr><td colspan="4" class="muted">${esc(t("map.none"))}</td></tr>`;
+  shown.forEach((h, i) => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${i + 1}</td><td>${h.id}</td><td>${esc(TYPE[h.label] || "Pothole")}</td>
-      <td><b style="color:${colour(h)}">${h.danger}</b></td><td>${h.sessions_hit}</td>
-      <td>${h.passes_clean}</td><td>${h.status}</td><td>${fmt(h.last_seen)}</td>`;
-    tr.onclick = () => { map.setView([h.lat, h.lon], 18); markers.get(h.id)?.openPopup(); };
+    tr.tabIndex = 0;
+    tr.setAttribute("aria-selected", String(h.id === selected));
+    tr.innerHTML = `<td>${i + 1}</td><td>${esc(typeName(h.label))} #${h.id}</td><td>${dangerChip(h, cfg)}</td><td>${h.sessions_hit}</td>`;
+    tr.onclick = () => open(h.id, true);
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(h.id, true); } };
     rows.appendChild(tr);
   });
-  if (!hazards.length) rows.innerHTML = `<tr><td colspan="8" class="muted">No hazards yet. Record rides, or run <code>bumpahead seed-demo</code>.</td></tr>`;
 }
 
-document.getElementById("show-retired").onchange = draw;
-hazards = await getJSON("/api/hazards?status=all");
-draw();
-const sessions = await getJSON("/api/sessions");
-document.getElementById("synthetic").hidden = !sessions.some((s) => s.synthetic);
+function factor(name, value, width) {
+  return `<div class="factor"><span>${esc(name)}</span><span class="track"><i style="width:${Math.round(width * 100)}%"></i></span><output>${value.toFixed(2)}</output></div>`;
+}
+
+function open(id, pan = false) {
+  const h = hazards.find((x) => x.id === id);
+  if (!h) return;
+  selected = id;
+  history.replaceState(null, "", `#h${id}`);
+  const b = h.breakdown;
+  const camera = h.label
+    ? `${esc(typeName(h.label))} (${Math.round(h.label_conf * 100)}%)`
+    : esc(t("drawer.camera.none"));
+  const heading = h.heading_deg == null ? "–"
+    : `<span class="heading"><svg class="icon" aria-hidden="true" style="transform:rotate(${Math.round(h.heading_deg)}deg)"><use href="icons.svg#i-arrow"/></svg>${Math.round(h.heading_deg)}°</span>`;
+  $("drawer").innerHTML = `
+    <header>
+      <h2 id="d-title">${esc(typeName(h.label))} #${h.id}</h2>
+      <button class="btn btn-ghost btn-small" id="d-close" aria-label="${esc(t("drawer.close"))}">${icon("close")}</button>
+    </header>
+    <p>${dangerChip(h, cfg)} <span class="muted small">${esc(t(`status.${h.status}`))}</span></p>
+    <h3>${esc(t("drawer.why"))}</h3>
+    ${factor(t("drawer.severity"), b.severity, b.severity)}
+    ${factor(t("drawer.exposure"), b.exposure, b.exposure)}
+    ${factor(t("drawer.condition"), b.condition, b.condition / (1 + cfg.NIGHT_FACTOR + cfg.WET_FACTOR))}
+    <p class="formula">${esc(t("drawer.formula"))} = ${b.danger}</p>
+    <table class="facts">
+      <tr><th>${esc(t("drawer.riders"))}</th><td>${h.sessions_hit} (${esc(t("drawer.jolts", { n: h.hits }))})</td></tr>
+      <tr><th>${esc(t("drawer.passes"))}</th><td>${h.passes_clean}</td></tr>
+      <tr><th>${esc(t("drawer.confidence"))}</th><td>${Math.round(h.confidence * 100)}%</td></tr>
+      <tr><th>${esc(t("drawer.nightwet"))}</th><td>${h.night_hits} / ${h.wet_hits}</td></tr>
+      <tr><th>${esc(t("drawer.heading"))}</th><td>${heading}</td></tr>
+      <tr><th>${esc(t("drawer.first"))}</th><td>${esc(fmtDate(h.first_seen))}</td></tr>
+      <tr><th>${esc(t("drawer.last"))}</th><td>${esc(fmtDate(h.last_seen))}</td></tr>
+      <tr><th>${esc(t("drawer.camera"))}</th><td>${camera}</td></tr>
+    </table>
+    ${h.photo_url ? `<img src="${esc(h.photo_url)}" alt="${esc(t("drawer.camera"))}: ${camera}" loading="lazy">` : ""}
+    <p style="margin-top:var(--s3)"><a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}#map=19/${h.lat}/${h.lon}" target="_blank" rel="noopener">${esc(t("drawer.osm"))}</a></p>`;
+  $("drawer").hidden = false;
+  $("drawer").focus();
+  $("d-close").onclick = close;
+  if (pan) map.setView([h.lat, h.lon], Math.max(map.getZoom(), 17));
+  draw();
+}
+
+function close() {
+  $("drawer").hidden = true;
+  selected = null;
+  history.replaceState(null, "", location.pathname);
+  draw();
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("drawer").hidden) close(); });
+$("f-status").onchange = draw;
+$("f-danger").onchange = draw;
+document.addEventListener("langchange", () => { legend(); draw(); if (selected) open(selected); });
+
+try {
+  [cfg, hazards] = await Promise.all([getConfig(), getJSON("/api/hazards?status=all")]);
+  legend();
+  draw();
+  const m = location.hash.match(/^#h(\d+)$/);
+  if (m) open(Number(m[1]), true);
+  const sessions = await getJSON("/api/sessions");
+  $("synthetic").hidden = !sessions.some((s) => s.synthetic);
+} catch {
+  $("load-err").innerHTML = `<div class="state error">${icon("offline")}<p>${esc(t("err.server"))}</p></div>`;
+}
 </script>
 </body>
 </html>

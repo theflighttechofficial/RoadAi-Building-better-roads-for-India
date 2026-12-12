@@ -98,15 +98,112 @@ def report(out: Path = typer.Option(Path("eval/results/fix_first"), help="output
 
 
 @app.command()
+def calibrate(
+    session: str = typer.Option(..., "--session", help="Session id of a pillion-marked ride."),
+    out: Path = typer.Option(None, help="Output folder (default eval/results)."),
+    db: Path = DbOpt,
+) -> None:
+    """Sweep A_MIN and K_MAD against MARK taps. Writes a CSV; never edits config.py."""
+    from bumpahead.analysis import calibrate as cal
+    from bumpahead.db import init_db, session_scope
+
+    init_db(db)
+    with session_scope(db) as s:
+        try:
+            ride = cal.load_ride(s, session)
+        except ValueError as e:
+            typer.echo(f"Cannot calibrate: {e}", err=True)
+            raise typer.Exit(1) from e
+    rows = cal.sweep(ride)
+    path = cal.write_csv(rows, out)
+    top = cal.best(rows)
+    now = next(r for r in rows if r["is_default"]) if any(r["is_default"] for r in rows) else None
+    typer.echo(f"{len(rows)} settings, {len(ride.marker_times)} MARK taps "
+               f"({ride.data_source}) -> {path}")
+    if now:
+        typer.echo(f"current  A_MIN={now['a_min']} K_MAD={now['k_mad']}: "
+                   f"P={now['precision']} R={now['recall']} F1={now['f1']}")
+    typer.echo(f"best F1  A_MIN={top['a_min']} K_MAD={top['k_mad']}: "
+               f"P={top['precision']} R={top['recall']} F1={top['f1']}")
+    typer.echo("config.py was not changed. Edit A_MIN / K_MAD there by hand if you agree.")
+
+
+@app.command()
+def verify(
+    session: str = typer.Option(..., "--session", help="Session id with video."),
+    video: Path = typer.Option(None, help="Video file (default: the session's uploaded video)."),
+    offset_seconds: float = typer.Option(0.0, help="Video clock minus phone clock, seconds."),
+    weights: Path = typer.Option(None, help="YOLO weights (default: config.VERIFY_WEIGHTS)."),
+    db: Path = DbOpt,
+) -> None:
+    """Label a session's bump events from its video, then rebuild hazards. Needs .[ml]."""
+    from bumpahead import verify as v
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.hazards import rebuild as do_rebuild
+
+    init_db(db)
+    try:
+        detector = v.yolo_detector(weights or config.VERIFY_WEIGHTS)
+    except (ImportError, FileNotFoundError) as e:
+        typer.echo(f"Cannot load the camera model: {e}", err=True)
+        raise typer.Exit(1) from e
+    with session_scope(db) as s:
+        try:
+            counts = v.verify_session(s, session, detector, video=str(video) if video else None,
+                                      offset_s=offset_seconds)
+        except ValueError as e:
+            typer.echo(f"Cannot verify: {e}", err=True)
+            raise typer.Exit(1) from e
+        hz = do_rebuild(s)
+    typer.echo(f"{counts['labelled']} of {counts['events']} bump events labelled "
+               f"({counts['checked']} inside the video). Hazards: {hz}")
+
+
+@app.command("eval")
+def eval_cmd(
+    what: str = typer.Argument("all", help="all, e1, e3, e4 or e5 (E2: ml/evaluate.py)."),
+    synthetic: bool = typer.Option(False, help="Use SYNTHETIC demo data even if real rides exist."),
+    out: Path = typer.Option(None, help="Output folder (default eval/results)."),
+    db: Path = DbOpt,
+) -> None:
+    """Run the evaluations and write CSVs, charts and summary.md to eval/results/."""
+    from bumpahead.analysis import run_eval
+
+    steps = run_eval.STEPS if what == "all" else (what,)
+    if any(s not in run_eval.STEPS for s in steps):
+        typer.echo(f"Unknown evaluation {what!r}. Use all, e1, e3, e4 or e5.", err=True)
+        raise typer.Exit(1)
+    summary = run_eval.run(db or config.DB_PATH, out, steps, synthetic)
+    source = next(iter(summary.values()))["data_source"] if summary else "none"
+    typer.echo(f"Evaluations {', '.join(summary)} on {source.upper()} data -> "
+               f"{out or config.RESULTS_DIR}")
+    if "e5" in summary:
+        e5 = summary["e5"]
+        def f(x: float | None) -> str:
+            return "n/a" if x is None else f"{x:.2f}"
+
+        typer.echo(f"E5: N = {e5['paired_hazards']} paired hazards from {e5['sessions']} sessions; "
+                   f"mean difference {f(e5['mean_difference_kmh'])} km/h, "
+                   f"95 % CI [{f(e5['ci95_low'])}, {f(e5['ci95_high'])}]")
+    if source != "real":
+        typer.echo("SYNTHETIC run: checks the code only. Do not quote these numbers.")
+
+
+@app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000, db: Path = DbOpt) -> None:
     """Run the web app and API."""
+    import logging
+
     import uvicorn
 
     from bumpahead.server.app import create_app
 
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
     shown = "localhost" if host in ("127.0.0.1", "0.0.0.0") else host
     typer.echo(f"BumpAhead running at http://{shown}:{port}")
-    uvicorn.run(create_app(db), host=host, port=port)
+    # access_log off: uvicorn would log client IPs; our middleware logs method, path, status, ms.
+    uvicorn.run(create_app(db), host=host, port=port, access_log=False)
 
 
 @app.command()

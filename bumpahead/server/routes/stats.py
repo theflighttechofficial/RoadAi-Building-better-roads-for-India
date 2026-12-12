@@ -45,3 +45,11 @@ def stats(db: Session = Depends(get_db)) -> dict[str, Any]:
         "warnings_played": played,
         "last_ride_at": max((s.started_at for s in sessions), default=None),
     }
+
+
+@router.get("/analysis/approach")
+def approach(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Mean approach speed before confirmed hazards, warned rides against control rides."""
+    from bumpahead.analysis.approach import profile
+
+    return profile(db)

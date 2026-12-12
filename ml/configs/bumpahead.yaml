@@ -1,0 +1,13 @@
+# Training settings for the BumpAhead camera model (PLAN 6.8). Read by ml/train.py.
+# Command-line flags to train.py override these (for example --batch 8 after an out-of-memory error).
+model: yolo11n.pt        # Ultralytics YOLO11 nano, COCO-pretrained (AGPL-3.0)
+data: ml/data/rdd_india.yaml
+imgsz: 640
+epochs: 60
+batch: 16
+seed: 42
+deterministic: true
+patience: 15             # stop early after 15 epochs without val improvement
+workers: 4               # Windows: lower to 2 or 0 if the dataloader hangs
+project: ml/runs
+name: bumpahead_yolo11n

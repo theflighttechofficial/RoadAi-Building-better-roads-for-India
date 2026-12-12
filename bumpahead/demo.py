@@ -23,11 +23,11 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
-from bumpahead import store
+from bumpahead import config, store
 from bumpahead.db import RideSession
 from bumpahead.geo import bearing_deg, haversine_m, offset_latlon
 
-APP_VERSION = "synthetic-demo"
+APP_VERSION = config.SYNTHETIC_APP_VERSION
 _ROUTE = json.loads((Path(__file__).parent / "demo_route.json").read_text(encoding="utf-8"))
 EASTBOUND = [tuple(p) for p in _ROUTE["eastbound"]]  # each carriageway is one-way
 WESTBOUND = [tuple(p) for p in _ROUTE["westbound"]]
@@ -46,7 +46,15 @@ RIDES = [
     ("synthetic-ride-6", datetime(2026, 12, 9, 10, 0), False, False, {0, 2, 4, 5}, "collect"),
     ("synthetic-ride-7", datetime(2026, 12, 9, 12, 0), False, True, {0}, "collect"),
     ("synthetic-ride-8", datetime(2026, 12, 10, 4, 0), False, False, set(), "ride"),
+    ("synthetic-ride-9", datetime(2026, 12, 10, 11, 0), False, False, {0, 1, 2, 4, 5},
+     "ride_control"),
+    ("synthetic-ride-10", datetime(2026, 12, 11, 4, 0), False, False, {0, 1, 2, 4, 5}, "ride"),
 ]
+# Rides in "ride" mode after ride 8 slow down before each pothole (SLOW_* below). This is
+# programmed into the made-up data so the Compare chart and E5 have something to draw; it says
+# nothing about real riders. Real A/B numbers come only from field rides.
+SLOW_FROM_M = 60.0  # start slowing this far before a pothole
+SLOW_FACTOR = 0.6  # speed at the pothole as a fraction of cruising speed
 # For westbound rides, hits {0} means "hit the westbound pothole".
 
 
@@ -75,7 +83,7 @@ class _Path:
 
 
 def _ride(db: Session, sid: str, start: datetime, raining: bool, west: bool, hits: set[int],
-          mode: str, seed: int) -> None:
+          mode: str, seed: int, slow: bool = False) -> None:
     rng = random.Random(seed)
     path = _Path(WESTBOUND if west else EASTBOUND)
     lane = 0.0
@@ -91,6 +99,10 @@ def _ride(db: Session, sid: str, start: datetime, raining: bool, west: bool, hit
     pending = sorted(potholes)
     while d < path.length:
         v = 9.5 + 1.5 * math.sin(k / 20.0) + rng.uniform(-0.5, 0.5)
+        if slow:
+            ahead = [along - d for along, _, _ in POTHOLES if 0 <= along - d <= SLOW_FROM_M]
+            if ahead:
+                v *= SLOW_FACTOR + (1 - SLOW_FACTOR) * min(ahead) / SLOW_FROM_M
         lat, lon, h = path.at(d, lane)
         nlat, nlon = offset_latlon(lat, lon, rng.gauss(0, 2.0), rng.gauss(0, 2.0))
         track.append({"t": t, "lat": nlat, "lon": nlon, "speed_mps": round(v, 2),
@@ -123,5 +135,6 @@ def seed_demo(db: Session) -> int:
     for s in db.exec(select(RideSession).where(RideSession.app_version == APP_VERSION)).all():
         store.delete_session(db, s.id)
     for i, (sid, start, raining, west, hits, mode) in enumerate(RIDES):
-        _ride(db, sid, start, raining, west, hits, mode, seed=1000 + i)
+        _ride(db, sid, start, raining, west, hits, mode, seed=1000 + i,
+              slow=mode == "ride" and bool(hits))
     return len(RIDES)

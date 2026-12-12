@@ -5,8 +5,10 @@
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BumpAhead — browser tests</title>
-  <link rel="stylesheet" href="css/bumpahead.css">
-  <style>.ok { color: var(--ok); } .fail { color: var(--danger); font-weight: 700; }</style>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>.ok { color: var(--retired); } .fail { color: var(--danger-ui); font-weight: 700; }</style>
 </head>
 <body>
 <main class="wrap">
@@ -14,7 +16,7 @@
   <p class="muted">Runs the JS mirrors (bumpdetector.js, warner.js) on the same fixtures as pytest
     (tests/fixtures/). Every row must say OK. Run with the server: http://localhost:8000/tests.html</p>
   <p id="summary"></p>
-  <table><thead><tr><th>Suite</th><th>Case</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
+  <table class="table"><thead><tr><th>Suite</th><th>Case</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
 </main>
 <script type="module">
 import { detect } from "./js/bumpdetector.js";

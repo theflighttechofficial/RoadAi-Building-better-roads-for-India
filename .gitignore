@@ -1,44 +1,51 @@
 # Python
 .venv/
 venv/
+env/
 __pycache__/
 *.pyc
+*.pyd
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
 build/
 dist/
 
-# Data: full field data and local databases stay out of git
+# Field data, media and local databases stay out of git
 data/raw/*
 !data/raw/.gitkeep
 data/media/
-data/*.db
-data/*.db-*
+*.db
 *.db-wal
 *.db-shm
+*.log
 
-# ML: datasets and big runs
+# Large videos anywhere except the small judges' sample
+*.mp4
+*.webm
+*.mov
+!data/sample/*.mp4
+!data/sample/*.webm
+
+# ML: datasets, runs and weights. BumpAhead's own trained weights may be committed if under
+# 50 MB (PLAN 6.8); Road-AI baselines stay local in ml/weights/baselines/.
 ml/datasets/
 ml/runs/
+# Prepared datasets (images, labels, raw Chennai exports, frames); the small YAML and summary
+# files written next to them are kept.
+ml/data/*/
 runs/
+*.pt
+*.pth
+*.onnx
+!ml/weights/bumpahead_*.pt
+*.zip
+
+# Generated screenshots are committed; Playwright caches are not
+.playwright/
 
 # OS / editors
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Model weights: keep big files out of git. BumpAhead's own trained weights may be committed
-# if under 50 MB (PLAN 6.8); old Road-AI baselines stay local in ml/weights/baselines/.
-*.pt
-*.pth
-*.onnx
-!ml/weights/bumpahead_*.pt
-*.log
-
-# Leftovers from the old Road-AI layout (delete these folders; ignored meanwhile)
-road_damage_ai/
-datasets/
-output/
-active_learning_queue/

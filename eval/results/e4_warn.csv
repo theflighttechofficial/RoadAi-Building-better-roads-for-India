@@ -1,0 +1,16 @@
+session_id,mode,data_source,hazard_id,closest_m,warned,warn_distance_m,speed_kmh,lead_s,d_warn_m,speed_band
+synthetic-ride-8,ride,synthetic,1,1.844,True,41.957,38.976,3.8753,45.7761,40
+synthetic-ride-8,ride,synthetic,2,4.5222,True,34.8474,36.636,3.4242,42.5258,40
+synthetic-ride-8,ride,synthetic,3,1.524,True,32.1226,28.752,4.022,40.0,30
+synthetic-ride-8,ride,synthetic,5,1.779,True,43.5658,39.912,3.9296,47.1157,40
+synthetic-ride-8,ride,synthetic,6,3.7802,True,34.514,32.28,3.8491,40.0,30
+synthetic-ride-9,ride_control,synthetic,1,1.7204,True,42.3696,39.228,3.8883,46.1346,40
+synthetic-ride-9,ride_control,synthetic,2,3.9801,True,37.2812,35.532,3.7772,41.0412,40
+synthetic-ride-9,ride_control,synthetic,3,8.24,True,39.2421,29.616,4.7701,40.0,30
+synthetic-ride-9,ride_control,synthetic,5,4.7733,True,40.2193,39.648,3.6519,46.7356,40
+synthetic-ride-9,ride_control,synthetic,6,2.9751,True,35.5822,31.944,4.01,40.0,30
+synthetic-ride-10,ride,synthetic,1,1.7945,True,41.4131,36.468,4.0882,42.2978,40
+synthetic-ride-10,ride,synthetic,2,4.3302,True,39.9654,32.7,4.3999,40.0,30
+synthetic-ride-10,ride,synthetic,3,1.2685,True,33.8217,25.872,4.7062,40.0,30
+synthetic-ride-10,ride,synthetic,5,0.6686,True,38.259,36.816,3.7411,42.7708,40
+synthetic-ride-10,ride,synthetic,6,5.4541,True,36.2191,28.152,4.6316,40.0,30

@@ -49,13 +49,32 @@ def upsert_session(db: Session, data: dict[str, Any]) -> RideSession:
     return sess
 
 
-def add_rows(db: Session, session_id: str, kind: str, rows: list[dict[str, Any]]) -> int:
-    """Insert a batch of track points, events, markers or warnings. Returns rows added."""
+def batch_seen(db: Session, batch_id: str | None) -> bool:
+    """True if a client batch with this id was already stored."""
+    from bumpahead.db import UploadBatch
+
+    return batch_id is not None and db.get(UploadBatch, batch_id) is not None
+
+
+def add_rows(db: Session, session_id: str, kind: str, rows: list[dict[str, Any]],
+             batch_id: str | None = None) -> int:
+    """Insert a batch of track points, events, markers or warnings. Returns rows added.
+
+    A batch whose `batch_id` was stored before is ignored (returns 0).
+    """
+    from bumpahead.db import UploadBatch
+
     model = _KINDS[kind]
-    if not rows:
-        return 0
     if db.get(RideSession, session_id) is None:
         raise KeyError(session_id)
+    if batch_seen(db, batch_id):
+        return 0
+    if batch_id is not None:
+        db.add(UploadBatch(batch_id=batch_id, session_id=session_id, kind=kind, rows=len(rows),
+                           received_at=time.time()))
+    if not rows:
+        db.commit()
+        return 0
     ts = [float(r["t"]) for r in rows]
     have = set(db.exec(select(model.t).where(model.session_id == session_id,  # type: ignore[attr-defined]
                                              model.t >= min(ts), model.t <= max(ts))).all())
@@ -153,9 +172,9 @@ def import_session(db: Session, data: dict[str, Any], replace: bool = True) -> R
 
 def delete_session(db: Session, session_id: str) -> None:
     """Remove a session and its raw rows. Derived hazards are fixed by the next rebuild."""
-    from bumpahead.db import Detection, HazardObservation
+    from bumpahead.db import Detection, HazardObservation, UploadBatch
 
-    for model in (*_KINDS.values(), Detection, HazardObservation):
+    for model in (*_KINDS.values(), Detection, HazardObservation, UploadBatch):
         db.exec(delete(model).where(model.session_id == session_id))  # type: ignore[attr-defined]
     db.exec(delete(RideSession).where(RideSession.id == session_id))  # type: ignore[arg-type]
     db.commit()
@@ -164,7 +183,11 @@ def delete_session(db: Session, session_id: str) -> None:
 # --- Raw motion files (collect mode, for calibration) ---------------------------------------
 
 def motion_dir(session_id: str) -> Path:
-    """Folder holding raw motion and video for a session."""
+    """Folder holding raw motion and video for a session. Rejects unsafe ids."""
+    import re
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", session_id):
+        raise ValueError("unsafe session id")
     return config.MEDIA_DIR / session_id
 
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 # --- Paths -----------------------------------------------------------------------------------
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -23,6 +23,16 @@ DATA_DIR = ROOT_DIR / "data"
 SAMPLE_DIR = DATA_DIR / "sample"
 MEDIA_DIR = Path(os.environ.get("BUMPAHEAD_MEDIA", DATA_DIR / "media"))
 DB_PATH = Path(os.environ.get("BUMPAHEAD_DB", DATA_DIR / "bumpahead.db"))
+RESULTS_DIR = Path(os.environ.get("BUMPAHEAD_RESULTS", ROOT_DIR / "eval" / "results"))
+
+# --- Server limits and hardening -----------------------------------------------------------
+MAX_BATCH_ITEMS = 5000  # chosen: rows per upload batch (30 s of data is far below this)
+MAX_MOTION_SAMPLES = 20000  # chosen: raw motion samples per chunk (~5 min at 60 Hz)
+VIDEO_CHUNK_MAX_MB = float(os.environ.get("BUMPAHEAD_VIDEO_CHUNK_MAX_MB", "50"))  # chosen
+EARLIEST_T = 1767225600.0  # 2026-01-01T00:00:00Z: no valid BumpAhead data is older
+FUTURE_SLACK_S = 300.0  # chosen: phone clocks may run up to 5 min fast
+MAX_SPEED_MPS = 70.0  # chosen: 252 km/h, rejects GPS glitches
+CORS_ORIGINS = [o.strip() for o in os.environ.get("BUMPAHEAD_CORS", "").split(",") if o.strip()]
 
 # --- Sensing: bump detector (PLAN 6.1) -------------------------------------------------------
 GRAVITY_ALPHA = 0.9  # chosen: low-pass factor for the gravity estimate at ~60 Hz
@@ -58,6 +68,10 @@ S_REF = 15.0  # calibrate: median peak (m/s^2) that counts as maximum severity
 EXPOSURE_SESSIONS = 5  # chosen: exposure saturates at this many riders hitting it
 NIGHT_FACTOR = 0.3  # chosen: extra weight if any hit was at night
 WET_FACTOR = 0.3  # chosen: extra weight if any hit was in rain
+# chosen: five equal bands of the 0-100 danger score for the map and list. Every colour is
+# shown with its number and label, so the bands never rely on colour alone.
+DANGER_BANDS = [20, 40, 60, 80]  # lower bounds of levels 2..5
+DANGER_LABELS = ["Low", "Guarded", "Elevated", "High", "Severe"]
 NIGHT_SUN_ELEVATION_DEG = -0.833  # literature: sun below this elevation = after sunset (astral)
 
 # --- Warnings (PLAN 6.5) --------------------------------------------------------------------
@@ -75,10 +89,29 @@ HAZARD_SYNC_S = 120  # chosen: phone refreshes hazards every 2 minutes
 
 # --- Camera verification (PLAN 6.7) ---------------------------------------------------------
 VERIFY_FRAME_OFFSETS_S = (-0.8, -0.55, -0.3, -0.05, 0.2)  # chosen: 5 frames, t-0.8 .. t+0.2 s
-VERIFY_MIN_CONF = 0.25  # chosen: detections below this are ignored
+VERIFY_MIN_CONF = 0.25  # chosen: detections below this are ignored (Ultralytics' default)
+VERIFY_WEIGHTS = Path(os.environ.get("BUMPAHEAD_WEIGHTS",
+                                     ROOT_DIR / "ml" / "weights" / "bumpahead_yolo11n.pt"))
+# Camera model classes. RDD2022 D00/D10/D20 are merged into "crack", D40 is "pothole" (PLAN 6.7).
+# speed_breaker is only added if enough Chennai frames get labelled.
+CAMERA_CLASSES = ["pothole", "crack"]
 
 # --- Evaluation (PLAN 7) --------------------------------------------------------------------
 MARKER_MATCH_S = 1.5  # chosen: E1 event-to-marker match window
+APPROACH_MAX_M = 150.0  # chosen: E5 / Compare chart window, about 3x d_warn at 40 km/h
+APPROACH_BIN_M = 10.0  # chosen: distance bin of the approach speed profile
+EVAL_MAP_MATCH_M = 15.0  # chosen (E3): field pothole matches a hazard this close (eps + GPS)
+PASS_M = 15.0  # chosen (E4): a ride "passes" a hazard if its track comes this close
+AB_NEAR_M = 30.0  # chosen (E5): speed measured over the last 30 m before the hazard...
+AB_FAR_M = (100.0, 150.0)  # ...compared with the speed 100-150 m before it (the rider's cruise)
+BOOTSTRAP_N = 10000  # chosen (E5): bootstrap resamples for the 95 % confidence interval
+BOOTSTRAP_SEED = 42  # fixed, so the interval is the same on every run
+# chosen: calibration grid around the defaults (A_MIN 4, K_MAD 6). Wide enough to show the
+# precision/recall trade-off on a pillion-marked ride. `bumpahead calibrate` only reports;
+# it never edits this file.
+CALIBRATE_A_MIN = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
+CALIBRATE_K_MAD = [3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0]
+SYNTHETIC_APP_VERSION = "synthetic-demo"  # app_version stamped on generated rides
 FALSE_WARN_RADIUS_M = 15.0  # chosen: E4 a warning with no logged pothole within this is false
 APPROACH_WINDOW_M = 50.0  # chosen: E5 approach speed measured over the 50 m before a hazard
 
@@ -88,6 +121,8 @@ _PUBLIC = [
     "GRAVITY_ALPHA",
     "BASELINE_WINDOW_S",
     "A_MIN",
+    "DANGER_BANDS",
+    "DANGER_LABELS",
     "K_MAD",
     "SPEED_GATE_KMH",
     "REFRACTORY_S",
@@ -108,6 +143,8 @@ _PUBLIC = [
     "SIDE_BAND_M",
     "SIDE_MAX_ACCURACY_M",
     "HAZARD_SYNC_S",
+    "NIGHT_FACTOR",
+    "WET_FACTOR",
 ]
 
 

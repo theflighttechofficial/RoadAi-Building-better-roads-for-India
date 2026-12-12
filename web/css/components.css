@@ -1,0 +1,123 @@
+/* BumpAhead components. Needs tokens.css and base.css. */
+
+/* ---- Top bar with language toggle (every page) ---------------------------------------- */
+.topbar { display: flex; align-items: center; gap: var(--s4); padding-block: var(--s3); flex-wrap: wrap; }
+.logo { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text);
+  text-decoration: none; font-weight: 700; font-size: var(--fs-lg); min-height: var(--touch); }
+.logo img { width: 34px; height: 34px; }
+.topbar nav { display: flex; gap: var(--s1); flex-wrap: wrap; margin-left: auto; }
+.topbar nav a { color: var(--muted); text-decoration: none; padding: var(--s2) var(--s3);
+  border-radius: var(--radius); min-height: var(--touch); display: inline-flex; align-items: center; }
+.topbar nav a:hover, .topbar nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); }
+.lang-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.lang-toggle button { min-height: 40px; min-width: 52px; padding: 0 var(--s3); border: 0;
+  background: transparent; color: var(--muted); font-weight: 700; }
+.lang-toggle button[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+@media (max-width: 640px) {
+  .topbar nav { order: 3; width: 100%; margin-left: 0; }
+  .topbar .lang-toggle { margin-left: auto; }
+}
+
+/* ---- Buttons ---------------------------------------------------------------------------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--touch); padding: 0 var(--s5); border-radius: var(--radius); border: 2px solid transparent;
+  background: var(--amber); color: var(--amber-ink); font-size: var(--fs-md); font-weight: 700;
+  text-decoration: none; line-height: 1.1; text-align: center; }
+.btn:hover { filter: brightness(1.06); }
+.btn:disabled { opacity: .5; cursor: default; filter: none; }
+.btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--line); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn-danger { background: var(--d5); color: var(--amber-ink); }
+.btn-small { min-height: 40px; padding: 0 var(--s3); font-size: var(--fs-sm); }
+.btn-huge { width: 100%; min-height: 96px; font-size: var(--fs-xl); border-radius: var(--radius-lg); }
+.btn[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* ---- Signage label: black on amber, like a road sign plate ----------------------------- */
+.sign { display: inline-flex; align-items: center; gap: var(--s2); padding: 4px 10px;
+  background: var(--amber); color: var(--amber-ink); font-weight: 700; font-size: var(--fs-xs);
+  letter-spacing: .08em; text-transform: uppercase; border-radius: 4px; border: 2px solid var(--amber-ink);
+  box-shadow: 0 0 0 2px var(--amber); }
+.sign-diamond { width: 44px; height: 44px; transform: rotate(45deg); background: var(--amber);
+  border: 3px solid var(--amber-ink); box-shadow: 0 0 0 3px var(--amber); border-radius: 6px;
+  display: grid; place-items: center; }
+.sign-diamond > * { transform: rotate(-45deg); color: var(--amber-ink); }
+
+/* ---- Danger chip: colour + number + label, never colour alone -------------------------- */
+.danger { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px;
+  border-radius: 999px; font-weight: 700; font-size: var(--fs-sm); white-space: nowrap;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.danger b { min-width: 2.2em; padding: 1px 6px; border-radius: 999px; text-align: center;
+  color: var(--amber-ink); background: var(--candidate); font-variant-numeric: tabular-nums; }
+.danger[data-level="1"] b { background: var(--d1); }
+.danger[data-level="2"] b { background: var(--d2); }
+.danger[data-level="3"] b { background: var(--d3); }
+.danger[data-level="4"] b { background: var(--d4); }
+.danger[data-level="5"] b { background: var(--d5); }
+.danger[data-status="retired"] b { background: var(--retired); }
+.swatch { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none;
+  border: 2px solid var(--amber-ink); }
+
+/* ---- SYNTHETIC banner: road-works stripes, impossible to miss -------------------------- */
+.synthetic { display: flex; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4);
+  border-radius: var(--radius); background: var(--surface); color: var(--text);
+  border: 3px solid transparent; font-size: var(--fs-sm);
+  border-image: repeating-linear-gradient(45deg, var(--amber) 0 10px, var(--amber-ink) 10px 20px) 3; }
+.synthetic strong { background: var(--amber); color: var(--amber-ink); padding: 2px 8px;
+  letter-spacing: .08em; border-radius: 3px; }
+.live-tag { background: var(--retired); color: #fff; padding: 2px 8px; border-radius: 3px;
+  font-weight: 700; letter-spacing: .08em; }
+
+/* ---- Surfaces --------------------------------------------------------------------------- */
+.card { display: block; padding: var(--s5); border-radius: var(--radius-lg); background: var(--surface);
+  border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+a.card:hover { border-color: var(--amber); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--s4); }
+.stat { padding: var(--s4); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.stat b { display: block; font-size: var(--fs-2xl); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: var(--fs-sm); }
+
+/* ---- Forms ------------------------------------------------------------------------------ */
+fieldset { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
+legend { color: var(--muted); padding: 0 6px; font-weight: 700; }
+.opt { display: flex; align-items: center; gap: var(--s3); min-height: var(--touch); cursor: pointer; }
+.opt input { width: 24px; height: 24px; accent-color: var(--amber); flex: none; }
+select { min-height: var(--touch); background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 0 var(--s3); }
+
+/* ---- Tables ----------------------------------------------------------------------------- */
+.table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
+.table th, .table td { text-align: left; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { color: var(--muted); font-weight: 700; }
+.table tbody tr[tabindex] { cursor: pointer; }
+.table tbody tr[tabindex]:hover, .table tbody tr[aria-selected="true"] { background: var(--surface-2); }
+
+/* ---- Factor bars ("why this score") ----------------------------------------------------- */
+.factor { display: grid; grid-template-columns: 7.5em 1fr 3.5em; gap: var(--s2); align-items: center; font-size: var(--fs-sm); }
+.factor + .factor { margin-top: var(--s2); }
+.factor .track { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+.factor .track i { display: block; height: 100%; background: var(--amber); }
+.factor output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- Toast ------------------------------------------------------------------------------ */
+.toast { position: fixed; left: 50%; bottom: var(--s4); transform: translateX(-50%); z-index: 2000;
+  display: flex; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); border: 2px solid var(--amber); box-shadow: var(--shadow);
+  max-width: calc(100vw - 32px); }
+
+/* ---- Friendly error / empty state -------------------------------------------------------- */
+.state { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s4); border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); }
+.state .icon { width: 28px; height: 28px; color: var(--accent-text); }
+.state.error { border-color: var(--danger-ui); }
+.state.error .icon { color: var(--danger-ui); }
+.state p { margin: 0; }
+.state b { display: block; margin-bottom: 2px; }
+
+/* ---- Leaflet map tiles follow the theme -------------------------------------------------- */
+.tiles-themed { filter: var(--tile-filter); }
+.leaflet-container { font-family: var(--font); background: var(--surface-2); }
+
+/* ---- Footer ----------------------------------------------------------------------------- */
+.site-footer { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); justify-content: space-between;
+  padding: var(--s5) 0; margin-top: var(--s7); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-sm); }
+.site-footer a { color: var(--muted); }

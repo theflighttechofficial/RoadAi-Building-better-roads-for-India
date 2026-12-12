@@ -1,150 +1,210 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
   <meta charset="utf-8">
-  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BumpAhead — replay a ride</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/bumpahead.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
   <style>
-    .grid { display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    #map { height: 70vh; border-radius: var(--radius); border: 1px solid var(--line); }
-    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
-    .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
-    .hud div { background: var(--bg); border-radius: 10px; padding: 8px 10px; color: var(--muted); font-size: .8rem; }
-    .hud b { display: block; color: var(--text); font-size: 1.5rem; }
-    #banner { min-height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-              font-size: 1.3rem; font-weight: 800; background: var(--bg); color: var(--muted); text-align: center; padding: 6px; }
-    #banner.alert { background: var(--danger); color: #fff; }
-    select { width: 100%; min-height: 40px; background: var(--bg); color: var(--text); border: 1px solid var(--line);
-             border-radius: 10px; padding: 0 8px; font-size: .95rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    .controls .btn { min-height: 42px; padding: 0 14px; font-size: 1rem; }
-    .controls .btn.on { outline: 2px solid var(--accent); }
-    #log { max-height: 26vh; overflow: auto; font-size: .85rem; }
-    #log div { padding: 4px 0; border-bottom: 1px solid var(--line); }
-    .notice { background: #3a2a00; border: 1px solid var(--accent); color: var(--accent);
-              padding: 8px 12px; border-radius: 10px; margin: 8px 0; font-size: .9rem; }
+    .page { max-width: 1600px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s4); }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    #map { height: min(68vh, 680px); min-height: 360px; border-radius: var(--radius-lg); border: 1px solid var(--line); }
+    .panel > * + * { margin-top: var(--s3); }
+    .panel label.block { display: grid; gap: 4px; color: var(--muted); font-size: var(--fs-sm); }
+    .panel select { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .seg button { min-height: var(--touch); min-width: 56px; border: 0; background: var(--surface-2); color: var(--text); font-weight: 700; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+    #banner { min-height: 72px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; gap: var(--s2);
+      font-size: var(--fs-lg); font-weight: 700; background: var(--surface-2); text-align: center; padding: var(--s2); }
+    #banner.alert { background: var(--amber); color: var(--amber-ink); }
+    .hud { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+    .hud div { background: var(--surface-2); border-radius: var(--radius); padding: var(--s2) var(--s3); color: var(--muted); font-size: var(--fs-xs); }
+    .hud b { display: block; color: var(--text); font-size: var(--fs-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    #feed { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow: auto; font-size: var(--fs-sm); }
+    #feed li { padding: var(--s2) 0; border-bottom: 1px solid var(--line); display: flex; gap: var(--s2); }
+    #feed li .when { font-variant-numeric: tabular-nums; color: var(--accent-text); font-weight: 700; min-width: 3em; }
+    #feed li.new { animation: fadein .4s ease-out; }
+    @keyframes fadein { from { background: rgba(242, 169, 0, .25); } to { background: transparent; } }
+
+    /* Timeline scrubber with warning ticks */
+    .timeline { position: relative; margin-top: var(--s3); padding: 14px 0 6px; }
+    .timeline input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--amber); }
+    .ticks { position: absolute; left: 10px; right: 10px; top: 0; height: 14px; pointer-events: none; }
+    .ticks i { position: absolute; top: 0; width: 3px; height: 14px; margin-left: -1px; background: var(--amber); border-radius: 2px; }
+    .time-row { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+    /* Compare chart */
+    .compare { margin-top: var(--s7); }
+    .chart-wrap { position: relative; }
+    #chart { width: 100%; height: 320px; }
+    .chart-legend { display: flex; gap: var(--s5); flex-wrap: wrap; font-size: var(--fs-sm); margin-top: var(--s2); }
+    .chart-legend span { display: inline-flex; gap: var(--s2); align-items: center; }
+    .chart-legend i { width: 28px; height: 0; border-top: 4px solid var(--amber); display: inline-block; }
+    .chart-legend i.dash { border-top: 4px dashed var(--d2); }
   </style>
 </head>
 <body>
-<main class="wrap" style="max-width:1280px">
-  <div class="brand"><a href="./" style="display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><img src="img/logo.svg" alt="" width="30" height="30"><b>BumpAhead</b></a><span>Replay a recorded ride with live warnings</span></div>
-  <p class="muted small">Plays a recorded GPS track through the same warning code the phone runs
-    (<code>web/js/warner.js</code>) and plays the same voice clips. Turn your sound on.</p>
+<a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+<header class="wrap page topbar">
+  <a class="logo" href="./"><img src="img/logo.svg" alt="" width="34" height="34">BumpAhead</a>
+  <nav aria-label="Main">
+    <a href="ride.html" data-i18n="nav.ride">Ride</a>
+    <a href="map.html" data-i18n="nav.map">Hazard map</a>
+    <a href="replay.html" aria-current="page" data-i18n="nav.replay">Replay</a>
+  </nav>
+  <div class="lang-toggle" role="group" aria-label="Language" data-i18n="lang.label" data-i18n-attr="aria-label">
+    <button type="button" data-lang="en" lang="en">EN</button>
+    <button type="button" data-lang="ta" lang="ta">தமிழ்</button>
+  </div>
+</header>
+
+<main id="main" class="wrap page">
+  <h1 data-i18n="replay.title">Replay a recorded ride</h1>
+  <p class="muted" style="max-width:60em" data-i18n="replay.intro">Plays a recorded GPS track through the same warning code the phone runs.</p>
+  <div id="load-err"></div>
+
   <div class="grid">
-    <div id="map"></div>
-    <div class="panel">
-      <label class="small muted">Ride
-        <select id="session"></select></label>
-      <div id="synthetic" class="notice" hidden>This ride is SYNTHETIC demo data, not a real ride.</div>
-      <div class="controls">
-        <button class="btn" id="play">Play</button>
-        <button class="btn secondary" id="reset">Reset</button>
-        <button class="btn secondary speed on" data-x="1">1×</button>
-        <button class="btn secondary speed" data-x="4">4×</button>
-        <button class="btn secondary speed" data-x="16">16×</button>
+    <div>
+      <div id="map" role="region" aria-label="Map"></div>
+      <div class="timeline">
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <input type="range" id="scrub" min="0" max="1" step="1" value="0" aria-label="Ride timeline" data-i18n="replay.timeline" data-i18n-attr="aria-label">
+        <div class="time-row"><span id="t-now">0:00</span><span id="t-end">0:00</span></div>
       </div>
-      <div class="controls">
-        <label class="opt small"><input type="radio" name="lang" value="ta" checked> தமிழ்</label>
-        <label class="opt small"><input type="radio" name="lang" value="en"> English</label>
+    </div>
+    <div class="panel">
+      <label class="block"><span data-i18n="replay.ride">Ride</span><select id="session"></select></label>
+      <div id="synthetic" class="synthetic" hidden><strong data-i18n="synthetic.tag">SYNTHETIC</strong><span data-i18n="synthetic.replay">This ride is made-up demo data.</span></div>
+      <div class="row">
+        <button class="btn" id="play"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg><span data-i18n="replay.play">Play</span></button>
+        <button class="btn btn-secondary" id="reset"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-reset"/></svg><span data-i18n="replay.reset">Restart</span></button>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Speed" data-i18n="replay.speed" data-i18n-attr="aria-label">
+          <button type="button" class="speed" data-x="1" aria-pressed="true">1×</button>
+          <button type="button" class="speed" data-x="4" aria-pressed="false">4×</button>
+          <button type="button" class="speed" data-x="8" aria-pressed="false">8×</button>
+        </div>
+        <div class="seg" role="group" aria-label="Voice" data-i18n="replay.voice" data-i18n-attr="aria-label">
+          <button type="button" class="voice" data-v="ta" lang="ta" aria-pressed="true">தமிழ்</button>
+          <button type="button" class="voice" data-v="en" lang="en" aria-pressed="false">English</button>
+        </div>
       </div>
       <div id="banner">–</div>
+      <div id="sr-warn" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
       <div class="hud">
-        <div>Speed <b id="h-speed">–</b></div>
-        <div>Warn at <b id="h-dwarn">–</b></div>
-        <div>Next hazard ahead <b id="h-next">–</b></div>
-        <div>Ride time <b id="h-time">0:00</b></div>
+        <div><span data-i18n="replay.hud.speed">Speed</span> <b id="h-speed">–</b></div>
+        <div><span data-i18n="replay.hud.dwarn">Warns at</span> <b id="h-dwarn">–</b></div>
+        <div><span data-i18n="replay.hud.next">Next hazard</span> <b id="h-next">–</b></div>
+        <div><span data-i18n="replay.hud.time">Ride time</span> <b id="h-time">0:00</b></div>
       </div>
-      <div class="small muted">Warnings (<span id="n-warn">0</span>)</div>
-      <div id="log"></div>
-      <p class="small muted">Replay uses today's hazard map, including hazards this ride helped
-        confirm. Audio plays at 1× and 4×; at 16× only the banner shows.</p>
+      <h2 class="small" style="margin:var(--s3) 0 0"><span data-i18n="replay.feed">Warnings</span> (<span id="n-warn">0</span>)</h2>
+      <ol id="feed" aria-live="off"></ol>
+      <p class="xs muted" data-i18n="replay.note">Replay uses today's hazard map.</p>
     </div>
   </div>
-  <p class="footer">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
-    contributors. <a href="index.html">Home</a> · <a href="map.html">Map</a></p>
+
+  <section class="compare" aria-labelledby="cmp-title">
+    <h2 id="cmp-title"><svg class="icon" aria-hidden="true" style="display:inline;vertical-align:-3px"><use href="icons.svg#i-chart"/></svg> <span data-i18n="replay.compare.title">Compare: do warned riders slow down?</span></h2>
+    <p class="muted" data-i18n="replay.compare.sub">Mean speed approaching confirmed hazards.</p>
+    <div class="panel chart-wrap">
+      <canvas id="chart" role="img" aria-label="Approach speed chart"></canvas>
+      <div class="chart-legend">
+        <span><i></i><span data-i18n="replay.compare.ride">Warned (ride)</span> <span class="muted" id="n-ride"></span></span>
+        <span><i class="dash"></i><span data-i18n="replay.compare.control">Not warned (control)</span> <span class="muted" id="n-control"></span></span>
+      </div>
+      <p id="cmp-none" class="muted small" hidden data-i18n="replay.compare.none">Needs at least one ride and one control ride.</p>
+    </div>
+  </section>
 </main>
+<footer class="wrap page site-footer">
+  <span>BumpAhead · AGPL-3.0</span>
+  <span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</span>
+</footer>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
 import { getConfig, getJSON } from "./js/api.js";
-import { Warner, warnDistance, params } from "./js/warner.js";
+import { Warner, warnDistance, params, replay } from "./js/warner.js";
 import { bearingDeg, haversineM, headingDiff } from "./js/geo.js";
 import * as audio from "./js/audio.js";
+import { t } from "./js/i18n.js";
+import { addTiles, esc, fmtDate, hazardColour, icon, mountI18n } from "./js/ui.js";
+import { registerPwa } from "./js/pwa.js";
 
 const $ = (id) => document.getElementById(id);
+mountI18n();
+registerPwa();
 const L = window.L;
-const cfg = await getConfig();
-const P = params(cfg);
 
 const map = L.map("map").setView([13.0827, 80.2707], 14);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
+addTiles(L, map);
 const trackLayer = L.layerGroup().addTo(map);
 const hazardLayer = L.layerGroup().addTo(map);
-const rider = L.circleMarker([0, 0], { radius: 9, color: "#fff", fillColor: "#2f80ff", fillOpacity: 1, weight: 3 });
+const rider = L.circleMarker([0, 0], { radius: 9, color: "#fff", fillColor: "#1F5FBF", fillOpacity: 1, weight: 3 });
+const warnCircle = L.circle([0, 0], { radius: 40, color: "#F2A900", weight: 2, dashArray: "6 6", fillColor: "#F2A900", fillOpacity: 0.12 });
 
-const BANNER = {
-  en: { pothole: "Pothole ahead", speedbreaker: "Speed breaker ahead", rough: "Rough road ahead",
-        left: "left", centre: "centre", right: "right" },
-  ta: { pothole: "முன்னால் குழி", speedbreaker: "முன்னால் வேகத்தடை", rough: "முன்னால் மோசமான சாலை",
-        left: "இடது", centre: "நடுவில்", right: "வலது" },
-};
+const st = { cfg: null, P: null, track: [], hazards: [], warnings: [], warner: null, i: 0, simT: 0,
+             playing: false, x: 1, last: 0, bannerUntil: 0, voice: "ta", shown: 0 };
+const clock = (secs) => `${Math.floor(secs / 60)}:${String(Math.max(0, Math.round(secs % 60))).padStart(2, "0")}`;
+const rel = (tAbs) => tAbs - (st.track[0]?.t ?? 0);
 
-const st = { track: [], hazards: [], warner: null, i: 0, simT: 0, playing: false, x: 1, last: 0,
-             bannerUntil: 0, sessions: [] };
-const lang = () => document.querySelector("input[name=lang]:checked").value;
-
+// --- Hazards and track ---------------------------------------------------------------------
 function drawHazards() {
   hazardLayer.clearLayers();
   for (const h of st.hazards) {
     if (h.status === "retired") continue;
-    const c = h.status === "confirmed" ? (h.danger >= 67 ? "#ff4d4f" : h.danger >= 34 ? "#ffb020" : "#3ccf91") : "#777";
-    L.circleMarker([h.lat, h.lon], { radius: 8, color: c, fillColor: c, fillOpacity: 0.7,
-      dashArray: h.status === "confirmed" ? null : "4 4" })
-      .bindTooltip(`#${h.id} danger ${h.danger} (${h.status})`).addTo(hazardLayer);
+    L.circleMarker([h.lat, h.lon], { radius: 8, color: "#14161A", weight: 2, fillColor: hazardColour(h, st.cfg),
+      fillOpacity: 0.95, dashArray: h.status === "confirmed" ? null : "3 3" })
+      .bindTooltip(`#${h.id} · ${h.danger} · ${t(`status.${h.status}`)}`).addTo(hazardLayer);
   }
+}
+
+function drawTicks() {
+  const span = rel(st.track.at(-1)?.t ?? 0) || 1;
+  $("ticks").innerHTML = st.warnings.map((w) => `<i style="left:${(rel(w.t) / span) * 100}%"></i>`).join("");
+  $("scrub").max = String(Math.ceil(span));
+  $("t-end").textContent = clock(span);
 }
 
 async function load(id) {
   pause();
-  const [data, hazards] = await Promise.all([getJSON(`/api/sessions/${id}/export`), getJSON("/api/hazards?status=all")]);
-  st.track = data.track.filter((f) => f.lat != null);
-  st.hazards = hazards;
+  const data = await getJSON(`/api/sessions/${encodeURIComponent(id)}/export`);
+  st.track = data.track.filter((f) => f.lat != null).sort((a, b) => a.t - b.t);
   $("synthetic").hidden = !(data.session.app_version || "").startsWith("synthetic");
   trackLayer.clearLayers();
-  if (!st.track.length) { $("banner").textContent = "This ride has no GPS track"; return; }
-  const line = L.polyline(st.track.map((f) => [f.lat, f.lon]), { color: "#9aa1ad", weight: 3, opacity: 0.6 }).addTo(trackLayer);
+  if (!st.track.length) { setBanner(t("replay.notrack")); return; }
+  const line = L.polyline(st.track.map((f) => [f.lat, f.lon]), { color: "#8A9BB0", weight: 4, opacity: 0.7 }).addTo(trackLayer);
+  warnCircle.addTo(trackLayer);
   rider.addTo(trackLayer);
   map.fitBounds(line.getBounds().pad(0.1));
   drawHazards();
-  reset();
+  st.warnings = replay(st.track, st.hazards, st.voice, st.cfg);
+  drawTicks();
+  seek(0);
+  setBanner(t("replay.ready"));
 }
 
-function reset() {
-  pause();
-  st.i = 0;
-  st.simT = st.track.length ? st.track[0].t : 0;
-  st.warner = new Warner(st.hazards, lang(), cfg);
-  $("log").innerHTML = "";
-  $("n-warn").textContent = "0";
-  $("banner").className = "";
-  $("banner").textContent = "Ready";
-  if (st.track.length) rider.setLatLng([st.track[0].lat, st.track[0].lon]);
-  hud(st.track[0]);
+// --- Playback ------------------------------------------------------------------------------
+function setBanner(text, alert = false) {
+  $("banner").className = alert ? "alert" : "";
+  $("banner").innerHTML = alert ? `${icon("alert")}<span>${esc(text)}</span>` : esc(text);
 }
 
 function nextHazardAhead(f) {
   let best = null;
   for (const h of st.warner.hazards) {
     const d = haversineM(f.lat, f.lon, h.lat, h.lon);
-    if (headingDiff(bearingDeg(f.lat, f.lon, h.lat, h.lon), f.heading_deg) > P.AHEAD_BEARING_DEG) continue;
-    if (h.heading_deg != null && headingDiff(h.heading_deg, f.heading_deg) > P.SAME_DIRECTION_DEG) continue;
+    if (headingDiff(bearingDeg(f.lat, f.lon, h.lat, h.lon), f.heading_deg) > st.P.AHEAD_BEARING_DEG) continue;
+    if (h.heading_deg != null && headingDiff(h.heading_deg, f.heading_deg) > st.P.SAME_DIRECTION_DEG) continue;
     if (best === null || d < best) best = d;
   }
   return best;
@@ -153,96 +213,217 @@ function nextHazardAhead(f) {
 function hud(f) {
   if (!f) return;
   const v = st.warner.smoothedSpeed(f.t) ?? f.speed_mps;
+  const dWarn = v == null ? null : warnDistance(v, st.P);
   $("h-speed").textContent = v == null ? "–" : `${Math.round(v * 3.6)} km/h`;
-  $("h-dwarn").textContent = v == null ? "–" : `${Math.round(warnDistance(v, P))} m`;
+  $("h-dwarn").textContent = dWarn == null ? "–" : `${Math.round(dWarn)} m`;
+  if (dWarn != null) warnCircle.setRadius(dWarn);
   const nh = f.heading_deg == null ? null : nextHazardAhead(f);
   $("h-next").textContent = nh == null || nh > 1000 ? "–" : `${Math.round(nh)} m`;
-  const secs = Math.max(0, Math.round(st.simT - st.track[0].t));
-  $("h-time").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  $("h-time").textContent = clock(st.simT - st.track[0].t);
+  $("t-now").textContent = clock(st.simT - st.track[0].t);
+  $("scrub").value = String(Math.round(st.simT - st.track[0].t));
+}
+
+function words(w) {
+  const kind = w.clips[w.clips.length - 1].split("_")[1];
+  const k = t(`warn.${kind}`, {}, st.voice);
+  return w.side ? `${k} · ${t(`warn.${w.side}`, {}, st.voice)}` : k;
+}
+
+function feedRow(w, fresh) {
+  const li = document.createElement("li");
+  if (fresh) li.className = "new";
+  const text = t("replay.feed.row", { text: words(w), m: Math.round(w.distance_m), v: Math.round(w.speed_mps * 3.6),
+    s: (w.distance_m / w.speed_mps).toFixed(1) });
+  li.innerHTML = `<span class="when">${clock(rel(w.t))}</span><span>${esc(text)}</span>`;
+  $("feed").prepend(li);
+  $("n-warn").textContent = String(++st.shown);
 }
 
 function onWarning(w) {
-  const kind = w.clips[w.clips.length - 1].split("_")[1];
-  const words = BANNER[lang()];
-  const text = words[kind] + (w.side ? ` · ${words[w.side]}` : "");
-  $("banner").textContent = text;
-  $("banner").className = "alert";
+  const text = words(w);
+  setBanner(text, true);
+  $("sr-warn").textContent = text;
   st.bannerUntil = performance.now() + 3500;
   if (st.x <= 4) audio.play(w.clips);
-  const secs = Math.round(w.t - st.track[0].t);
-  const row = document.createElement("div");
-  row.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} · ${text} · ` +
-    `${Math.round(w.distance_m)} m before, ${Math.round(w.speed_mps * 3.6)} km/h (≈${(w.distance_m / w.speed_mps).toFixed(1)} s)`;
-  $("log").prepend(row);
-  $("n-warn").textContent = String(Number($("n-warn").textContent) + 1);
+  feedRow(w, true);
+}
+
+function placeRider() {
+  const a = st.track[Math.max(0, st.i - 1)], b = st.track[Math.min(st.i, st.track.length - 1)];
+  const fr = b.t === a.t ? 0 : Math.min(1, Math.max(0, (st.simT - a.t) / (b.t - a.t)));
+  const pos = [a.lat + (b.lat - a.lat) * fr, a.lon + (b.lon - a.lon) * fr];
+  rider.setLatLng(pos);
+  warnCircle.setLatLng(pos);
+  return pos;
+}
+
+/** Jump to `secs` into the ride: rebuild the warner state silently up to that point. */
+function seek(secs) {
+  st.warner = new Warner(st.hazards, st.voice, st.cfg);
+  st.simT = st.track[0].t + secs;
+  st.i = 0;
+  st.shown = 0;
+  $("feed").innerHTML = "";
+  $("n-warn").textContent = "0";
+  while (st.i < st.track.length && st.track[st.i].t <= st.simT) {
+    for (const w of st.warner.update(st.track[st.i])) feedRow(w, false);
+    st.i++;
+  }
+  placeRider();
+  hud(st.track[Math.max(0, st.i - 1)]);
 }
 
 function frame(now) {
   if (!st.playing) return;
-  const dt = (now - st.last) / 1000;
+  st.simT += ((now - st.last) / 1000) * st.x;
   st.last = now;
-  st.simT += dt * st.x;
   while (st.i < st.track.length && st.track[st.i].t <= st.simT) {
     const f = st.track[st.i++];
     st.warner.update(f).forEach(onWarning);
     hud(f);
   }
-  if (st.i >= st.track.length) { pause(); $("banner").textContent = "End of ride"; return; }
-  // Move the rider smoothly between fixes.
-  const a = st.track[Math.max(0, st.i - 1)], b = st.track[st.i];
-  const fr = Math.min(1, Math.max(0, (st.simT - a.t) / Math.max(0.001, b.t - a.t)));
-  const pos = [a.lat + (b.lat - a.lat) * fr, a.lon + (b.lon - a.lon) * fr];
-  rider.setLatLng(pos);
+  if (st.i >= st.track.length) { pause(); setBanner(t("replay.end")); return; }
+  const pos = placeRider();
   if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos);
-  if (performance.now() > st.bannerUntil && $("banner").className === "alert") {
-    $("banner").className = "";
-    $("banner").textContent = "Riding";
-  }
+  if (performance.now() > st.bannerUntil && $("banner").className === "alert") setBanner(t("replay.riding"));
   requestAnimationFrame(frame);
+}
+
+function setPlayLabel() {
+  $("play").innerHTML = `${icon(st.playing ? "pause" : "play")}<span>${esc(t(st.playing ? "replay.pause" : "replay.play"))}</span>`;
 }
 
 function play() {
   if (!st.track.length) return;
-  if (st.i >= st.track.length) reset();
+  if (st.i >= st.track.length) seek(0);
   st.playing = true;
   st.last = performance.now();
-  $("play").textContent = "Pause";
-  $("banner").textContent = "Riding";
+  setPlayLabel();
+  setBanner(t("replay.riding"));
   requestAnimationFrame(frame);
 }
 
 function pause() {
   st.playing = false;
-  $("play").textContent = "Play";
+  setPlayLabel();
 }
 
 $("play").onclick = async () => {
   await audio.unlock();
   audio.preload(["pothole", "speedbreaker", "rough"].flatMap((k) =>
-    [`${lang()}_${k}`, ...["left", "centre", "right"].map((s) => `${lang()}_${k}_${s}`)]));
+    [`${st.voice}_${k}`, ...["left", "centre", "right"].map((s) => `${st.voice}_${k}_${s}`)]));
   st.playing ? pause() : play();
 };
-$("reset").onclick = reset;
+$("reset").onclick = () => { pause(); seek(0); setBanner(t("replay.ready")); };
+$("scrub").oninput = () => { if (st.track.length) seek(Number($("scrub").value)); };
 for (const b of document.querySelectorAll(".speed")) {
   b.onclick = () => {
     st.x = Number(b.dataset.x);
-    document.querySelectorAll(".speed").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".speed").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   };
 }
-for (const r of document.querySelectorAll("input[name=lang]")) r.onchange = reset;
+for (const b of document.querySelectorAll(".voice")) {
+  b.onclick = () => {
+    st.voice = b.dataset.v;
+    document.querySelectorAll(".voice").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    if (st.track.length) { st.warnings = replay(st.track, st.hazards, st.voice, st.cfg); seek(Number($("scrub").value)); }
+  };
+}
 $("session").onchange = () => load($("session").value);
 
-st.sessions = (await getJSON("/api/sessions")).filter((s) => s.track_points > 0);
-for (const s of st.sessions) {
-  const o = document.createElement("option");
-  o.value = s.id;
-  const when = new Date(s.started_at * 1000).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-  o.textContent = `${when} · ${s.mode}${s.raining ? " · rain" : ""}${s.synthetic ? " · synthetic" : ""} · ${s.events} bumps`;
-  $("session").appendChild(o);
+// --- Compare chart (canvas, no library) ----------------------------------------------------
+let cmp = null;
+function drawChart() {
+  const c = $("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!cmp) return;
+  const css = getComputedStyle(document.documentElement);
+  const col = (v) => css.getPropertyValue(v).trim();
+  const font = css.getPropertyValue("--font");
+  const pad = { l: 48, r: 16, t: 28, b: 40 };
+  const xs = cmp.bins.map((b) => b + cmp.bin_m / 2);           // metres before the hazard
+  const maxX = cmp.bins.length * cmp.bin_m;
+  const vals = [...cmp.ride, ...cmp.ride_control].filter((v) => v != null);
+  const maxY = Math.ceil((Math.max(...vals, 10) + 5) / 10) * 10;
+  const X = (m) => pad.l + (1 - m / maxX) * (w - pad.l - pad.r);   // far left, hazard at right
+  const Y = (v) => h - pad.b - (v / maxY) * (h - pad.t - pad.b);
+
+  g.font = `13px ${font}`;
+  g.fillStyle = col("--muted");
+  g.strokeStyle = col("--line");
+  g.lineWidth = 1;
+  for (let v = 0; v <= maxY; v += 10) {
+    g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(w - pad.r, Y(v)); g.stroke();
+    g.fillText(String(v), 8, Y(v) + 4);
+  }
+  for (let m = 0; m <= maxX; m += 25) g.fillText(String(m), X(m) - 8, h - pad.b + 18);
+  g.fillText(`${t("replay.compare.x")} →`, pad.l, h - 4);
+  g.fillText(t("replay.compare.y"), 8, 14);
+  if (cmp.data_source === "synthetic") {
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.rotate(-0.25);
+    g.font = `700 ${Math.max(28, w / 12)}px ${font}`;
+    g.fillStyle = "rgba(242, 169, 0, 0.18)";
+    g.textAlign = "center";
+    g.fillText("SYNTHETIC", 0, 0);
+    g.restore();
+  }
+  const line = (series, colour, dash) => {
+    g.strokeStyle = colour; g.lineWidth = 3; g.setLineDash(dash);
+    g.beginPath();
+    let started = false;
+    series.forEach((v, i) => {
+      if (v == null) { started = false; return; }
+      if (!started) { g.moveTo(X(xs[i]), Y(v)); started = true; } else g.lineTo(X(xs[i]), Y(v));
+    });
+    g.stroke();
+    g.setLineDash([]);
+  };
+  line(cmp.ride_control, col("--d2"), [8, 6]);
+  line(cmp.ride, col("--amber"), []);
 }
-const pick = new URLSearchParams(location.search).get("session") ||
-  (st.sessions.find((s) => s.mode !== "collect") || st.sessions[0] || {}).id;
-if (pick) { $("session").value = pick; load(pick); } else { $("banner").textContent = "No recorded rides yet"; }
+
+async function loadCompare() {
+  try {
+    cmp = await getJSON("/api/analysis/approach");
+    const ok = cmp.n_ride > 0 && cmp.n_ride_control > 0;
+    $("cmp-none").hidden = ok;
+    $("n-ride").textContent = `N = ${cmp.n_ride}`;
+    $("n-control").textContent = `N = ${cmp.n_ride_control}`;
+    if (!ok) cmp = null;
+  } catch { cmp = null; $("cmp-none").hidden = false; }
+  drawChart();
+}
+addEventListener("resize", drawChart);
+document.addEventListener("langchange", () => { setPlayLabel(); drawChart(); drawHazards(); });
+
+// --- Start -----------------------------------------------------------------------------------
+try {
+  st.cfg = await getConfig();
+  st.P = params(st.cfg);
+  const [sessions, hazards] = await Promise.all([getJSON("/api/sessions"), getJSON("/api/hazards?status=all")]);
+  st.hazards = hazards;
+  const rides = sessions.filter((s) => s.track_points > 0);
+  for (const s of rides) {
+    const o = document.createElement("option");
+    o.value = s.id;
+    o.textContent = `${fmtDate(s.started_at)} · ${s.mode}${s.raining ? " · rain" : ""}${s.synthetic ? " · synthetic" : ""} · ${s.events} bumps`;
+    $("session").appendChild(o);
+  }
+  const want = new URLSearchParams(location.search).get("session") ||
+    (rides.find((s) => s.mode === "ride" && s.events > 0) || rides.find((s) => s.mode !== "collect") || rides[0] || {}).id;
+  if (want) { $("session").value = want; await load(want); } else setBanner(t("replay.norides"));
+  loadCompare();
+} catch {
+  $("load-err").innerHTML = `<div class="state error">${icon("offline")}<p>${esc(t("err.server"))}</p></div>`;
+}
 </script>
 </body>
 </html>

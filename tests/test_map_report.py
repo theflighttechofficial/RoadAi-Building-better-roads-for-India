@@ -9,7 +9,7 @@ import pytest
 
 from bumpahead import config, store
 from bumpahead.db import init_db, session_scope
-from bumpahead.demo import seed_demo
+from bumpahead.demo import RIDES, seed_demo
 from bumpahead.hazards import rebuild
 from bumpahead.report import COLUMNS, fix_first_rows, to_csv, to_html
 from bumpahead.warn import replay
@@ -77,7 +77,7 @@ def test_api_report_and_session_list(client, db_path):
     assert r.status_code == 200 and r.text.startswith("rank,")
     assert client.get("/api/report.html").status_code == 200
     sessions = client.get("/api/sessions").json()
-    assert len(sessions) == 8 and all(x["synthetic"] for x in sessions)
+    assert len(sessions) == len(RIDES) and all(x["synthetic"] for x in sessions)
     for page in ("/map.html", "/replay.html", "/ride.html", "/tests.html",
                  "/vendor/leaflet/leaflet.js", "/fixtures/warn_cases.json"):
         assert client.get(page).status_code == 200, page
@@ -89,6 +89,18 @@ def test_stats_endpoint(client, db_path):
         seed_demo(s)
         rebuild(s)
     st = client.get("/api/stats").json()
-    assert st["rides"] == st["synthetic_rides"] == 8
+    assert st["rides"] == st["synthetic_rides"] == len(RIDES)
     assert st["hazards"] == {"confirmed": 6, "candidate": 0, "retired": 1}
     assert st["km"] > 10 and st["bumps"] > 20
+
+
+def test_approach_profile_splits_modes(client, db_path):
+    with session_scope(db_path) as s:
+        seed_demo(s)
+        rebuild(s)
+    r = client.get("/api/analysis/approach").json()
+    assert r["data_source"] == "synthetic"
+    assert r["n_ride"] >= 1 and r["n_ride_control"] >= 1
+    assert len(r["bins"]) == len(r["ride"]) == len(r["ride_control"])
+    # The synthetic warned ride is programmed to slow near potholes; the chart must show it.
+    assert r["ride"][0] < r["ride_control"][0]

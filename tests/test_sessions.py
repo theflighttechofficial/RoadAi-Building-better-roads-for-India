@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import math
+import uuid
 import zipfile
 
 import pytest
@@ -16,13 +17,18 @@ from bumpahead.db import TrackPoint, init_db, session_scope
 from bumpahead.geo import offset_latlon
 from bumpahead.importers.sensor_logger import import_zip
 
-T0 = 1765440000.0
+T0 = 1796000000.0  # 2026-11-29, inside the accepted time range
 LAT0, LON0 = 13.0827, 80.2707
 
 
 @pytest.fixture(autouse=True)
 def _media(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MEDIA_DIR", tmp_path / "media")
+
+
+def B(items, batch_id=None):
+    """Wrap rows in the batch envelope the phone sends."""
+    return {"batch_id": batch_id or str(uuid.uuid4()), "items": items}
 
 
 def _session(sid="sess-0001", mode="ride"):
@@ -51,19 +57,23 @@ def test_bad_mode_rejected(client):
 
 def test_batches_skip_duplicates(client):
     client.post("/api/sessions", json=_session())
-    pts = _track(10)
-    assert client.post("/api/sessions/sess-0001/track", json=pts).json()["added"] == 10
+    body = B(_track(10))
+    r = client.post("/api/sessions/sess-0001/track", json=body).json()
+    assert r["added"] == 10 and r["duplicate"] is False
     # The phone retries the same batch after a dropped response.
-    assert client.post("/api/sessions/sess-0001/track", json=pts).json()["added"] == 0
+    r = client.post("/api/sessions/sess-0001/track", json=body).json()
+    assert r["added"] == 0 and r["duplicate"] is True
+    # A new batch id with rows already stored (same timestamps) adds nothing either.
+    assert client.post("/api/sessions/sess-0001/track", json=B(_track(10))).json()["added"] == 0
 
 
 def test_unknown_session_404(client):
-    assert client.post("/api/sessions/nope-0000/track", json=_track(2)).status_code == 404
+    assert client.post("/api/sessions/nope-0000/track", json=B(_track(2))).status_code == 404
 
 
 def test_finish_trims_200m_at_both_ends(client, db_path):
     client.post("/api/sessions", json=_session())
-    client.post("/api/sessions/sess-0001/track", json=_track(100, speed=10.0))  # 990 m route
+    client.post("/api/sessions/sess-0001/track", json=B(_track(100, speed=10.0)))  # 990 m route
     r = client.post("/api/sessions/sess-0001/finish", json={"ended_at": T0 + 100})
     assert r.status_code == 200
     with session_scope(db_path) as s:
@@ -75,14 +85,13 @@ def test_finish_trims_200m_at_both_ends(client, db_path):
 
 def test_export_import_round_trip(client, db_path, tmp_path):
     client.post("/api/sessions", json=_session())
-    client.post("/api/sessions/sess-0001/track", json=_track(30))
+    client.post("/api/sessions/sess-0001/track", json=B(_track(30)))
     ev = {**_track(30)[10], "peak": 9.5, "p2p": 15.0, "duration_ms": 50.0}
-    client.post("/api/sessions/sess-0001/events", json=[ev])
-    client.post("/api/sessions/sess-0001/markers", json=[{"t": T0 + 10.2, "lat": ev["lat"],
-                                                           "lon": ev["lon"]}])
-    client.post("/api/sessions/sess-0001/warnings", json=[{"t": T0 + 5, "hazard_id": 1,
-                                                            "distance_m": 47.0, "speed_mps": 10.0,
-                                                            "played": False}])
+    client.post("/api/sessions/sess-0001/events", json=B([ev]))
+    client.post("/api/sessions/sess-0001/markers",
+                json=B([{"t": T0 + 10.2, "lat": ev["lat"], "lon": ev["lon"]}]))
+    client.post("/api/sessions/sess-0001/warnings", json=B([{
+        "t": T0 + 5, "hazard_id": 1, "distance_m": 47.0, "speed_mps": 10.0, "played": False}]))
     client.post("/api/sessions/sess-0001/finish", json={"ended_at": T0 + 30})
     data = client.get("/api/sessions/sess-0001/export").json()
     assert data["format"] == "bumpahead-session"

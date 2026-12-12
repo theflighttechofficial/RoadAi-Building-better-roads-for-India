@@ -1,11 +1,13 @@
 // IndexedDB outbox and hazard cache. Riding drops network often, so everything the phone
 // records goes into the outbox first and is uploaded in order when the network is back.
+//
+// Each batch gets a batch_id (UUID) when it is queued. The server ignores a batch id it has
+// already stored, so a retry after a lost response never duplicates data.
 
 import { postBlob, postJSON } from "./api.js";
 
 const DB_NAME = "bumpahead";
 const BATCH_KINDS = new Set(["track", "events", "markers", "warnings"]);
-const MAX_BATCH = 500;
 
 let dbPromise = null;
 
@@ -49,7 +51,9 @@ export function deviceId() {
  * kind: "session" | "track" | "events" | "markers" | "warnings" | "motion" | "video" | "finish"
  */
 export function enqueue(sessionId, kind, payload) {
-  return tx("outbox", "readwrite", (s) => s.add({ sessionId, kind, payload }));
+  const item = { sessionId, kind, payload };
+  if (BATCH_KINDS.has(kind)) item.batchId = crypto.randomUUID();
+  return tx("outbox", "readwrite", (s) => s.add(item));
 }
 
 export function pendingCount() {
@@ -60,43 +64,43 @@ function readAll() {
   return tx("outbox", "readonly", (s) => s.getAll());
 }
 
-function remove(ids) {
-  return tx("outbox", "readwrite", (s) => { for (const id of ids) s.delete(id); });
+function remove(id) {
+  return tx("outbox", "readwrite", (s) => s.delete(id));
 }
 
-async function send(item, payload) {
+function send(item) {
   const base = `/api/sessions/${item.sessionId}`;
   switch (item.kind) {
-    case "session": return postJSON("/api/sessions", payload);
-    case "finish": return postJSON(`${base}/finish`, payload);
-    case "motion": return postJSON(`${base}/motion`, payload);
-    case "video": return postBlob(`${base}/video?seq=${payload.seq}`, payload.blob);
-    default: return postJSON(`${base}/${item.kind}`, payload);
+    case "session": return postJSON("/api/sessions", item.payload);
+    case "finish": return postJSON(`${base}/finish`, item.payload);
+    case "motion": return postJSON(`${base}/motion`, item.payload);
+    case "video": return postBlob(`${base}/video?seq=${item.payload.seq}`, item.payload.blob);
+    default: return postJSON(`${base}/${item.kind}`, { batch_id: item.batchId, items: item.payload });
   }
+}
+
+/** 4xx other than timeout / rate limit: the server will never accept this item. */
+function rejected(err) {
+  return err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;
 }
 
 let flushing = false;
 
-/** Upload queued items in order. Stops at the first failure and keeps the rest for later. */
+/** Upload queued items in order. Stops at the first network failure and keeps the rest. */
 export async function flush() {
   if (flushing) return { sent: 0, left: await pendingCount() };
   flushing = true;
   let sent = 0;
   try {
-    const items = await readAll();
-    let i = 0;
-    while (i < items.length) {
-      const item = items[i];
+    for (const item of await readAll()) {
       try {
-        i += await sendOne(items, i);
+        await send(item);
         sent += 1;
       } catch (err) {
         if (!rejected(err)) throw err;
-        // The server refused this item for good (bad data). Drop it so the queue moves on.
-        console.error("upload rejected, dropping item", item, err.message);
-        await remove([item.id]);
-        i += 1;
+        console.error("upload rejected, dropping item", item.kind, err.message);
       }
+      await remove(item.id);
     }
   } catch (err) {
     console.warn("upload paused:", err.message);
@@ -104,32 +108,6 @@ export async function flush() {
     flushing = false;
   }
   return { sent, left: await pendingCount() };
-}
-
-function rejected(err) {
-  return err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;
-}
-
-/** Send items[i] (merged with following batches of the same kind). Returns items consumed. */
-async function sendOne(items, i) {
-  const item = items[i];
-  if (BATCH_KINDS.has(item.kind)) {
-    // Merge consecutive batches of the same kind and session into one request.
-    const group = [item];
-    let rows = [...item.payload];
-    while (i + group.length < items.length && rows.length < MAX_BATCH) {
-      const next = items[i + group.length];
-      if (next.kind !== item.kind || next.sessionId !== item.sessionId) break;
-      group.push(next);
-      rows = rows.concat(next.payload);
-    }
-    await send(item, rows);
-    await remove(group.map((g) => g.id));
-    return group.length;
-  }
-  await send(item, item.payload);
-  await remove([item.id]);
-  return 1;
 }
 
 /** Replace the cached hazard list (used when offline). */

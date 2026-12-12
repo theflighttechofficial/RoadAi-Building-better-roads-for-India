@@ -475,23 +475,26 @@ Today is Fri 11 Dec 2026. Dates are targets.
 - **Done when:** `make demo` on a fresh clone shows the sample map and plays warnings in replay.
 
 ### M4 — Vision layer (Mon 14 – Tue 15 Dec; training can run in parallel from 11 Dec)
-- [ ] `ml/prepare_rdd2022.py`, `ml/train.py`, `ml/README.md`.
-- [ ] `bumpahead/verify.py` + CLI; photo + label in map popup.
+- [x] `ml/prepare_rdd2022.py`, `ml/train.py`, `ml/README.md`.
+      Scripts written and tested; training runs on the HP Omen (`ml/HP_TRAINING.md`).
+- [x] `bumpahead/verify.py` + CLI; photo + label in map popup.
 - **Done when:** `bumpahead verify` labels hazards from Ride 1 video and E2 numbers are in `eval/results/`.
 
 ### M5 — Evaluation (Wed 16 Dec, after Ride 2 on Tue 15 Dec)
-- [ ] `analysis/eval_bumps.py`, `eval_map.py`, `eval_warn.py`, `eval_ab.py`; `make eval` writes CSV +
+- [x] `analysis/eval_bumps.py`, `eval_map.py`, `eval_warn.py`, `eval_ab.py`; `make eval` writes CSV +
       PNG charts to `eval/results/`.
 - [ ] `docs/evaluation.md` filled from those files, including the failure list.
+      Structure and failure list written; numbers stay TODO(result) until real rides.
 - **Done when:** every number in docs traces to a file in `eval/results/`.
 
 ### M6 — Docs, packaging, submission assets (Thu 17 – Fri 18 Dec)
-- [ ] README with the 8 required sections (10.2). Links to video and deck (placeholders until uploaded).
-- [ ] `docs/architecture.md` with a Mermaid diagram; `algorithms.md`; `pilot-plan.md`;
+- [x] README with the 8 required sections (10.2). Links to video and deck (placeholders until uploaded).
+- [x] `docs/architecture.md` with a Mermaid diagram; `algorithms.md`; `pilot-plan.md`;
       `privacy-safety.md`; `related-work.md`; `decisions.md`.
-- [ ] `submission/idea.md` → export to PDF; `submission/deck_outline.md`; `submission/video_script.md`;
+- [x] `submission/idea.md` → export to PDF; `submission/deck_outline.md`; `submission/video_script.md`;
       `submission/checklist.md`.
-- [ ] `make zip`; unzip into a temp folder; run `make setup && make test && make demo` from it.
+- [x] `make zip`; unzip into a temp folder; run `make setup && make test && make demo` from it.
+      Passed 12 Dec 2026 on Windows (tasks.py setup, test: 174 passed, demo: pages and API 200).
 - **Done when:** the ZIP passes the fresh-unzip test.
 
 ### M7 — Submit (Sat 19 Dec)

@@ -1,0 +1,94 @@
+/* BumpAhead design tokens. Road-signage look: dark asphalt, amber warning signs, red only for
+   the highest danger, green only for hazards retired as repaired.
+   Themes: data-theme="dark" (ride screen, homepage), "light", or "auto" (follows the system). */
+
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap;
+  src: url("../vendor/fonts/atkinson-hyperlegible-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap;
+  src: url("../vendor/fonts/atkinson-hyperlegible-700.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 400; font-display: swap;
+  src: url("../vendor/fonts/noto-sans-tamil-400.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 700; font-display: swap;
+  src: url("../vendor/fonts/noto-sans-tamil-700.woff2") format("woff2"); }
+
+:root {
+  /* Type */
+  --font: "Atkinson Hyperlegible", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ta: "Noto Sans Tamil", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --fs-xs: .8125rem;   /* 13px */
+  --fs-sm: .9375rem;   /* 15px */
+  --fs-md: 1.0625rem;  /* 17px, body */
+  --fs-lg: 1.25rem;    /* 20px */
+  --fs-xl: 1.75rem;    /* 28px, ride status text minimum */
+  --fs-2xl: 2.25rem;   /* 36px */
+  --fs-3xl: clamp(2.4rem, 5.2vw, 4rem);
+
+  /* Space (4 px grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --radius-sm: 6px; --radius: 10px; --radius-lg: 16px;
+  --touch: 48px;        /* minimum target on desk pages */
+  --touch-ride: 64px;   /* minimum target on the ride screen */
+
+  /* Fixed brand colours (same in every theme) */
+  --amber: #F2A900;      /* warning-sign amber */
+  --amber-ink: #14161A;  /* text on amber */
+  --asphalt: #14161A;
+
+  /* Danger scale: 5 steps from the Okabe-Ito colour-blind-safe set (plus a neutral first
+     step). Always shown with the number and label. Text on these fills is --amber-ink. */
+  --d1: #8A9BB0;  /* Low      0-19 */
+  --d2: #56B4E9;  /* Guarded  20-39 */
+  --d3: #F0E442;  /* Elevated 40-59 */
+  --d4: #E69F00;  /* High     60-79 */
+  --d5: #D55E00;  /* Severe   80-100: the only red */
+  --candidate: #9AA1AD;
+  --retired: #009E73;    /* the only green */
+
+  /* Dark theme (default) */
+  --bg: #14161A;
+  --surface: #1D2026;
+  --surface-2: #262A32;
+  --line: #353A44;
+  --text: #F4F4F2;
+  --muted: #AEB4BF;      /* 8.2:1 on --bg */
+  --accent: var(--amber);
+  --accent-text: #FFC233; /* amber for text on dark, 10:1 */
+  --focus: #FFC233;
+  --danger-ui: #FF6B5E;  /* error text on dark */
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --tile-filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.35);
+  color-scheme: dark;
+}
+
+/* Light theme for the map and report pages */
+:root[data-theme="light"] {
+  --bg: #F4F2EC;
+  --surface: #FFFFFF;
+  --surface-2: #ECE9E1;
+  --line: #CFCAC0;
+  --text: #14161A;
+  --muted: #4B5260;      /* 7.4:1 on --bg */
+  --accent-text: #7A4F00; /* amber for text on light, 7:1 */
+  --focus: #1F5FBF;
+  --danger-ui: #B3261E;
+  --shadow: 0 8px 24px rgba(20, 22, 26, .12);
+  --tile-filter: none;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    --bg: #F4F2EC;
+    --surface: #FFFFFF;
+    --surface-2: #ECE9E1;
+    --line: #CFCAC0;
+    --text: #14161A;
+    --muted: #4B5260;
+    --accent-text: #7A4F00;
+    --focus: #1F5FBF;
+    --danger-ui: #B3261E;
+    --shadow: 0 8px 24px rgba(20, 22, 26, .12);
+    --tile-filter: none;
+    color-scheme: light;
+  }
+}

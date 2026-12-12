@@ -11,24 +11,38 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlmodel import Session
 
-from bumpahead import store
+from bumpahead import config, store
 from bumpahead.db import RideSession
 from bumpahead.server.app import get_db
+from bumpahead.server.routes.sessions import Sid
 
 router = APIRouter(prefix="/api/sessions", tags=["media"])
 
-MAX_CHUNK_BYTES = 32 * 1024 * 1024
+
+def max_chunk_bytes() -> int:
+    """Largest accepted video chunk (BUMPAHEAD_VIDEO_CHUNK_MAX_MB, default 50 MB)."""
+    return int(config.VIDEO_CHUNK_MAX_MB * 1024 * 1024)
 
 
 @router.post("/{sid}/video")
-async def add_video_chunk(sid: str, request: Request, seq: int = Query(ge=0),
+async def add_video_chunk(sid: Sid, request: Request, seq: int = Query(ge=0, le=999_999),
                           db: Session = Depends(get_db)) -> dict[str, int]:
-    """Store one video chunk. Re-sending the same seq overwrites it."""
+    """Store one video chunk. Re-sending the same seq overwrites it.
+
+    The file name is built only from the validated session id and the integer seq, so a
+    client cannot choose where the file goes.
+    """
     if db.get(RideSession, sid) is None:
         raise HTTPException(404, "unknown session")
-    body = await request.body()
-    if len(body) > MAX_CHUNK_BYTES:
+    limit = max_chunk_bytes()
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
         raise HTTPException(413, "chunk too large")
+    body = bytearray()
+    async for part in request.stream():
+        body.extend(part)
+        if len(body) > limit:
+            raise HTTPException(413, "chunk too large")
     d = store.motion_dir(sid) / "video-parts"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{seq:06d}.part").write_bytes(body)

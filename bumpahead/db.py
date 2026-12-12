@@ -41,7 +41,7 @@ class TrackPoint(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: str = Field(index=True, foreign_key="session.id")
-    t: float
+    t: float = Field(index=True)
     lat: float
     lon: float
     speed_mps: float | None = None
@@ -54,7 +54,7 @@ class BumpEvent(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: str = Field(index=True, foreign_key="session.id")
-    t: float
+    t: float = Field(index=True)
     lat: float
     lon: float
     speed_mps: float | None = None
@@ -70,7 +70,7 @@ class Marker(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: str = Field(index=True, foreign_key="session.id")
-    t: float
+    t: float = Field(index=True)
     lat: float | None = None
     lon: float | None = None
 
@@ -86,7 +86,7 @@ class Hazard(SQLModel, table=True):
     sessions_hit: int = 0
     passes_clean: int = 0
     confidence: float = 0.0
-    status: str = "candidate"  # candidate | confirmed | retired
+    status: str = Field(default="candidate", index=True)  # candidate | confirmed | retired
     severity: float = 0.0
     danger: int = 0
     night_hits: int = 0
@@ -115,13 +115,23 @@ class WarningLog(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: str = Field(index=True, foreign_key="session.id")
-    t: float
+    t: float = Field(index=True)
     hazard_id: int
     distance_m: float
     speed_mps: float
     played: bool
     lat: float | None = None
     lon: float | None = None
+
+
+class UploadBatch(SQLModel, table=True):
+    """Receipt for one client upload batch, so a retried batch is not stored twice."""
+
+    batch_id: str = Field(primary_key=True)
+    session_id: str = Field(index=True)
+    kind: str
+    rows: int
+    received_at: float
 
 
 class Detection(SQLModel, table=True):

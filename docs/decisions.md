@@ -74,3 +74,61 @@ made-up rides on the real shape of Sardar Patel Road (from OpenStreetMap). They 
 `app_version = "synthetic-demo"`, and the map and replay pages show a SYNTHETIC notice when they are
 present. No number from synthetic data may appear in results, the idea document, the deck or the
 video. Once `data/sample/` holds real rides, `bumpahead demo` loads those instead.
+
+## D11 — Old Road-AI files archived outside the repo (2026-12-12)
+
+All Road-AI paths were moved to `../roadai_archive/` (outside the repository). Only the old `venv/`
+was deleted. Inventory at the time of the move:
+
+| Path | Size | Tracked by git | Now |
+|---|---|---|---|
+| 50 old root files (`*.py`, `*.db`, `*.html`, `images/`, `yolov8`, `Docker_compose.yml`, `Requirements.txt`) | about 4 MB | yes (commit `97e657f`) | `../roadai_archive/tracked/` |
+| `road_damage_ai/` (older nested copy with its own venv and datasets) | 1.3 GB | no | `../roadai_archive/road_damage_ai/` |
+| `output/` (generated PDFs, Excel, maps) | 126 MB | no | `../roadai_archive/output/` |
+| `runs/` (old Ultralytics runs) | 15 MB | no | `../roadai_archive/runs/` |
+| `datasets/` (Ultralytics coco128 sample only) | 7.2 MB | no | `../roadai_archive/datasets/` |
+| `active_learning_queue/`, `__pycache__/`, `analysis.log`, `pipeline.log`, `yolov8n.pt` | < 7 MB | no | `../roadai_archive/` |
+| `venv/` (old Road-AI virtual environment) | 1.5 GB | no | deleted |
+
+**No RDD2022 data was found.** `datasets/` held only Ultralytics' coco128 sample. Part 4 must download
+RDD2022 India.
+
+**Baseline weights: what each file really is** (read from the metadata stored inside each checkpoint):
+
+| File | Classes | Trained from | Decision |
+|---|---|---|---|
+| `roadai_may2026_best.pt` | longitudinal crack, transverse crack, alligator crack, other corruption, Pothole | `yolov8n.pt`, 25 epochs, imgsz 640, batch 16, data `/content/india_dataset/india.yaml` (Colab), Ultralytics 8.4.54, 26 May 2026 | **Kept** as the "previous baseline" for E2 |
+| `roadai_feb2026_best.pt` | the 80 COCO classes | Stock Ultralytics YOLOv8s COCO weights (dated 2022-12-30) | Not a road model. Archived |
+| `roadai_feb2026_run_best.pt` | the 80 COCO classes | `yolov8n.pt` on coco128 for 1 epoch (a test run) | Not a road model. Archived |
+| `yolov8s_rdd.pt` | Longitudinal Crack, Transverse Crack, Alligator Crack, Potholes | Third-party YOLOv8s trained on "RDD Japan+India filtered", 100 epochs, dated 2023-10-31 | Source cannot be traced, so it cannot be credited. Archived (`../roadai_archive/weights/`) |
+
+The old `runs/detect/runs/road_damage/args.yaml` shows Road-AI also trained `yolov8n.pt` for 50 epochs
+on a Roboflow Universe dataset, but those weights were not in the folder.
+
+## D12 — Hardening choices (2026-12-12)
+
+- Upload batches are wrapped as `{batch_id, items}`. The phone makes the UUID when it queues the
+  batch, so a retry after a lost response is ignored by the server (`upload_batch` table).
+- Error bodies are always `{"error": {"code", "message"}}` for `/api/` paths.
+- CORS is off unless `BUMPAHEAD_CORS` lists origins. The app and API share one origin.
+- Video chunks are capped at `BUMPAHEAD_VIDEO_CHUNK_MAX_MB` (default 50 MB).
+- The service worker serves the app shell cache-first and `/api/` network-first. A new version is
+  offered with an "Update available" toast, which is held back while a ride is running.
+- `bumpahead calibrate` only writes a CSV. Changing `A_MIN` or `K_MAD` stays a human decision.
+
+## D13 — Design system (2026-12-12)
+
+- Road-signage look: asphalt `#14161A`, warning-sign amber `#F2A900`. Red appears only at danger
+  level 5; green only for retired hazards.
+- Five danger levels with equal 20-point bands (`DANGER_BANDS` in `config.py`). Colours come from the
+  Okabe-Ito colour-blind-safe set. Every colour is shown with its number and label.
+- Fonts: Atkinson Hyperlegible (designed for low-vision readers) and Noto Sans Tamil, both OFL, vendored.
+- The ride and home pages are always dark. The map and replay pages follow the system theme.
+- No chart library: the Compare chart is ~60 lines of canvas code.
+
+## D14 — Synthetic A/B rides in the demo data (2026-12-12)
+
+The demo seed now has one `ride_control` ride and one `ride` ride over the same potholes. The warned
+ride is **programmed** to slow from 60 m before each pothole to 60 % of its speed (`SLOW_*` in
+`bumpahead/demo.py`). This exists only so the Compare chart and E5 have data to run on. It says
+nothing about real riders, it is watermarked SYNTHETIC everywhere, and no doc may quote it.

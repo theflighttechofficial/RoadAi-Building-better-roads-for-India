@@ -4,8 +4,16 @@ const CONFIG_KEY = "bumpahead.config";
 
 async function check(res) {
   if (!res.ok) {
-    const err = new Error(`${res.status} ${res.statusText}`);
+    // Server errors look like {"error": {"code", "message"}}.
+    let message = `${res.status} ${res.statusText}`;
+    let code = null;
+    try {
+      const body = await res.json();
+      if (body && body.error) ({ code, message } = body.error);
+    } catch { /* not JSON */ }
+    const err = new Error(message);
     err.status = res.status;
+    err.code = code;
     throw err;
   }
   return res.json();

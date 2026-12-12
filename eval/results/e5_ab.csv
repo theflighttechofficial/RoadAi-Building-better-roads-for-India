@@ -1,0 +1,6 @@
+hazard_id,data_source,ride_sessions,control_sessions,ride_drop_kmh,control_drop_kmh,difference_kmh
+1,synthetic,2,1,4.6122,-0.819,5.4312
+2,synthetic,2,1,8.7408,3.1296,5.6112
+3,synthetic,2,1,5.7558,1.224,4.5318
+5,synthetic,2,1,6.3456,0.1848,6.1608
+6,synthetic,2,1,6.801,3.978,2.823

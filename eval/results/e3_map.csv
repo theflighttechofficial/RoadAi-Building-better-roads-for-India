@@ -1,0 +1,8 @@
+pothole_id,data_source,lat,lon,depth_cm,found,hazard_id,distance_m,hazard_status,danger,sessions_hit
+S1,synthetic,13.0087,80.2313,,True,1,2.1399,confirmed,93,7
+S2,synthetic,13.008,80.2345,,True,2,1.6081,confirmed,49,5
+S3,synthetic,13.0076,80.2367,,True,3,1.2199,confirmed,78,7
+S4,synthetic,13.007,80.2399,,False,4,4.3231,retired,17,1
+S5,synthetic,13.0067,80.2431,,True,5,0.6987,confirmed,100,7
+S6,synthetic,13.0068,80.2464,,True,6,1.4017,confirmed,68,6
+S7,synthetic,13.0067,80.2478,,True,7,1.2022,confirmed,40,2
