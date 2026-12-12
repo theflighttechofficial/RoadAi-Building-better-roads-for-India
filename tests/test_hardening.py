@@ -19,7 +19,7 @@ def _media(tmp_path, monkeypatch):
 
 def _session(client, sid="sess-hard-01"):
     r = client.post("/api/sessions", json={"id": sid, "device_id": "dev-test", "mode": "ride",
-                                           "started_at": NOW - 60})
+                                           "started_at": NOW - 60, "consent": "trial"})
     assert r.status_code == 200, r.text
     return sid
 

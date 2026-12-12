@@ -58,3 +58,29 @@ def match_events(
             pairs.append((m, events[best]))
     tp = len(pairs)
     return MatchResult(tp=tp, fp=len(events) - tp, fn=len(marker_times) - tp, pairs=pairs)
+
+
+def by_type(result: MatchResult, markers: list[tuple[float, str]], n_events: int
+            ) -> dict[str, dict[str, float | int | None]]:
+    """Split a match result by the pillion's marker type (pothole, speed_breaker, other).
+
+    Per type: markers, tp (markers of that type the phone found), fn, recall, and
+    `share_of_events` = tp / all detected events. For a pothole-only target, the shares of
+    speed_breaker and other, plus "unmarked" (events with no tap), are the false positives
+    split by type. Markers with the same time stamp are matched in input order.
+    """
+    left: dict[float, list[str]] = {}
+    for t, typ in markers:
+        left.setdefault(t, []).append(typ)
+    found: dict[str, int] = dict.fromkeys(config.MARKER_TYPES, 0)
+    for marker_t, _ in result.pairs:
+        found[left[marker_t].pop(0)] += 1
+    out: dict[str, dict[str, float | int | None]] = {}
+    for typ in config.MARKER_TYPES:
+        n = sum(1 for _, x in markers if x == typ)
+        tp = found[typ]
+        out[typ] = {"markers": n, "tp": tp, "fn": n - tp, "recall": tp / n if n else None,
+                    "share_of_events": tp / n_events if n_events else None}
+    out["unmarked"] = {"markers": 0, "tp": 0, "fn": 0, "recall": None,
+                       "share_of_events": result.fp / n_events if n_events else None}
+    return out

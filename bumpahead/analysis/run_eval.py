@@ -18,12 +18,19 @@ from typing import Any
 from sqlmodel import Session, select
 
 from bumpahead import config, store
-from bumpahead.analysis import eval_ab, eval_bumps, eval_map, eval_warn
+from bumpahead.analysis import (
+    eval_ab,
+    eval_bumps,
+    eval_data_cost,
+    eval_map,
+    eval_warn,
+    trial_summary,
+)
 from bumpahead.db import BumpEvent, RideSession, init_db, session_scope
 from bumpahead.hazards import rebuild
 
 FIELD_LOG = config.ROOT_DIR / "eval" / "field_log.csv"
-STEPS = ("e1", "e3", "e4", "e5")
+STEPS = ("e1", "e3", "e4", "e5", "cost", "trial")
 
 
 def copy_db(src: Path, dst: Path) -> None:
@@ -35,9 +42,19 @@ def copy_db(src: Path, dst: Path) -> None:
 
 
 def has_real_rides(db: Session) -> bool:
-    return any(
-        s.app_version != config.SYNTHETIC_APP_VERSION for s in db.exec(select(RideSession)).all()
-    )
+    """True if a non-synthetic session holds data (events, track, markers, clean passes).
+
+    An empty session, such as a few seconds of a phone test, is not a ride.
+    """
+    from bumpahead.db import CleanPass, Marker, TrackPoint
+
+    for s in db.exec(select(RideSession)).all():
+        if s.app_version == config.SYNTHETIC_APP_VERSION:
+            continue
+        for model in (BumpEvent, TrackPoint, Marker, CleanPass):
+            if db.exec(select(model.id).where(model.session_id == s.id).limit(1)).first():
+                return True
+    return False
 
 
 def drop_synthetic(db: Session) -> None:
@@ -62,8 +79,12 @@ def build_synthetic(db: Session, field_log: Path) -> None:
         events = db.exec(
             select(BumpEvent).where(BumpEvent.session_id == s.id).order_by(BumpEvent.t)
         ).all()
+        # Made-up types too: every 7th tap is "other", so E1's per-type split has two rows.
         taps = [
-            {"t": e.t + 0.3, "lat": e.lat, "lon": e.lon} for i, e in enumerate(events) if i % 5 != 4
+            {"t": e.t + 0.3, "lat": e.lat, "lon": e.lon,
+             "type": "other" if i % 7 == 3 else "pothole"}
+            for i, e in enumerate(events)
+            if i % 5 != 4
         ]
         if s.ended_at:
             taps.append({"t": (s.started_at + s.ended_at) / 2 + 7.0})
@@ -94,6 +115,10 @@ def evaluate(
         out["e4"] = eval_warn.run(db, out_dir, source)
     if "e5" in steps:
         out["e5"] = eval_ab.run(db, out_dir, source)
+    if "cost" in steps:
+        out["cost"] = eval_data_cost.run(db, out_dir, source)
+    if "trial" in steps:
+        out["trial"] = trial_summary.run(db, out_dir, source)
     return out
 
 
@@ -109,12 +134,14 @@ def run(
     out_dir.mkdir(parents=True, exist_ok=True)
     real = False
     if not synthetic and db_path is not None and Path(db_path).exists():
+        init_db(db_path)  # adds columns that newer code expects; never removes data
         with session_scope(db_path) as s:
             real = has_real_rides(s)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / "eval.db"
         if real:
             copy_db(Path(db_path), work)  # never change the live database
+            init_db(work)
             with session_scope(work) as s:
                 drop_synthetic(s)
                 summary = evaluate(s, out_dir, "real", field_log, steps)
@@ -148,7 +175,10 @@ def write_summary(out_dir: Path, summary: dict[str, Any], source: str) -> Path:
         "e1": "E1 bump detection vs MARK taps (e1_bumps.csv)",
         "e3": "E3 hazard map vs field log (e3_map.csv)",
         "e4": "E4 warning timing (e4_warn.csv, e4_lead_time.png)",
-        "e5": "E5 A/B speed drop, ride vs ride_control (e5_ab.csv, e5_approach.png)",
+        "e5": "E5 A/B approach speed, ride vs ride_control (e5_ab.csv, e5_runs.csv, "
+              "e5_approach.png)",
+        "cost": "Data cost per km, Rider vs Field-trial level (data_cost.csv)",
+        "trial": "Field-trial summary (trial_summary.csv)",
     }
     for key, block in summary.items():
         lines += [
@@ -174,4 +204,5 @@ def write_summary(out_dir: Path, summary: dict[str, Any], source: str) -> Path:
 
 
 def _rounded(block: dict[str, Any]) -> dict[str, Any]:
-    return {k: round(v, 4) if isinstance(v, float) else v for k, v in block.items()}
+    return {k: _rounded(v) if isinstance(v, dict) else round(v, 4) if isinstance(v, float) else v
+            for k, v in block.items()}

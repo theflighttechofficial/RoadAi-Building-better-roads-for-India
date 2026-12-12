@@ -19,6 +19,8 @@ Add an entry in the same commit that adds the item.
 | [pytest](https://pytest.org/) | Tests (dev) | MIT |
 | [HTTPX](https://www.python-httpx.org/) | Test client (dev) | BSD-3-Clause |
 | [Ruff](https://docs.astral.sh/ruff/) | Linting (dev) | MIT |
+| [Matplotlib](https://matplotlib.org/) | Eval charts in `eval/results/` (`.[eval]` extra) | Matplotlib licence (PSF-based, BSD-compatible) |
+| [Shapely](https://shapely.readthedocs.io/) | Optional ward grouping from a boundary file (`bumpahead/areas.py`, `.[wards]` extra) | BSD-3-Clause |
 | [Pillow](https://python-pillow.org/) | Draws the PWA icons (`scripts/make_icons.py`, dev only) | MIT-CMU (HPND) |
 | [Playwright for Python](https://playwright.dev/python/) | Optional page screenshots (`scripts/screenshots.py`, not installed by default) | Apache-2.0 |
 

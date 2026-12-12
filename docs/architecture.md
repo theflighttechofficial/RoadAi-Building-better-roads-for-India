@@ -16,25 +16,27 @@ flowchart TB
     WR --> AU["audio.js<br/>Tamil / English clips"]
     BD --> OB[("IndexedDB outbox<br/>batch_id per batch")]
     WR --> OB
-    MK["MARK button<br/>(pillion)"] --> OB
+    WR --> CP["CleanPasser<br/>(in warner.js)"] --> OB
+    MK["POTHOLE / SPEED BREAKER / OTHER<br/>+ HEARD (pillion)"] --> OB
   end
 
-  OB -- "POST /api/sessions/{id}/track | events | markers | warnings<br/>{batch_id, items}" --> API
-  API -- "GET /api/hazards?bbox&status=confirmed<br/>every 2 min" --> HC
+  OB -- "POST /api/sessions/{id}/events | markers | warnings | clean_passes<br/>+ track, motion, video at Field-trial level only<br/>{batch_id, items}" --> API
+  API -- "GET /api/hazards?bbox&status=candidate,confirmed<br/>every 2 min" --> HC
 
   subgraph Server["Server: FastAPI + SQLite (bumpahead/)"]
     direction TB
-    API["server/routes/*<br/>validation, limits, error JSON"] --> ST["store.py<br/>idempotent inserts, 200 m privacy trim"]
-    ST --> DB[("bumpahead.db<br/>session, trackpoint, bumpevent,<br/>marker, warning, detection")]
-    DB --> RB["hazards.py rebuild<br/>DBSCAN 12 m, heading split,<br/>clean passes, status"]
+    API["server/routes/*<br/>validation, limits, error JSON,<br/>consent check (403)"] --> ST["store.py<br/>idempotent inserts, 200 m privacy trim,<br/>purge, delete by device"]
+    ST --> DB[("bumpahead.db<br/>session, trackpoint, bumpevent, marker,<br/>warning, clean_pass, detection,<br/>crash_point, upload_stat")]
+    DB --> RB["hazards.py rebuild<br/>DBSCAN 12 m, heading split,<br/>clean passes, status, type,<br/>crash cross-check"]
     RB --> DG["danger.py<br/>severity × exposure × condition"]
     DG --> HZ[("hazard, hazardobservation")]
-    HZ --> OUT["map.html, report.csv / .html,<br/>replay.html, /api/stats"]
+    HZ --> OUT["map.html (Send to the city), report.csv / .html<br/>(by ward or 1 km cell), replay.html, /api/stats"]
+    HZ --> FEED["/api/feed/hazards.geojson | .csv<br/>open feed, confirmed only"]
   end
 
   subgraph Offline["Offline tools"]
     VID["Ride video"] --> VER["verify.py + YOLO11n<br/>5 frames per jolt"] --> DB
-    DB --> EV["analysis/ E1, E3, E4, E5<br/>eval/results/"]
+    DB --> EV["analysis/ E1, E3, E4, E5,<br/>data cost, trial summary<br/>eval/results/"]
     ML["ml/ RDD2022 India → YOLO11n<br/>(GPU machine)"] --> VER
   end
 ```
@@ -44,11 +46,13 @@ flowchart TB
 | Part | Files | Notes |
 |---|---|---|
 | Ride screen | `web/ride.html`, `web/js/{sensors,bumpdetector,warner,audio,store,api}.js` | All rider state lives in one object in `ride.html`. Nothing needs a tap while moving |
-| Python mirrors | `bumpahead/bumps.py`, `bumpahead/warn.py` | Same maths as the JS. Both are checked against `tests/fixtures/*.json` (pytest and `/tests.html`) |
+| Python mirrors | `bumpahead/bumps.py`, `bumpahead/warn.py` | Same maths as the JS, including the phone-side clean-pass rule. Checked against `tests/fixtures/*.json` (pytest and `/tests.html`) |
 | Server | `bumpahead/server/` | FastAPI. Errors are `{"error": {"code", "message"}}`. CORS off by default. Request log without personal data |
 | Storage | `bumpahead/db.py`, `bumpahead/store.py` | SQLite through SQLModel. Uploads carry a `batch_id`; a repeated batch is ignored |
 | Hazards | `bumpahead/hazards.py`, `bumpahead/danger.py` | Rebuilt from raw data every time, so a change of threshold never leaves stale state. Hazard ids are reused across rebuilds |
-| City output | `web/map.html`, `bumpahead/report.py` | Fix-first list as CSV and printable HTML |
+| City output | `web/map.html`, `bumpahead/report.py`, `bumpahead/areas.py` | Fix-first list as CSV and printable HTML, grouped by ward (optional boundary file) or 1 km cell. "Send to the city" builds a WhatsApp / X / share message; the person sends it |
+| Open feed | `bumpahead/feed.py`, `server/routes/feed.py` | Confirmed hazards as GeoJSON and CSV ([data-feed.md](data-feed.md)). Designed to feed existing systems; no integration exists |
+| Privacy | `server/routes/devices.py`, `store.purge`, `store.check_consent` | Rider / Field-trial consent levels, `DELETE /api/devices/{id}`, `bumpahead purge` ([privacy.md](privacy.md)) |
 | Replay | `web/replay.html` | Plays a stored ride through the real `warner.js` with the real clips |
 | Camera layer | `bumpahead/verify.py`, `ml/` | Optional and offline. Detector, frame reader and writer are injected, so tests need no model |
 | Evaluation | `bumpahead/analysis/` | `bumpahead eval` writes `eval/results/`. Real rides only; a SYNTHETIC run when none exist |

@@ -92,7 +92,9 @@ def _ride(db: Session, sid: str, start: datetime, raining: bool, west: bool, hit
     else:
         potholes = [POTHOLES[i] for i in sorted(hits)]
     t0 = start.replace(tzinfo=UTC).timestamp()
-    store.upsert_session(db, {"id": sid, "device_id": "synthetic", "mode": mode, "lang": "en",
+    # Three made-up phones, so the trial summary can count riders and second-rider checks.
+    device = f"synthetic-device-{seed % 3 + 1}"
+    store.upsert_session(db, {"id": sid, "device_id": device, "mode": mode, "lang": "en",
                               "raining": raining, "started_at": t0, "app_version": APP_VERSION})
     track, events = [], []
     d, t, k = 0.0, t0, 0
@@ -130,6 +132,31 @@ def _ride(db: Session, sid: str, start: datetime, raining: bool, west: bool, hit
     db.commit()
 
 
+def _warnings(db: Session) -> None:
+    """Replay the warner over the ride / ride_control tracks against the confirmed hazards and
+    store the warnings, as the phone would have. In ride mode every other played warning gets a
+    made-up HEARD tap, so the heard rate has something to count. SYNTHETIC, like the rest."""
+    from bumpahead.db import TrackPoint
+    from bumpahead.hazards import hazard_dict, rebuild
+    from bumpahead.warn import replay
+
+    rebuild(db)
+    from bumpahead.db import Hazard
+
+    hazards = [hazard_dict(h) for h in db.exec(select(Hazard)).all()]
+    for sid, *_rest, mode in RIDES:
+        if mode not in ("ride", "ride_control"):
+            continue
+        track = db.exec(select(TrackPoint).where(TrackPoint.session_id == sid)
+                        .order_by(TrackPoint.t)).all()
+        fixes = [p.model_dump() for p in track]
+        rows = [{"t": w["t"], "hazard_id": w["hazard_id"], "distance_m": w["distance_m"],
+                 "speed_mps": w["speed_mps"], "played": mode == "ride", "lat": w["lat"],
+                 "lon": w["lon"], "heard": True if mode == "ride" and i % 2 == 0 else None}
+                for i, w in enumerate(replay(fixes, hazards))]
+        store.add_rows(db, sid, "warnings", rows)
+
+
 def seed_demo(db: Session) -> int:
     """Replace all synthetic sessions with a fresh set. Returns the number of sessions."""
     for s in db.exec(select(RideSession).where(RideSession.app_version == APP_VERSION)).all():
@@ -137,4 +164,5 @@ def seed_demo(db: Session) -> int:
     for i, (sid, start, raining, west, hits, mode) in enumerate(RIDES):
         _ride(db, sid, start, raining, west, hits, mode, seed=1000 + i,
               slow=mode == "ride" and bool(hits))
+    _warnings(db)
     return len(RIDES)

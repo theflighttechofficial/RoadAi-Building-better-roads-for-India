@@ -63,6 +63,7 @@ export function addTiles(L, map) {
 }
 
 /** Hazard type label from the camera label, defaulting to pothole. */
+/** Name of a hazard type (pothole, speed_breaker, other) or, for old data, a camera label. */
 export function typeName(label) {
-  return t(`type.${label === "speed_breaker" || label === "crack" ? label : "pothole"}`);
+  return t(`type.${["speed_breaker", "crack", "other"].includes(label) ? label : "pothole"}`);
 }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bumpahead"
-version = "0.2.0"
+version = "0.3.0"
 description = "Phone-based pothole early-warning network for two-wheeler riders"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,6 +27,8 @@ voice = ["gTTS>=2.5"]
 # Training and evaluating the camera model. Install on the GPU machine only (see ml/HP_TRAINING.md).
 ml = ["ultralytics>=8.3", "opencv-python-headless>=4.9", "onnx>=1.16", "onnxruntime>=1.18"]
 eval = ["matplotlib>=3.8"]
+# Ward grouping of the fix-first list, only if data/boundaries/gcc_wards.geojson exists.
+wards = ["shapely>=2.0"]
 
 [project.scripts]
 bumpahead = "bumpahead.cli:app"

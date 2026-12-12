@@ -152,7 +152,7 @@ const hazardLayer = L.layerGroup().addTo(map);
 const rider = L.circleMarker([0, 0], { radius: 9, color: "#fff", fillColor: "#1F5FBF", fillOpacity: 1, weight: 3 });
 const warnCircle = L.circle([0, 0], { radius: 40, color: "#F2A900", weight: 2, dashArray: "6 6", fillColor: "#F2A900", fillOpacity: 0.12 });
 
-const st = { cfg: null, P: null, track: [], hazards: [], warnings: [], warner: null, i: 0, simT: 0,
+const st = { cfg: null, P: null, track: [], hazards: [], warnings: [], logged: [], warner: null, i: 0, simT: 0,
              playing: false, x: 1, last: 0, bannerUntil: 0, voice: "ta", shown: 0 };
 const clock = (secs) => `${Math.floor(secs / 60)}:${String(Math.max(0, Math.round(secs % 60))).padStart(2, "0")}`;
 const rel = (tAbs) => tAbs - (st.track[0]?.t ?? 0);
@@ -179,6 +179,7 @@ async function load(id) {
   pause();
   const data = await getJSON(`/api/sessions/${encodeURIComponent(id)}/export`);
   st.track = data.track.filter((f) => f.lat != null).sort((a, b) => a.t - b.t);
+  st.logged = data.warnings || [];   // what the phone logged on the ride, incl. HEARD taps
   $("synthetic").hidden = !(data.session.app_version || "").startsWith("synthetic");
   trackLayer.clearLayers();
   if (!st.track.length) { setBanner(t("replay.notrack")); return; }
@@ -235,7 +236,9 @@ function feedRow(w, fresh) {
   if (fresh) li.className = "new";
   const text = t("replay.feed.row", { text: words(w), m: Math.round(w.distance_m), v: Math.round(w.speed_mps * 3.6),
     s: (w.distance_m / w.speed_mps).toFixed(1) });
-  li.innerHTML = `<span class="when">${clock(rel(w.t))}</span><span>${esc(text)}</span>`;
+  // The replayed warning matches a logged one (same hazard, within 5 s) that the pillion marked HEARD.
+  const heard = st.logged.some((l) => l.heard && l.hazard_id === w.hazard_id && Math.abs(l.t - w.t) <= 5);
+  li.innerHTML = `<span class="when">${clock(rel(w.t))}</span><span>${esc(text)}${heard ? ` · <b>${esc(t("replay.feed.heard"))}</b>` : ""}</span>`;
   $("feed").prepend(li);
   $("n-warn").textContent = String(++st.shown);
 }

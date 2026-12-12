@@ -71,10 +71,22 @@ def test_warning_mirror_is_assertive():
 
 def test_ride_screen_targets_are_large():
     html = (WEB / "ride.html").read_text(encoding="utf-8")
-    assert re.search(r"#mark \{[^}]*min-height: 40vh", html)
+    # Three marker buttons, each at least 25 % of the screen height, at the bottom.
+    assert re.search(r"\.mk \{[^}]*min-height: 25dvh", html)
+    assert re.search(r"#marks \{[^}]*margin-top: auto", html)
+    buttons = re.findall(r'class="btn mk[^"]*" data-type="(pothole|speed_breaker|other)"', html)
+    assert len(buttons) == 3
+    assert 'id="heard"' in html and "HEARD_WINDOW_S" in html
     tokens = (WEB / "css" / "tokens.css").read_text(encoding="utf-8")
     assert "--touch-ride: 64px" in tokens
     assert "--fs-xl: 1.75rem" in tokens  # 28 px status text
+
+
+def test_ride_never_uploads_track_or_motion_at_rider_level():
+    html = (WEB / "ride.html").read_text(encoding="utf-8")
+    assert 'if (kind === "track" && !trial())' in html
+    assert "ride.motion.length && trial()" in html
+    assert 'name="consent" value="rider" checked' in html  # Rider is the default choice
 
 
 def test_manifest_icons_exist():

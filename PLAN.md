@@ -579,3 +579,28 @@ Plus: lineage note (builds on Road-AI 2026), related work, licence, credits link
 | Training is slow or poor | Ship the sensor-only system; vision becomes roadmap |
 | Phone in pocket / dropped | Speed gate and orientation-independent maths; flag sessions with extreme readings |
 | Judges cannot run on a phone | Replay mode + sample data + Docker |
+
+## 12. Strategy C — rider-sourced hazard layer
+
+After the owner's research report, BumpAhead is pitched and packaged as a rider-sourced hazard
+layer that is **designed to feed** systems India already runs (GCC complaints, Namma Salai,
+navigation alerts, the IIT Madras road safety dashboard). It is not one more standalone app.
+No integration exists yet, and no doc may say one does.
+
+New tagline: "BumpAhead — riders' phones feel potholes, warn the riders behind, and feed the
+city's existing systems."
+
+The nine changes are in [`docs/ADDENDUM_C.md`](docs/ADDENDUM_C.md):
+
+- [x] 1. Warnings-on vs warnings-off result first; HEARD button logs whether a warning was heard
+- [x] 2. Pillion marks the hazard type (pothole, speed breaker, other)
+- [x] 3. Open exports: hazard feed as GeoJSON and CSV, grouped by ward or grid cell
+- [x] 4. "Send to the city" from the map drawer (no hard-coded number or handle)
+- [x] 5. Crash-spot cross-check from an imported crash CSV (no synthetic crash data shipped)
+- [x] 6. Privacy by design: consent levels, phone-side clean passes, delete-my-data, purge
+- [x] 7. Data cost measured per consent level, not claimed
+- [x] 8. `docs/evidence.md` and pitch content rewritten around strategy C
+- [ ] 9. Field trial with more than one rider: app support done (`bumpahead trial-summary`);
+  the trial itself is an owner task
+
+Choices made while doing this are in `docs/decisions.md` D15.

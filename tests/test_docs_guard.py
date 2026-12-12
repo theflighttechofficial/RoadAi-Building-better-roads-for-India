@@ -17,8 +17,11 @@ from bumpahead.analysis import run_eval
 
 ROOT = config.ROOT_DIR
 MEASURED = {"precision", "recall", "f1", "distance_m", "closest_m", "warn_distance_m", "speed_kmh",
-            "lead_s", "d_warn_m", "ride_drop_kmh", "control_drop_kmh", "difference_kmh"}
-RATIOS = {"precision", "recall", "f1"}
+            "lead_s", "d_warn_m", "ride_drop_kmh", "control_drop_kmh", "difference_kmh",
+            "ride_mean50_kmh", "control_mean50_kmh", "ride_min50_kmh", "control_min50_kmh",
+            "hard_jolts_per_hazard", "share_of_events", "kb_per_km", "mb_per_km", "inr_per_km",
+            "km"}
+RATIOS = {"precision", "recall", "f1", "share_of_events", "heard_rate"}
 
 
 def doc_files():
@@ -52,7 +55,8 @@ def synthetic_numbers(tmp_path_factory):
                     nums |= forms(float(v), k in RATIOS)
     for block in summary.values():
         for k, v in block.items():
-            if isinstance(v, float) and k not in ("match_window_s", "match_m"):
+            if isinstance(v, float) and k not in ("match_window_s", "match_m", "window_m",
+                                                  "hard_jolt_peak"):
                 nums |= forms(v, k in RATIOS or k.endswith("share"))
     nums -= {"0.0", "0.00", "1.0", "1.00"}
     return nums

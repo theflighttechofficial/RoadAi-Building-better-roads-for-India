@@ -161,7 +161,8 @@ def verify(
 
 @app.command("eval")
 def eval_cmd(
-    what: str = typer.Argument("all", help="all, e1, e3, e4 or e5 (E2: ml/evaluate.py)."),
+    what: str = typer.Argument("all", help="all, e1, e3, e4, e5, cost or trial "
+                                           "(E2: ml/evaluate.py)."),
     synthetic: bool = typer.Option(False, help="Use SYNTHETIC demo data even if real rides exist."),
     out: Path = typer.Option(None, help="Output folder (default eval/results)."),
     db: Path = DbOpt,
@@ -171,7 +172,8 @@ def eval_cmd(
 
     steps = run_eval.STEPS if what == "all" else (what,)
     if any(s not in run_eval.STEPS for s in steps):
-        typer.echo(f"Unknown evaluation {what!r}. Use all, e1, e3, e4 or e5.", err=True)
+        typer.echo(f"Unknown evaluation {what!r}. Use all, {', '.join(run_eval.STEPS)}.",
+                   err=True)
         raise typer.Exit(1)
     summary = run_eval.run(db or config.DB_PATH, out, steps, synthetic)
     source = next(iter(summary.values()))["data_source"] if summary else "none"
@@ -187,6 +189,60 @@ def eval_cmd(
                    f"95 % CI [{f(e5['ci95_low'])}, {f(e5['ci95_high'])}]")
     if source != "real":
         typer.echo("SYNTHETIC run: checks the code only. Do not quote these numbers.")
+
+
+@app.command("trial-summary")
+def trial_summary_cmd(out: Path = typer.Option(None, help="Output folder (default eval/results)."),
+                      db: Path = DbOpt) -> None:
+    """Riders, sessions, km and hazards of the field trial -> eval/results/trial_summary.csv."""
+    from bumpahead.analysis import trial_summary
+    from bumpahead.analysis.common import source_of
+    from bumpahead.db import RideSession, init_db, session_scope
+
+    init_db(db)
+    out = out or config.RESULTS_DIR
+    with session_scope(db) as s:
+        from sqlmodel import select
+
+        source = source_of(s, s.exec(select(RideSession.id)).all())
+        row = trial_summary.run(s, out, source)
+    for k, v in row.items():
+        typer.echo(f"{k}: {v}")
+    typer.echo(f"-> {out / 'trial_summary.csv'}")
+
+
+@app.command("import-crashes")
+def import_crashes_cmd(path: Path,
+                       source: str = typer.Option(..., help="Where the data came from, e.g. "
+                                                  "'eDAR export, GCC, 2026-12'. Stored per row."),
+                       replace: bool = typer.Option(False, help="Delete crash points from the "
+                                                    "same source first."),
+                       db: Path = DbOpt) -> None:
+    """Load recorded crash points (CSV with lat, lon; optional date, severity) and rebuild."""
+    from bumpahead.crashes import import_csv
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.hazards import rebuild as do_rebuild
+
+    init_db(db)
+    with session_scope(db) as s:
+        n = import_csv(s, path, source, replace=replace)
+        counts = do_rebuild(s)
+    typer.echo(f"Imported {n} crash points from {path} (source: {source}). Hazards: {counts}")
+
+
+@app.command()
+def purge(older_than: float = typer.Option(config.RETENTION_DAYS, "--older-than",
+                                           help="Days. Sessions that ended earlier lose raw "
+                                           "tracks, raw motion and video."),
+          db: Path = DbOpt) -> None:
+    """Retention: delete raw tracks, raw motion and video older than N days. Hazards stay."""
+    from bumpahead import store
+    from bumpahead.db import init_db, session_scope
+
+    init_db(db)
+    with session_scope(db) as s:
+        counts = store.purge(s, older_than)
+    typer.echo(f"Purged data older than {older_than:g} days: {counts}")
 
 
 @app.command()

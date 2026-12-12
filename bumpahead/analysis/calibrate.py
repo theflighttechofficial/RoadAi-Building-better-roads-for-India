@@ -1,6 +1,8 @@
 """Grid sweep of the bump threshold (A_MIN, K_MAD) against pillion MARK taps on one ride.
 
-Reports precision, recall and F1 for every pair and writes eval/results/calibration_<session>.csv.
+Reports precision, recall and F1 for every pair, plus recall per marker type and the share of
+detections that were potholes, speed breakers, other hazards or unmarked. Writes
+eval/results/calibration_<session>.csv.
 It never edits config.py: the owner reads the table and changes the constants by hand.
 """
 
@@ -13,12 +15,13 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from bumpahead import config, store
-from bumpahead.analysis.matching import match_events
+from bumpahead.analysis.matching import by_type, match_events
 from bumpahead.bumps import GpsFix, default_params, detect
 from bumpahead.db import Marker, RideSession, TrackPoint
 
 COLUMNS = ["session_id", "data_source", "a_min", "k_mad", "events", "markers", "tp", "fp", "fn",
-           "precision", "recall", "f1", "is_default"]
+           "precision", "recall", "f1", "recall_pothole", "recall_speed_breaker", "recall_other",
+           "share_pothole", "share_speed_breaker", "share_other", "share_unmarked", "is_default"]
 
 
 @dataclass
@@ -30,6 +33,7 @@ class RideData:
     motion: list[tuple[float, float, float, float]]
     fixes: list[GpsFix]
     marker_times: list[float]
+    marker_types: list[str]
 
 
 def data_source(app_version: str | None) -> str:
@@ -54,7 +58,7 @@ def load_ride(db: Session, session_id: str) -> RideData:
                          "(calibration needs a pillion ride)")
     fixes = [GpsFix(p.t, p.lat, p.lon, p.speed_mps, p.heading_deg, p.accuracy_m) for p in track]
     return RideData(session_id, data_source(ride.app_version), motion, fixes,
-                    [m.t for m in marks])
+                    [m.t for m in marks], [m.type for m in marks])
 
 
 def sweep(ride: RideData, a_mins: list[float] | None = None,
@@ -68,11 +72,16 @@ def sweep(ride: RideData, a_mins: list[float] | None = None,
             params = default_params() | {"A_MIN": a, "K_MAD": k}
             events = detect(ride.motion, ride.fixes, params)
             m = match_events([e["t"] for e in events], ride.marker_times)
+            split = by_type(m, list(zip(ride.marker_times, ride.marker_types, strict=True)),
+                            len(events))
             rows.append({
                 "session_id": ride.session_id, "data_source": ride.data_source,
                 "a_min": a, "k_mad": k, "events": len(events), "markers": len(ride.marker_times),
                 "tp": m.tp, "fp": m.fp, "fn": m.fn,
                 "precision": _r(m.precision), "recall": _r(m.recall), "f1": _r(m.f1),
+                **{f"recall_{t}": _r(split[t]["recall"]) for t in config.MARKER_TYPES},
+                **{f"share_{t}": _r(split[t]["share_of_events"])
+                   for t in [*config.MARKER_TYPES, "unmarked"]},
                 "is_default": a == config.A_MIN and k == config.K_MAD,
             })
     return rows

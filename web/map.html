@@ -90,6 +90,8 @@
       </select></label>
     <label><span data-i18n="map.filter.minDanger">Minimum danger</span>
       <select id="f-danger"></select></label>
+    <!-- Shown only when crash points were imported (bumpahead import-crashes). -->
+    <label id="f-crash-wrap" hidden><input type="checkbox" id="f-crash"> <span data-i18n="map.filter.crash">Near recorded crashes only</span></label>
     <span class="spacer"></span>
     <a class="btn btn-secondary btn-small" href="/api/report.csv"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-download"/></svg><span data-i18n="map.csv">Download CSV</span></a>
     <button class="btn btn-secondary btn-small" type="button" onclick="window.print()"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-print"/></svg><span data-i18n="map.print">Print</span></button>
@@ -159,7 +161,9 @@ function legend() {
 function visible() {
   const st = $("f-status").value;
   const min = Number($("f-danger").value || 0);
-  return hazards.filter((h) => (st === "active" ? h.status !== "retired" : h.status === st) && h.danger >= min);
+  const crashOnly = $("f-crash").checked;
+  return hazards.filter((h) => (st === "active" ? h.status !== "retired" : h.status === st) && h.danger >= min
+    && (!crashOnly || h.crash_cluster_m != null));
 }
 
 function draw() {
@@ -172,7 +176,7 @@ function draw() {
       radius: 7 + Math.round(h.danger / 20), color: "#14161A", weight: 2, fillColor: c,
       fillOpacity: h.status === "retired" ? 0.5 : 0.95, dashArray: h.status === "candidate" ? "3 3" : null,
     }).addTo(layer);
-    m.bindTooltip(`${typeName(h.label)} #${h.id} · ${h.danger}`);
+    m.bindTooltip(`${typeName(h.type || h.label)} #${h.id} · ${h.danger}`);
     m.on("click", () => open(h.id));
     markers.set(h.id, m);
   }
@@ -187,7 +191,7 @@ function draw() {
     const tr = document.createElement("tr");
     tr.tabIndex = 0;
     tr.setAttribute("aria-selected", String(h.id === selected));
-    tr.innerHTML = `<td>${i + 1}</td><td>${esc(typeName(h.label))} #${h.id}</td><td>${dangerChip(h, cfg)}</td><td>${h.sessions_hit}</td>`;
+    tr.innerHTML = `<td>${i + 1}</td><td>${esc(typeName(h.type || h.label))} #${h.id}</td><td>${dangerChip(h, cfg)}</td><td>${h.sessions_hit}</td>`;
     tr.onclick = () => open(h.id, true);
     tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(h.id, true); } };
     rows.appendChild(tr);
@@ -211,7 +215,7 @@ function open(id, pan = false) {
     : `<span class="heading"><svg class="icon" aria-hidden="true" style="transform:rotate(${Math.round(h.heading_deg)}deg)"><use href="icons.svg#i-arrow"/></svg>${Math.round(h.heading_deg)}°</span>`;
   $("drawer").innerHTML = `
     <header>
-      <h2 id="d-title">${esc(typeName(h.label))} #${h.id}</h2>
+      <h2 id="d-title">${esc(typeName(h.type || h.label))} #${h.id}</h2>
       <button class="btn btn-ghost btn-small" id="d-close" aria-label="${esc(t("drawer.close"))}">${icon("close")}</button>
     </header>
     <p>${dangerChip(h, cfg)} <span class="muted small">${esc(t(`status.${h.status}`))}</span></p>
@@ -229,14 +233,59 @@ function open(id, pan = false) {
       <tr><th>${esc(t("drawer.first"))}</th><td>${esc(fmtDate(h.first_seen))}</td></tr>
       <tr><th>${esc(t("drawer.last"))}</th><td>${esc(fmtDate(h.last_seen))}</td></tr>
       <tr><th>${esc(t("drawer.camera"))}</th><td>${camera}</td></tr>
+      ${h.crash_cluster_m == null ? "" : `<tr><th>${esc(t("drawer.crash"))}</th><td>${esc(t("drawer.crash.m", { m: Math.round(h.crash_cluster_m) }))}</td></tr>`}
     </table>
     ${h.photo_url ? `<img src="${esc(h.photo_url)}" alt="${esc(t("drawer.camera"))}: ${camera}" loading="lazy">` : ""}
-    <p style="margin-top:var(--s3)"><a href="https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}#map=19/${h.lat}/${h.lon}" target="_blank" rel="noopener">${esc(t("drawer.osm"))}</a></p>`;
+    <p style="margin-top:var(--s3)"><a href="${osmLink(h)}" target="_blank" rel="noopener">${esc(t("drawer.osm"))}</a></p>
+    ${cityBlock(h)}`;
   $("drawer").hidden = false;
+  wireCity(h);
   $("drawer").focus();
   $("d-close").onclick = close;
   if (pan) map.setView([h.lat, h.lon], Math.max(map.getZoom(), 17));
   draw();
+}
+
+// --- Send to the city (ADDENDUM_C change 4). The person sends it; nothing posts by itself. ----
+const osmLink = (h) => `https://www.openstreetmap.org/?mlat=${h.lat.toFixed(6)}&mlon=${h.lon.toFixed(6)}#map=19/${h.lat.toFixed(6)}/${h.lon.toFixed(6)}`;
+
+function cityMessage(h) {
+  const msg = t("city.msg", {
+    type: typeName(h.type || h.label), danger: h.danger, lat: h.lat.toFixed(5), lon: h.lon.toFixed(5),
+    osm: osmLink(h), date: fmtDate(h.first_seen),
+  });
+  return h.photo_url ? `${msg} ${t("city.photo", { url: location.origin + h.photo_url })}` : msg;
+}
+
+function cityBlock(h) {
+  const number = (cfg.CITY_WHATSAPP || "").replace(/\D/g, "");
+  return `<section class="city" aria-labelledby="city-title">
+    <h3 id="city-title">${esc(t("city.title"))}</h3>
+    <p class="muted xs">${esc(t("city.note"))}${number ? "" : " " + esc(t("city.nonumber"))}</p>
+    <div class="row">
+      <a class="btn btn-secondary btn-small" id="city-wa" target="_blank" rel="noopener">${esc(t("city.whatsapp"))}</a>
+      <a class="btn btn-secondary btn-small" id="city-x" target="_blank" rel="noopener">${esc(t("city.x"))}</a>
+      <button type="button" class="btn btn-secondary btn-small" id="city-copy">${esc(t("city.copy"))}</button>
+      <button type="button" class="btn btn-secondary btn-small" id="city-share" hidden>${esc(t("city.share"))}</button>
+    </div>
+    <p class="muted xs" id="city-msg" aria-live="polite"></p>
+  </section>`;
+}
+
+function wireCity(h) {
+  const text = cityMessage(h);
+  const number = (cfg.CITY_WHATSAPP || "").replace(/\D/g, "");
+  const handle = (cfg.CITY_X_HANDLE || "").replace(/^@/, "");
+  $("city-wa").href = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  $("city-x").href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(handle ? `@${handle} ${text}` : text)}`;
+  $("city-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $("city-msg").textContent = t("city.copied"); }
+    catch { $("city-msg").textContent = text; }   // no clipboard: show the text to copy by hand
+  };
+  if (navigator.share) {
+    $("city-share").hidden = false;
+    $("city-share").onclick = () => navigator.share({ text }).catch(() => {});
+  }
 }
 
 function close() {
@@ -248,11 +297,13 @@ function close() {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("drawer").hidden) close(); });
 $("f-status").onchange = draw;
 $("f-danger").onchange = draw;
+$("f-crash").onchange = draw;
 document.addEventListener("langchange", () => { legend(); draw(); if (selected) open(selected); });
 
 try {
   [cfg, hazards] = await Promise.all([getConfig(), getJSON("/api/hazards?status=all")]);
   legend();
+  $("f-crash-wrap").hidden = !hazards.some((h) => h.crash_cluster_m != null);
   draw();
   const m = location.hash.match(/^#h(\d+)$/);
   if (m) open(Number(m[1]), true);

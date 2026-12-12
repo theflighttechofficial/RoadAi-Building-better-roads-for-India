@@ -7,7 +7,7 @@
 import { postBlob, postJSON } from "./api.js";
 
 const DB_NAME = "bumpahead";
-const BATCH_KINDS = new Set(["track", "events", "markers", "warnings"]);
+const BATCH_KINDS = new Set(["track", "events", "markers", "warnings", "clean_passes"]);
 
 let dbPromise = null;
 
@@ -48,7 +48,8 @@ export function deviceId() {
 
 /**
  * Queue an item for upload.
- * kind: "session" | "track" | "events" | "markers" | "warnings" | "motion" | "video" | "finish"
+ * kind: "session" | "track" | "events" | "markers" | "warnings" | "clean_passes" | "motion" |
+ *       "video" | "finish"
  */
 export function enqueue(sessionId, kind, payload) {
   const item = { sessionId, kind, payload };
@@ -108,6 +109,23 @@ export async function flush() {
     flushing = false;
   }
   return { sent, left: await pendingCount() };
+}
+
+/** Drop everything waiting to upload (after "Delete my data", so nothing is sent again). */
+export function clearOutbox() {
+  return tx("outbox", "readwrite", (s) => s.clear());
+}
+
+/** Ask the server to delete every session this phone's anonymous id uploaded. */
+export async function deleteMyData() {
+  const res = await fetch(`/api/devices/${encodeURIComponent(deviceId())}`, { method: "DELETE" });
+  if (!res.ok) {
+    let msg = `${res.status}`;
+    try { msg = (await res.json()).error.message; } catch { /* not JSON */ }
+    throw new Error(msg);
+  }
+  await clearOutbox();
+  return res.json();
 }
 
 /** Replace the cached hazard list (used when offline). */

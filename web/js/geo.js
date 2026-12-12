@@ -38,3 +38,11 @@ export function toLocalXY(lat0, lon0, lat, lon) {
   const y = (lat - lat0) * RAD * EARTH_RADIUS_M;
   return [x, y];
 }
+
+/** Distance from point P to segment AB in a local x/y plane (metres). */
+export function pointSegmentXY(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const seg2 = dx * dx + dy * dy;
+  const f = seg2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / seg2));
+  return Math.hypot(px - (ax + f * dx), py - (ay + f * dy));
+}

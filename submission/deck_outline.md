@@ -1,71 +1,85 @@
 # Pitch deck outline (Card 04)
 
-10 slides, exported to PDF, 50 MB at most. Novelty comes first. Every number comes from
-`eval/results/`; `TODO(result)` until real rides exist. Screenshots are in `docs/screenshots/`.
+10 slides, exported to PDF, 50 MB at most. Novelty and the headline result come first. Every
+number comes from `eval/results/` or a `verified: yes` row of `docs/evidence.md`; `TODO(result)` /
+`TODO(cite)` until then. Screenshots are in `docs/screenshots/`. Never claim an integration exists:
+say "designed to feed".
 
 ## 1. Title
 
-- BumpAhead: phones that feel potholes and warn the riders behind.
+- BumpAhead — riders' phones feel potholes, warn the riders behind, and feed the city's existing
+  systems.
 - Theme 02: Protecting Two-Wheeler Riders and Pedestrians (riders and pillions).
 - Visual: logo and the ride screen with "Pothole ahead, left side".
 
-## 2. Novelty
+## 2. Novelty, with the headline result
 
-- Phone pothole sensing is known (Pothole Patrol 2008, Nericell 2008, Street Bump). TODO(cite).
-- What is new, one line each:
-  1. Detections become speed-timed voice warnings for the riders behind.
-  2. Self-healing map: clean passes retire repaired hazards.
-  3. Direction-aware: no warnings for the other carriageway.
-  4. Ranked by danger to two-wheelers.
-  5. Behaviour change measured: approach speed, warnings on vs off.
-  6. Works at night and in rain: the motion sensor does not need light.
+- Credit first: Street Bump (Boston, 2011–2014), Mappls pothole voice alerts (co-built with IIT
+  Madras), RoadWatch-style citizen reporting. TODO(cite).
+- What is new: two-rider sensor confirmation; automatic expiry when riders pass without a jolt;
+  direction-aware warnings timed to speed; danger ranking by rider risk; measured behaviour change;
+  open feed for existing systems; privacy by design.
+- **Headline, warnings on vs off, last 50 m:** mean speed TODO(result) km/h lower, minimum speed
+  TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards.
 
-## 3. Problem and evidence
+## 3. Problem, honest evidence and the interior-road gap
 
-- Potholes throw riders off balance, worst at night and when filled with rainwater.
-- TODO(cite): MoRTH two-wheeler and pothole figures, with table numbers.
-- Field log: TODO(result) potholes on a TODO(result) km Chennai route, with 2 or 3 photos.
+- Potholes are a small recorded cause of deaths (TODO(cite): MoRTH 2024 Table 3.5) and recording
+  is uneven; two-wheeler riders are the largest group of road deaths (TODO(cite)).
+- Interior-road gap: GCC's post-rain pothole count was mostly interior roads; the paid survey covers
+  bus routes twice a year (TODO(cite)). "A survey vehicle sees a road twice a year. Riders see it
+  every day, at near-zero marginal cost."
+- Field log: TODO(result) potholes on a TODO(result) km route, 2 or 3 photos.
 
 ## 4. The solution
 
-- 3-role diagram: rider phone (sense and warn), hazard map (merge, confirm, retire), city (fix-first list).
+- 3-role diagram: rider phone (sense, warn, pillion marks type and HEARD), hazard map (merge,
+  confirm, retire), city (fix-first list by ward, open feed, Send to the city).
 - The rider never touches the screen while moving.
-- Visual: the "how it works" figure from the home page.
 
-## 5. Current stage
+## 5. Current stage and results
 
-- Working proof of concept: phone web app, server, map, replay, fix-first list, offline camera labels.
-- Tested: TODO(result) rides, TODO(result) km, TODO(result) phone models.
-- Visuals: `docs/screenshots/ride-375.png`, `map-1440.png`, `replay-1440.png`.
+- Working proof of concept: phone web app, server, map, replay, fix-first list, open feed, offline
+  camera labels. Tested: TODO(result) riders, TODO(result) km, TODO(result) phone models.
+- Table: E1 precision and recall (with per-type recall), E3 found share and position error, E4 lead
+  time and false warnings per km, E5 hard jolts and heard rate. All TODO(result).
+- Visuals: `docs/screenshots/ride-375.png`, `map-1440.png`; `eval/results/e5_approach.png` from a
+  real run only.
 
-## 6. Road safety impact
+## 6. Road safety impact and how a pilot measures it
 
-- Target: fewer pothole falls on pilot corridors; faster repair of the worst potholes.
-- A/B result (E5): mean extra speed drop TODO(result) km/h, 95 % CI TODO(result), N TODO(result).
-- Chart: `eval/results/e5_approach.png` from a real run only (the synthetic chart has a watermark).
-- In a pilot: approach speed across all riders, days from first detection to repair.
+- Target: fewer pothole falls on pilot corridors; faster repair of the worst hazards.
+- Pilot measures: hazards found, share confirmed by a second rider, share matching GCC's own list,
+  days from first detection to repair, change in approach speed, heard rate.
+- Crash cross-check planned with eDAR data in a pilot (no crash data shown until imported).
 
-## 7. Results and limits
+## 7. Limits and privacy
 
-- Table: E1 precision and recall, E2 mAP50, E3 found share and position error, E4 lead time and false
-  warnings per km. All TODO(result).
-- Where it fails: GPS error under trees and flyovers, loose mounts, speed breakers counted as hazards,
-  rain TODO(result), night camera labels TODO(result).
+- Where it fails: slow traffic under 8 km/h, GPS error under flyovers, loose mounts, rain
+  TODO(result), first rider gets no warning.
+- Privacy by design: Rider level sends no route, raw motion or video; 30-day purge; Delete my data;
+  DPDP-aware (design note, not legal advice).
+- Safety: voice only; the pillion handles every button; handlebar mounts are a legal grey area,
+  stated plainly.
 
-## 8. Feasibility and adoption
+## 8. Feasibility, adoption and funding
 
-- Deployers: Greater Chennai Corporation, delivery fleets, bike-taxi operators, college road-safety clubs.
-- Cost per rider: TODO(cost). Server: one small VPS.
-- 4-week pilot plan (from `docs/pilot-plan.md`).
+- Deployers: GCC (one zone, suggested Kodambakkam), delivery fleets, bike-taxi operators, student
+  riders.
+- Costs: one small server, measured data cost (TODO(result) kB per km), city staff time that already
+  exists for complaints. Mount TODO(cost).
+- Routes: GCC or TN Highways pilot under existing budgets; CoERS-mentored pilot; later DPIIT
+  recognition and GeM Startup Runway.
 
-## 9. Scalability
+## 9. Scalability: designed to feed existing systems
 
-- Any city, any road with riders. No hardware beyond a mount.
-- Kilobytes per km of data. SQLite for one corridor; a larger database for a whole city.
-- Roadmap: on-phone camera model (ONNX export already in `ml/export.py`).
+- Open GeoJSON/CSV feed; "designed to feed" table: GCC complaint workflow, Namma Salai, Mappls-style
+  navigation alerts, IIT Madras Integrated Road Safety Dashboard. Status of each: not integrated;
+  format compatible.
+- Any city, any road with riders; no hardware beyond a mount; AGPL-3.0 and OpenStreetMap.
 
 ## 10. Team, roadmap, support needed
 
-- Team: TODO(owner), who built what.
-- Ask: a pilot corridor with GCC, one fleet partner, CoERS mentoring.
+- Team: TODO(owner), who built what; trial volunteers with their agreement.
+- Ask: a pilot zone with GCC, one fleet partner, CoERS mentoring, ward boundaries and eDAR access.
 - Links: GitHub TODO(link), demo video TODO(link).

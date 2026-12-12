@@ -1,19 +1,26 @@
 # Pilot plan
 
-A 4-week pilot on one Chennai corridor, then a plan for running BumpAhead after the pilot. Costs
-marked TODO(cost) are filled with real quotes before the pitch; nothing here is a measured result.
+A 4-week pilot in one Greater Chennai Corporation zone, then a plan for running BumpAhead after the
+pilot. Costs marked TODO(cost) are filled with real quotes before the pitch; nothing here is a
+measured result.
+
+**Proposal:** one GCC zone (suggested: Kodambakkam, where GCC counted 1,204 potholes on 205 roads
+after the 2026 rains; [evidence.md](evidence.md) E4, not yet verified), about 50 delivery or
+student riders, 4 weeks. BumpAhead is a rider-sourced hazard layer designed to feed the city's
+existing systems ([data-feed.md](data-feed.md)); no integration exists today.
 
 ## Who deploys it
 
 | Deployer | Role | What they get | What they give |
 |---|---|---|---|
 | Greater Chennai Corporation (GCC), one zone | Fixes hazards | Weekly fix-first list (CSV and printable page) for the zone, ranked by danger to two-wheelers, with location, evidence and photos | One engineer contact; reports which hazards were repaired and when |
-| A delivery fleet or two-wheeler taxi operator | Riders | Warnings for their riders on daily routes | 20–50 riders who mount phones on their usual routes |
+| A delivery fleet, two-wheeler taxi operator or student riders | Riders | Warnings for their riders on daily routes | About 50 riders who mount phones on their usual routes (Rider consent level) |
 | A college NSS or road-safety club | Volunteers | Field experience, certificate | Field-log measurements, pillion marking on test rides |
 | The BumpAhead team | Operator | | Server, support, weekly report, evaluation |
 
 We do not claim any integration with GCC systems today. During the pilot the list is shared as a
-file. Feeding the GCC complaint system is a question for after the pilot.
+file (grouped by ward when GCC shares its ward boundaries) and through the open feed. Feeding the
+GCC complaint system or Namma Salai is a question for after the pilot.
 
 ## Four weeks
 
@@ -25,9 +32,19 @@ file. Feeding the GCC complaint system is a question for after the pilot.
 | 3 | Same as week 2. First fix-first list to GCC | Days from first detection to repair; retired hazards checked against GCC's repair list |
 | 4 | Warnings on for all. Rider survey. Final report | Near misses (self-reported), rider acceptance, false warnings per km |
 
-**Success measures, agreed before the pilot starts:** median days from detection to repair;
-change in approach speed with warnings (E5, with CI and N); false warnings per km; share of riders
-still using the app in week 4.
+**Measures, agreed before the pilot starts:**
+
+- hazards found (per km and in total);
+- share confirmed by a second rider (`bumpahead trial-summary`);
+- share matching GCC's own pothole list for the zone;
+- days from first detection to repair;
+- change in mean and minimum approach speed over the last 50 m, warnings on vs off (E5, with CI
+  and N);
+- heard rate (HEARD taps / warnings played, with N);
+- false warnings per km; share of riders still using the app in week 4.
+
+Crash cross-check: planned with eDAR crash data in a pilot (`bumpahead import-crashes`). Nothing is
+shown until real crash data is imported; BumpAhead never makes up crash points.
 
 ## Cost
 
@@ -39,11 +56,23 @@ still using the app in week 4.
 | Domain name | TODO(cost) | TODO(cost) per year |
 | People | Volunteers + the team | Part-time maintainer: TODO(cost) |
 
-There is no hardware to install and no survey vehicle. Data is small: a jolt is under 100 bytes and
-a 1 Hz GPS track a few kB per km.
+There is no hardware to install and no survey vehicle. Data cost per km is measured, not
+claimed: `bumpahead eval cost` writes bytes per km for each consent level from real uploads
+(`eval/results/data_cost.csv`). Rider-level data cost per km: TODO(result).
+
+## Routes to fund and adopt
+
+- A GCC or Tamil Nadu Highways pilot under existing road maintenance budgets.
+- A CoERS-mentored pilot for shortlisted hackathon entries.
+- Later: DPIIT startup recognition and the GeM Startup Runway for public procurement.
+- Not the Smart Cities Mission: it ended on 31 Mar 2025 ([evidence.md](evidence.md) E13).
+- BumpAhead is open source (AGPL-3.0) and uses OpenStreetMap, which fits the Government of India's
+  policy on adopting open-source software. TODO(cite): the policy document (evidence.md E14).
 
 ## After the pilot
 
+- **Running costs:** one small virtual machine, the measured data cost, and city staff time to
+  act on the list. Staff time is the real cost, and it already exists for complaints today.
 - **One server, one maintainer.** The rebuild is deterministic and runs in seconds for a corridor.
   SQLite is enough for a city zone; a larger city would move to PostgreSQL (the models are SQLModel,
   so the change is in configuration, not code).

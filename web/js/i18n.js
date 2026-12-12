@@ -32,11 +32,27 @@ const STRINGS = {
     "type.pothole": "Pothole",
     "type.speed_breaker": "Speed breaker",
     "type.crack": "Crack / rough road",
+    "type.other": "Other hazard",
+    "map.filter.crash": "Near recorded crashes only",
+    "drawer.type": "Type",
+    "drawer.crash": "Recorded crash cluster",
+    "drawer.crash.m": "{m} m away",
+    "city.title": "Send to the city",
+    "city.note": "You send it yourself. Nothing is posted automatically.",
+    "city.nonumber": "No city WhatsApp number is set, so WhatsApp asks who to send it to.",
+    "city.whatsapp": "WhatsApp",
+    "city.x": "Post on X",
+    "city.copy": "Copy text",
+    "city.share": "Share",
+    "city.copied": "Copied.",
+    "city.msg": "{type} on the road, danger {danger}/100 for two-wheeler riders. Location {lat}, {lon}: {osm} . First seen {date}. Reported via BumpAhead.",
+    "city.photo": "Photo: {url}",
+    "replay.feed.heard": "pillion marked HEARD",
 
     // Homepage
     "home.eyebrow": "Theme 02 · Protecting two-wheeler riders",
     "home.title": "Hear the pothole before you hit it.",
-    "home.lead": "BumpAhead turns the phones riders already carry into a pothole early-warning network. Phones feel the jolts. The map confirms them across riders. Riders behind get a voice warning in Tamil or English, timed to their speed.",
+    "home.lead": "Riders' phones feel potholes, warn the riders behind, and feed the city's existing systems. The hazard map is an open feed, designed to plug into the tools the city already uses.",
     "home.cta.replay": "Hear a replay",
     "home.cta.map": "Open the hazard map",
     "home.cta.ride": "Start a ride",
@@ -77,7 +93,7 @@ const STRINGS = {
     "ride.check.title": "Before you ride",
     "ride.check.mount": "Phone is firmly on a handlebar mount",
     "ride.check.volume": "Volume is up (or earphone in)",
-    "ride.check.helmet": "Helmet on. Pillion knows the MARK button",
+    "ride.check.helmet": "Helmet on. Pillion knows the three marker buttons",
     "ride.check.secure": "Secure connection (HTTPS)",
     "ride.check.motion": "Motion sensor available",
     "ride.check.online": "Online (rides still record offline)",
@@ -99,7 +115,7 @@ const STRINGS = {
     "ride.status.nogps": "Waiting for GPS",
     "ride.status.offline": "Offline: saving on the phone",
     "ride.mark": "MARK",
-    "ride.mark.hint": "Pillion: tap at each pothole",
+    "ride.mark.hint": "Pillion: tap at each hazard",
     "ride.stat.gps": "GPS ±",
     "ride.stat.speed": "km/h",
     "ride.stat.bumps": "Bumps",
@@ -122,6 +138,30 @@ const STRINGS = {
     "ride.err.gps": "Location was refused. Allow location for this site and try again.",
     "ride.err.config": "Cannot reach the server and no saved settings yet. Connect once, then rides work offline.",
     "ride.err.generic": "Could not start: {msg}",
+    "consent.title": "Choose what this phone shares",
+    "consent.intro": "BumpAhead never asks for a name, phone number or account. This phone gets a random id that only it knows.",
+    "consent.rider.title": "Rider (recommended)",
+    "consent.rider.body": "Sends only jolts with their place, hazards you passed without a jolt, and warnings. No route, no raw motion, no video.",
+    "consent.trial.title": "Field-trial participant",
+    "consent.trial.body": "Also sends your route (one point a second, first and last 200 m removed), raw motion and, if you switch it on, video. Used only to test BumpAhead. Choose this only if you joined a test ride.",
+    "consent.keep": "Raw routes, motion and video are deleted after {days} days. Hazards stay. You can delete everything this phone sent at any time from the Ride page.",
+    "consent.continue": "Continue",
+    "consent.version": "Consent text version {v}. A design note, not legal advice.",
+    "ride.level.label": "Data shared",
+    "ride.level.rider": "Rider: jolts, clean passes and warnings only",
+    "ride.level.trial": "Field trial: also route, raw motion and video",
+    "ride.level.change": "Change",
+    "ride.collect.trial": "Collect mode and video need the field-trial level.",
+    "ride.delete": "Delete my data",
+    "ride.delete.confirm": "Delete every ride this phone sent to the server? This cannot be undone.",
+    "ride.delete.done": "Deleted {n} rides from the server.",
+    "ride.delete.fail": "Could not delete now ({msg}). Try again when online.",
+    "ride.mark.pothole": "POTHOLE",
+    "ride.mark.breaker": "SPEED BREAKER",
+    "ride.mark.other": "OTHER",
+    "ride.mark.other.hint": "Manhole, joint, rough patch",
+    "ride.heard": "HEARD",
+    "ride.heard.hint": "Pillion: tap if the rider heard the warning",
 
     // Warnings (banner and full-screen flash)
     "warn.pothole": "Pothole ahead",
@@ -226,10 +266,26 @@ const STRINGS = {
     "type.pothole": "குழி", // TODO(ta-review)
     "type.speed_breaker": "வேகத்தடை", // TODO(ta-review)
     "type.crack": "விரிசல் / மோசமான சாலை", // TODO(ta-review)
+    "type.other": "மற்ற ஆபத்து", // TODO(ta-review)
+    "map.filter.crash": "பதிவான விபத்துகளுக்கு அருகில் உள்ளவை மட்டும்", // TODO(ta-review)
+    "drawer.type": "வகை", // TODO(ta-review)
+    "drawer.crash": "பதிவான விபத்துக் கொத்து", // TODO(ta-review)
+    "drawer.crash.m": "{m} மீ தொலைவில்", // TODO(ta-review)
+    "city.title": "மாநகராட்சிக்கு அனுப்பு", // TODO(ta-review)
+    "city.note": "நீங்களே அனுப்புகிறீர்கள். எதுவும் தானாக வெளியிடப்படாது.", // TODO(ta-review)
+    "city.nonumber": "மாநகராட்சி WhatsApp எண் அமைக்கப்படவில்லை, எனவே யாருக்கு அனுப்புவது என்று WhatsApp கேட்கும்.", // TODO(ta-review)
+    "city.whatsapp": "WhatsApp", // TODO(ta-review)
+    "city.x": "X-இல் பதிவிடு", // TODO(ta-review)
+    "city.copy": "உரையை நகலெடு", // TODO(ta-review)
+    "city.share": "பகிர்", // TODO(ta-review)
+    "city.copied": "நகலெடுக்கப்பட்டது.", // TODO(ta-review)
+    "city.msg": "சாலையில் {type}, இருசக்கர வாகன ஓட்டிகளுக்கு ஆபத்து {danger}/100. இடம் {lat}, {lon}: {osm} . முதலில் கண்டது {date}. BumpAhead மூலம் தெரிவிக்கப்பட்டது.", // TODO(ta-review)
+    "city.photo": "புகைப்படம்: {url}", // TODO(ta-review)
+    "replay.feed.heard": "பின்னிருப்பவர் கேட்டது எனக் குறித்தார்", // TODO(ta-review)
 
     "home.eyebrow": "தீம் 02 · இருசக்கர வாகன ஓட்டிகளைப் பாதுகாத்தல்", // TODO(ta-review)
     "home.title": "குழியில் இறங்கும் முன்பே கேளுங்கள்.", // TODO(ta-review)
-    "home.lead": "ஓட்டிகள் ஏற்கனவே வைத்திருக்கும் போன்களை BumpAhead குழி முன்னெச்சரிக்கை வலையமைப்பாக மாற்றுகிறது. போன்கள் அதிர்வை உணர்கின்றன. பல ஓட்டிகளின் தரவால் வரைபடம் உறுதிசெய்கிறது. பின்னால் வருபவர்களுக்கு அவர்கள் வேகத்திற்கு ஏற்ற நேரத்தில் தமிழ் அல்லது ஆங்கிலக் குரல் எச்சரிக்கை கிடைக்கிறது.", // TODO(ta-review)
+    "home.lead": "ஓட்டிகளின் போன்கள் குழிகளை உணர்கின்றன, பின்னால் வருபவர்களை எச்சரிக்கின்றன, நகரத்தின் தற்போதைய அமைப்புகளுக்குத் தரவு தருகின்றன. குழி வரைபடம் ஒரு திறந்த தரவு ஓட்டம்; நகரம் ஏற்கனவே பயன்படுத்தும் கருவிகளில் இணைக்க வடிவமைக்கப்பட்டது.", // TODO(ta-review)
     "home.cta.replay": "மறு இயக்கம் கேளுங்கள்", // TODO(ta-review)
     "home.cta.map": "ஆபத்து வரைபடம்", // TODO(ta-review)
     "home.cta.ride": "பயணம் தொடங்கு", // TODO(ta-review)
@@ -269,7 +325,7 @@ const STRINGS = {
     "ride.check.title": "பயணத்திற்கு முன்", // TODO(ta-review)
     "ride.check.mount": "போன் ஹேண்டில்பார் மவுண்டில் உறுதியாக உள்ளது", // TODO(ta-review)
     "ride.check.volume": "ஒலி அதிகம் (அல்லது இயர்போன்)", // TODO(ta-review)
-    "ride.check.helmet": "ஹெல்மெட் அணிந்துள்ளேன். பின்னிருப்பவருக்கு MARK பொத்தான் தெரியும்", // TODO(ta-review)
+    "ride.check.helmet": "ஹெல்மெட் அணிந்துள்ளேன். பின்னிருப்பவருக்கு மூன்று குறிப் பொத்தான்களும் தெரியும்", // TODO(ta-review)
     "ride.check.secure": "பாதுகாப்பான இணைப்பு (HTTPS)", // TODO(ta-review)
     "ride.check.motion": "இயக்க உணரி உள்ளது", // TODO(ta-review)
     "ride.check.online": "இணையம் உள்ளது (இல்லாவிட்டாலும் பதிவாகும்)", // TODO(ta-review)
@@ -291,7 +347,7 @@ const STRINGS = {
     "ride.status.nogps": "GPS-க்குக் காத்திருக்கிறது", // TODO(ta-review)
     "ride.status.offline": "இணையம் இல்லை: போனில் சேமிக்கிறது", // TODO(ta-review)
     "ride.mark": "MARK",
-    "ride.mark.hint": "பின்னிருப்பவர்: ஒவ்வொரு குழியிலும் தட்டுங்கள்", // TODO(ta-review)
+    "ride.mark.hint": "பின்னிருப்பவர்: ஒவ்வொரு ஆபத்திலும் தட்டுங்கள்", // TODO(ta-review)
     "ride.stat.gps": "GPS",
     "ride.stat.speed": "கி.மீ/மணி", // TODO(ta-review)
     "ride.stat.bumps": "அதிர்வுகள்", // TODO(ta-review)
@@ -314,6 +370,30 @@ const STRINGS = {
     "ride.err.gps": "இருப்பிட அனுமதி மறுக்கப்பட்டது. இந்தத் தளத்திற்கு அனுமதித்து மீண்டும் முயலுங்கள்.", // TODO(ta-review)
     "ride.err.config": "சர்வரை அணுக முடியவில்லை, சேமித்த அமைப்புகளும் இல்லை. ஒருமுறை இணைத்தால் பின்னர் இணையமின்றியும் இயங்கும்.", // TODO(ta-review)
     "ride.err.generic": "தொடங்க முடியவில்லை: {msg}", // TODO(ta-review)
+    "consent.title": "இந்த போன் எதைப் பகிரும் என்பதைத் தேர்வுசெய்யுங்கள்", // TODO(ta-review)
+    "consent.intro": "BumpAhead பெயர், போன் எண் அல்லது கணக்கு எதையும் கேட்பதில்லை. இந்த போனுக்கு அதற்கு மட்டுமே தெரிந்த ஒரு சீரற்ற அடையாள எண் உண்டு.", // TODO(ta-review)
+    "consent.rider.title": "ஓட்டுநர் (பரிந்துரை)", // TODO(ta-review)
+    "consent.rider.body": "அதிர்வுகளும் அவற்றின் இடமும், அதிர்வின்றி கடந்த ஆபத்துகளும், எச்சரிக்கைகளும் மட்டுமே அனுப்பப்படும். பாதை, மூல இயக்கத் தரவு, வீடியோ எதுவும் இல்லை.", // TODO(ta-review)
+    "consent.trial.title": "கள சோதனைப் பங்கேற்பாளர்", // TODO(ta-review)
+    "consent.trial.body": "உங்கள் பாதையும் (நொடிக்கு ஒரு புள்ளி, தொடக்க மற்றும் இறுதி 200 மீ நீக்கப்படும்), மூல இயக்கத் தரவும், நீங்கள் இயக்கினால் வீடியோவும் அனுப்பப்படும். BumpAhead-ஐச் சோதிக்க மட்டுமே. சோதனைப் பயணத்தில் சேர்ந்திருந்தால் மட்டும் இதைத் தேர்வுசெய்யுங்கள்.", // TODO(ta-review)
+    "consent.keep": "மூலப் பாதை, இயக்கத் தரவு, வீடியோ {days} நாட்களுக்குப் பின் நீக்கப்படும். ஆபத்துகள் இருக்கும். இந்த போன் அனுப்பிய அனைத்தையும் பயணப் பக்கத்திலிருந்து எப்போது வேண்டுமானாலும் நீக்கலாம்.", // TODO(ta-review)
+    "consent.continue": "தொடர்க", // TODO(ta-review)
+    "consent.version": "ஒப்புதல் உரைப் பதிப்பு {v}. இது வடிவமைப்புக் குறிப்பு, சட்ட ஆலோசனை அல்ல.", // TODO(ta-review)
+    "ride.level.label": "பகிரப்படும் தரவு", // TODO(ta-review)
+    "ride.level.rider": "ஓட்டுநர்: அதிர்வுகள், சுத்தமான கடப்புகள், எச்சரிக்கைகள் மட்டும்", // TODO(ta-review)
+    "ride.level.trial": "கள சோதனை: பாதை, மூல இயக்கத் தரவு, வீடியோவும்", // TODO(ta-review)
+    "ride.level.change": "மாற்று", // TODO(ta-review)
+    "ride.collect.trial": "சேகரிப்பு முறைக்கும் வீடியோவுக்கும் கள சோதனை நிலை தேவை.", // TODO(ta-review)
+    "ride.delete": "என் தரவை நீக்கு", // TODO(ta-review)
+    "ride.delete.confirm": "இந்த போன் சர்வருக்கு அனுப்பிய எல்லாப் பயணங்களையும் நீக்கவா? இதைத் திரும்பப் பெற முடியாது.", // TODO(ta-review)
+    "ride.delete.done": "சர்வரிலிருந்து {n} பயணங்கள் நீக்கப்பட்டன.", // TODO(ta-review)
+    "ride.delete.fail": "இப்போது நீக்க முடியவில்லை ({msg}). இணையம் இருக்கும்போது மீண்டும் முயலுங்கள்.", // TODO(ta-review)
+    "ride.mark.pothole": "குழி", // TODO(ta-review)
+    "ride.mark.breaker": "வேகத்தடை", // TODO(ta-review)
+    "ride.mark.other": "மற்றவை", // TODO(ta-review)
+    "ride.mark.other.hint": "மேன்ஹோல், இணைப்பு, கரடுமுரடான பகுதி", // TODO(ta-review)
+    "ride.heard": "கேட்டது", // TODO(ta-review)
+    "ride.heard.hint": "பின்னிருப்பவர்: ஓட்டுநர் எச்சரிக்கையைக் கேட்டிருந்தால் தட்டுங்கள்", // TODO(ta-review)
 
     "warn.pothole": "முன்னால் குழி", // TODO(ta-review)
     "warn.speedbreaker": "முன்னால் வேகத்தடை", // TODO(ta-review)

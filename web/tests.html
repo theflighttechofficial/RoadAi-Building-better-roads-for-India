@@ -13,14 +13,14 @@
 <body>
 <main class="wrap">
   <h1>Browser tests</h1>
-  <p class="muted">Runs the JS mirrors (bumpdetector.js, warner.js) on the same fixtures as pytest
+  <p class="muted">Runs the JS mirrors (bumpdetector.js, warner.js incl. clean passes) on the same fixtures as pytest
     (tests/fixtures/). Every row must say OK. Run with the server: http://localhost:8000/tests.html</p>
   <p id="summary"></p>
   <table class="table"><thead><tr><th>Suite</th><th>Case</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
 </main>
 <script type="module">
 import { detect } from "./js/bumpdetector.js";
-import { replay, warnDistance, params } from "./js/warner.js";
+import { replay, warnDistance, params, cleanPasses } from "./js/warner.js";
 
 const rows = document.getElementById("rows");
 let pass = 0, fail = 0;
@@ -59,6 +59,12 @@ for (const row of warn.distance_table) {
 for (const c of warn.cases) {
   const err = same(replay(c.fixes, c.hazards, c.lang, warn.params), c.expected);
   report("warn", c.name, !err, err);
+}
+
+const cp = await (await fetch("/fixtures/cleanpass_cases.json")).json();
+for (const c of cp.cases) {
+  const err = same(cleanPasses(c.fixes, c.bumps, c.hazards, cp.params), c.expected);
+  report("clean pass", c.name, !err, err);
 }
 
 document.getElementById("summary").innerHTML =

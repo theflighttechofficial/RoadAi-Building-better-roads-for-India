@@ -8,6 +8,7 @@ session ids and hazard numbers, never personal data; query strings are not logge
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -23,11 +24,11 @@ from sqlmodel import Session, func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from bumpahead import config
-from bumpahead.db import Hazard, get_engine, init_db
+from bumpahead.db import Hazard, UploadStat, get_engine, init_db
 
 log = logging.getLogger("bumpahead.http")
 
-ERROR_CODES = {400: "bad_request", 404: "not_found", 405: "method_not_allowed",
+ERROR_CODES = {400: "bad_request", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
                413: "too_large", 422: "invalid_input", 500: "server_error"}
 
 
@@ -58,9 +59,27 @@ def _install_error_handlers(app: FastAPI) -> None:
         msg = f"{where}: {first.get('msg', 'invalid input')}" if where else "invalid input"
         return JSONResponse(error_body(422, msg), status_code=422)
 
+    @app.exception_handler(PermissionError)
+    async def consent_error(request: Request, exc: PermissionError) -> JSONResponse:
+        return JSONResponse(error_body(403, str(exc)), status_code=403)
+
     @app.exception_handler(ValueError)
     async def value_error(request: Request, exc: ValueError) -> JSONResponse:
         return JSONResponse(error_body(422, str(exc)), status_code=422)
+
+
+UPLOAD_PATH = re.compile(r"^/api/sessions/([A-Za-z0-9_-]{8,64})/([a-z_]+)$")
+
+
+def _record_upload(app: FastAPI, request: Request) -> None:
+    """Store the body size of a successful session upload (for eval_data_cost)."""
+    m = UPLOAD_PATH.match(request.url.path)
+    size = request.headers.get("content-length", "")
+    if request.method != "POST" or not m or not size.isdigit():
+        return
+    with Session(get_engine(app.state.db_path)) as s:
+        s.add(UploadStat(session_id=m.group(1), kind=m.group(2), bytes=int(size), t=time.time()))
+        s.commit()
 
 
 def _install_logging(app: FastAPI) -> None:
@@ -70,6 +89,8 @@ def _install_logging(app: FastAPI) -> None:
         response = await call_next(request)
         ms = (time.perf_counter() - start) * 1000
         log.info("%s %s %d %.1fms", request.method, request.url.path, response.status_code, ms)
+        if response.status_code < 400:
+            _record_upload(app, request)
         return response
 
 
@@ -86,7 +107,7 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     _install_logging(app)
     if config.CORS_ORIGINS:  # off by default; set BUMPAHEAD_CORS for a tunnel host
         app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
-                           allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                           allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
 
     @app.get("/api/config")
     def api_config() -> dict[str, object]:
@@ -106,9 +127,11 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
                     "db": f"error: {type(exc).__name__}", "hazards": None}
 
     # Routers are imported here so the module has no import cycle with get_db.
-    from bumpahead.server.routes import hazards, media, report, sessions, stats
+    from bumpahead.server.routes import devices, feed, hazards, media, report, sessions, stats
 
     app.include_router(sessions.router)
+    app.include_router(devices.router)
+    app.include_router(feed.router)
     app.include_router(hazards.router)
     app.include_router(report.router)
     app.include_router(media.router)

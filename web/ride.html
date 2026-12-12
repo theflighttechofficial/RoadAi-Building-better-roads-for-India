@@ -8,6 +8,7 @@
   <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#14161A">
+  <meta name="color-scheme" content="dark">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
@@ -40,16 +41,37 @@
     #status .icon { width: 36px; height: 36px; }
     #status[data-kind="alert"] { background: var(--amber); color: var(--amber-ink); border-color: var(--amber-ink); }
     #status[data-kind="problem"] { border-color: var(--danger-ui); }
-    #mark { flex: 1 0 40vh; min-height: 40vh; font-size: 3.4rem; letter-spacing: .06em; flex-direction: column;
-      background: var(--surface-2); color: var(--text); border: 4px solid var(--amber); border-radius: 28px; }
-    #mark small { font-size: var(--fs-lg); letter-spacing: 0; font-weight: 400; color: var(--muted); }
-    #mark:active, #mark.hit { background: var(--amber); color: var(--amber-ink); }
-    #mark:active small, #mark.hit small { color: var(--amber-ink); }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-    .stats div { background: var(--surface); border-radius: var(--radius); padding: var(--s2) var(--s3);
-      color: var(--muted); font-size: var(--fs-sm); }
-    .stats b { display: block; color: var(--text); font-size: var(--fs-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
-    #stop { min-height: 72px; font-size: var(--fs-xl); }
+    /* Three marker buttons for the pillion, in the bottom half. Each is at least 25% of the
+       screen height: POTHOLE across the top row, SPEED BREAKER and OTHER below it. */
+    #marks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: auto; }
+    .mk { min-height: 25vh; min-height: 25dvh; flex-direction: column; gap: var(--s1); padding: var(--s2);
+      font-size: clamp(1.4rem, 7vw, 2.6rem); letter-spacing: .04em; line-height: 1.05;
+      background: var(--surface-2); color: var(--text); border: 4px solid var(--amber); border-radius: 24px; }
+    .mk small { font-size: var(--fs-sm); letter-spacing: 0; font-weight: 400; color: var(--muted); }
+    .mk.wide { grid-column: 1 / -1; }
+    .mk:active, .mk.hit { background: var(--amber); color: var(--amber-ink); }
+    .mk:active small, .mk.hit small { color: var(--amber-ink); }
+    #marks-hint { grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+    /* HEARD: shown for HEARD_WINDOW_S after a played warning, in place of the stats and Stop. */
+    #heard { flex: 1 1 auto; min-height: 120px; flex-direction: column; font-size: clamp(2.2rem, 11vw, 3.6rem);
+      background: var(--retired); color: #fff; border: 4px solid #fff; border-radius: 24px; }
+    #heard small { font-size: var(--fs-sm); font-weight: 400; }
+    #heard.hit { background: #fff; color: var(--retired); }
+    #run.heard-on .stats, #run.heard-on #stop { display: none; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s1); }
+    .stats div { background: var(--surface); border-radius: var(--radius); padding: var(--s1) var(--s2);
+      color: var(--muted); font-size: var(--fs-xs); }
+    .stats b { display: block; color: var(--text); font-size: var(--fs-lg); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    #stop { min-height: 60px; font-size: var(--fs-lg); }
+    /* Consent screen */
+    .consent-opt { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); margin: var(--s3) 0;
+      border: 2px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+    .consent-opt:has(input:checked) { border-color: var(--amber); }
+    .consent-opt input { width: 28px; height: 28px; flex: none; margin-top: 2px; }
+    .consent-opt b { display: block; font-size: var(--fs-lg); }
+    #consent-go { min-height: var(--touch-ride); width: 100%; }
+    .level { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .level p { flex: 1; margin: 0; }
 
     /* Full-screen amber flash on a warning. pointer-events: none so MARK still works. */
     #flash { position: fixed; inset: 0; z-index: 1500; display: none; place-items: center; pointer-events: none;
@@ -70,8 +92,28 @@
   </style>
 </head>
 <body>
+  <!-- Screen 0: first run. What this phone shares (docs/privacy.md). Versioned. -->
+  <section id="consent" class="screen" aria-labelledby="consent-title">
+    <header class="topbar">
+      <a class="logo" href="./"><img src="img/logo.svg" alt="" width="34" height="34">BumpAhead</a>
+      <div class="lang-toggle" role="group" aria-label="Language" data-i18n="lang.label" data-i18n-attr="aria-label" style="margin-left:auto">
+        <button type="button" data-lang="en" lang="en">EN</button>
+        <button type="button" data-lang="ta" lang="ta">தமிழ்</button>
+      </div>
+    </header>
+    <h1 id="consent-title" data-i18n="consent.title">Choose what this phone shares</h1>
+    <p data-i18n="consent.intro">BumpAhead never asks for a name, phone number or account.</p>
+    <label class="consent-opt"><input type="radio" name="consent" value="rider" checked>
+      <span><b data-i18n="consent.rider.title">Rider (recommended)</b><span data-i18n="consent.rider.body"></span></span></label>
+    <label class="consent-opt"><input type="radio" name="consent" value="trial">
+      <span><b data-i18n="consent.trial.title">Field-trial participant</b><span data-i18n="consent.trial.body"></span></span></label>
+    <p class="muted" id="consent-keep"></p>
+    <button id="consent-go" class="btn btn-huge" data-i18n="consent.continue">Continue</button>
+    <p class="muted small" id="consent-version"></p>
+  </section>
+
   <!-- Screen 1: set everything before riding -->
-  <section id="setup" class="screen on" aria-labelledby="setup-title">
+  <section id="setup" class="screen" aria-labelledby="setup-title">
     <header class="topbar">
       <a class="logo" href="./"><img src="img/logo.svg" alt="" width="34" height="34">BumpAhead</a>
       <div class="lang-toggle" role="group" aria-label="Language" data-i18n="lang.label" data-i18n-attr="aria-label" style="margin-left:auto">
@@ -81,6 +123,10 @@
     </header>
     <h1 id="setup-title" data-i18n="ride.title">Ride</h1>
     <p class="muted" data-i18n="ride.intro">Set everything here before you ride. Never touch the phone while moving.</p>
+    <div class="card level">
+      <p><span class="muted" data-i18n="ride.level.label">Data shared</span><br><b id="level-text"></b></p>
+      <button type="button" id="level-change" class="btn btn-secondary btn-small" data-i18n="ride.level.change">Change</button>
+    </div>
 
     <fieldset>
       <legend><span class="sign" data-i18n="ride.check.title">Before you ride</span></legend>
@@ -113,6 +159,7 @@
         <legend data-i18n="ride.conditions">Conditions</legend>
         <label class="opt"><input type="checkbox" id="raining"> <span data-i18n="ride.raining">Raining now</span></label>
         <label class="opt"><input type="checkbox" id="camera"> <span data-i18n="ride.camera">Record video (collect mode, rear camera)</span></label>
+        <p id="trial-note" class="muted small" data-i18n="ride.collect.trial" hidden>Collect mode and video need the field-trial level.</p>
       </fieldset>
     </div>
 
@@ -120,12 +167,14 @@
     <p id="start-hint" class="muted small" data-i18n="ride.start.blocked">Tick the three checks above to start.</p>
     <button id="start" class="btn btn-huge" disabled><svg class="icon" aria-hidden="true"><use href="icons.svg#i-ride"/></svg><span data-i18n="ride.start">Start ride</span></button>
     <p id="pending-note" class="muted small" aria-live="polite"></p>
+    <p><button type="button" id="delete-data" class="btn btn-ghost btn-small"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-close"/></svg><span data-i18n="ride.delete">Delete my data</span></button></p>
+    <p id="delete-note" class="muted small" aria-live="polite"></p>
   </section>
 
-  <!-- Screen 2: riding. Large targets only. MARK is for the pillion. -->
+  <!-- Screen 2: riding. Large targets only. The marker buttons and HEARD are for the pillion. -->
   <section id="run" aria-label="Riding">
     <div id="status" data-kind="ok"><span id="status-text">Riding safely</span></div>
-    <button id="mark" class="btn"><span data-i18n="ride.mark">MARK</span><small data-i18n="ride.mark.hint">Pillion: tap at each pothole</small></button>
+    <button id="heard" class="btn" hidden><span data-i18n="ride.heard">HEARD</span><small data-i18n="ride.heard.hint">Pillion: tap if the rider heard the warning</small></button>
     <div class="stats">
       <div><span data-i18n="ride.stat.gps">GPS</span> <b id="s-acc">–</b></div>
       <div><span data-i18n="ride.stat.speed">Speed</span> <b id="s-speed">–</b></div>
@@ -135,6 +184,12 @@
       <div><span data-i18n="ride.stat.queue">To send</span> <b id="s-queue">0</b></div>
     </div>
     <button id="stop" class="btn btn-secondary" data-i18n="ride.stop">Stop</button>
+    <div id="marks">
+      <p id="marks-hint" data-i18n="ride.mark.hint">Pillion: tap at each hazard</p>
+      <button class="btn mk wide" data-type="pothole"><span data-i18n="ride.mark.pothole">POTHOLE</span></button>
+      <button class="btn mk" data-type="speed_breaker"><span data-i18n="ride.mark.breaker">SPEED BREAKER</span></button>
+      <button class="btn mk" data-type="other"><span data-i18n="ride.mark.other">OTHER</span><small data-i18n="ride.mark.other.hint">Manhole, joint, rough patch</small></button>
+    </div>
   </section>
 
   <div id="flash" aria-hidden="true">
@@ -173,9 +228,9 @@
 <script type="module">
 import { getConfig, getHazards } from "./js/api.js";
 import { BumpDetector } from "./js/bumpdetector.js";
-import { Warner } from "./js/warner.js";
+import { CleanPasser, Warner } from "./js/warner.js";
 import { Sensors, ScreenLock, requestMotionPermission } from "./js/sensors.js";
-import { deviceId, enqueue, flush, pendingCount, saveHazards, loadHazards } from "./js/store.js";
+import { deleteMyData, deviceId, enqueue, flush, pendingCount, saveHazards, loadHazards } from "./js/store.js";
 import { haversineM } from "./js/geo.js";
 import * as audio from "./js/audio.js";
 import { registerPwa } from "./js/pwa.js";
@@ -183,18 +238,23 @@ import { t } from "./js/i18n.js";
 import { icon, mountI18n } from "./js/ui.js";
 
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = "0.2.0";
+const APP_VERSION = "0.3.0";
+const CONSENT_KEY = "bumpahead.consent";
+// Used only before the server's config has ever been loaded on this phone.
+const FALLBACK = { CONSENT_VERSION: "1", RETENTION_DAYS: 30, HEARD_WINDOW_S: 10 };
 
 // --- Ride state (the only global state in the web app) -----------------------------------
 const ride = {
-  cfg: null, id: null, mode: "ride", voice: "ta", raining: false,
-  detector: null, warner: null, sensors: null, lock: new ScreenLock(), statusTimer: null,
-  lastFix: null, lastFixAt: 0, lastTrackT: -Infinity,
-  buf: { track: [], events: [], markers: [], warnings: [] },   // waiting for the next upload
-  all: { track: [], events: [], markers: [], warnings: [] },   // kept for "Download ride data"
+  cfg: null, id: null, mode: "ride", voice: "ta", raining: false, consent: null,
+  detector: null, warner: null, passer: null, sensors: null, lock: new ScreenLock(), statusTimer: null,
+  lastFix: null, lastFixAt: 0, lastTrackT: -Infinity, distanceM: 0,
+  buf: { track: [], events: [], markers: [], warnings: [], clean_passes: [] },   // waiting for the next upload
+  all: { track: [], events: [], markers: [], warnings: [], clean_passes: [] },   // kept for "Download ride data"
   motion: [], motionSeq: 0, recorder: null, videoChunks: [], videoSeq: 0,
   session: null, timers: [], stopArmed: null, alertUntil: 0,
+  heardRow: null, heardTimer: null,   // the played warning the HEARD button refers to
 };
+const trial = () => ride.consent && ride.consent.level === "trial";
 
 const pick = (name) => document.querySelector(`input[name=${name}]:checked`).value;
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
@@ -224,14 +284,17 @@ function refreshStatus() {
 }
 
 // --- Uploads -------------------------------------------------------------------------------
+// Rider level never uploads the track or raw motion (docs/privacy.md). The track is still kept
+// on the phone for the clean-pass rule, the distance and "Download ride data".
 async function uploadTick() {
-  for (const kind of ["track", "events", "markers", "warnings"]) {
+  for (const kind of ["track", "events", "markers", "warnings", "clean_passes"]) {
+    if (kind === "track" && !trial()) { ride.buf.track = []; continue; }
     if (ride.buf[kind].length) {
       await enqueue(ride.id, kind, ride.buf[kind]);
       ride.buf[kind] = [];
     }
   }
-  if (ride.motion.length) {
+  if (ride.motion.length && trial()) {
     await enqueue(ride.id, "motion", { seq: ride.motionSeq++, samples: ride.motion });
     ride.motion = [];
   }
@@ -241,9 +304,10 @@ async function uploadTick() {
 
 // --- Sensors ---------------------------------------------------------------------------------
 function onMotion(t_, ax, ay, az) {
-  if (ride.mode === "collect") ride.motion.push([r4(t_), r4(ax), r4(ay), r4(az)]);
+  if (ride.mode === "collect" && trial()) ride.motion.push([r4(t_), r4(ax), r4(ay), r4(az)]);
   for (const ev of ride.detector.addMotion(t_, ax, ay, az)) {
     record("events", ev);
+    if (ride.passer) ride.passer.addBump(ev.lat, ev.lon);
     $("s-events").textContent = ride.all.events.length;
   }
 }
@@ -268,19 +332,52 @@ function showWarning(w) {
   ride.statusTimer = setTimeout(() => { f.classList.remove("on"); refreshStatus(); }, 4000);
 }
 
+// HEARD: after a played warning the pillion may tap HEARD (they ask the rider). The warning row
+// is held for HEARD_WINDOW_S, then recorded with heard = true, or null if nobody tapped
+// (unknown, never "false"). A newer warning closes the window of the older one.
+function closeHeard() {
+  clearTimeout(ride.heardTimer);
+  if (ride.heardRow) {
+    record("warnings", ride.heardRow);
+    ride.heardRow = null;
+  }
+  $("heard").hidden = true;
+  $("heard").classList.remove("hit");
+  $("run").classList.remove("heard-on");
+}
+
+function openHeard(row) {
+  closeHeard();
+  ride.heardRow = row;
+  $("heard").hidden = false;
+  $("run").classList.add("heard-on");
+  ride.heardTimer = setTimeout(closeHeard, (ride.cfg.HEARD_WINDOW_S || FALLBACK.HEARD_WINDOW_S) * 1000);
+}
+
+function heard() {
+  if (!ride.heardRow) return;
+  ride.heardRow.heard = true;
+  $("heard").classList.add("hit");
+  audio.buzz(60);
+  setTimeout(closeHeard, 400);
+}
+
 function onWarnings(list) {
   for (const w of list) {
     const played = ride.mode === "ride";
-    record("warnings", {
+    const row = {
       t: w.t, hazard_id: w.hazard_id, distance_m: w.distance_m, speed_mps: w.speed_mps,
-      played, lat: w.lat, lon: w.lon,
-    });
-    $("s-warn").textContent = ride.all.warnings.length;
+      played, lat: w.lat, lon: w.lon, heard: null,
+    };
     if (played) {                                // ride_control: logged, never shown or played
+      openHeard(row);
       audio.play(w.clips);
       audio.buzz(200);
       showWarning(w);
+    } else {
+      record("warnings", row);
     }
+    $("s-warn").textContent = ride.all.warnings.length + (ride.heardRow ? 1 : 0);
   }
 }
 
@@ -288,9 +385,11 @@ async function syncHazards() {
   const f = ride.lastFix;
   const bbox = f ? [f.lat - 0.1, f.lon - 0.1, f.lat + 0.1, f.lon + 0.1] : null;  // about 11 km
   try {
-    const list = await getHazards(bbox);
+    // Candidates too: the phone reports clean passes over them. The warner keeps confirmed only.
+    const list = await getHazards(bbox, "candidate,confirmed");
     await saveHazards(list);
     ride.warner.setHazards(list);
+    ride.passer.setHazards(list);
   } catch {
     // Offline: keep warning from the cached list.
   }
@@ -302,8 +401,12 @@ function onGps(fix) {
   ride.detector.addGps(fix);
   if (ride.warner) onWarnings(ride.warner.update(fix));
   if (fix.t - ride.lastTrackT >= 1 / ride.cfg.TRACK_HZ - 1e-6) {
+    const prev = ride.all.track[ride.all.track.length - 1];
+    if (prev) ride.distanceM += haversineM(prev.lat, prev.lon, fix.lat, fix.lon);
     record("track", fix);
     ride.lastTrackT = fix.t;
+    // Same 1 Hz fixes as the server's track rule, so both paths agree.
+    if (ride.passer) for (const cp of ride.passer.update(fix)) record("clean_passes", cp);
   }
   $("s-acc").textContent = fix.accuracy_m == null ? "–" : `${Math.round(fix.accuracy_m)} m`;
   $("s-speed").textContent = fix.speed_mps == null ? "–" : `${Math.round(fix.speed_mps * 3.6)}`;
@@ -354,12 +457,15 @@ async function start() {
     await Promise.all([motionOk, audioOk]);
     ride.cfg = await getConfig().catch(() => { throw Object.assign(new Error("config"), { code: "config" }); });
     ride.mode = pick("mode");
+    if (ride.mode === "collect" && !trial()) ride.mode = "ride";
     ride.voice = pick("voice");
     ride.raining = $("raining").checked;
     ride.id = crypto.randomUUID();
     ride.detector = new BumpDetector(ride.cfg);
     if (ride.mode !== "collect") {
-      ride.warner = new Warner(await loadHazards().catch(() => []), ride.voice, ride.cfg);
+      const cached = await loadHazards().catch(() => []);
+      ride.warner = new Warner(cached, ride.voice, ride.cfg);
+      ride.passer = new CleanPasser(cached, ride.cfg);
       syncHazards();
       ride.timers.push(setInterval(syncHazards, ride.cfg.HAZARD_SYNC_S * 1000));
       const clips = [];
@@ -371,7 +477,7 @@ async function start() {
     }
 
     let videoStartedAt = null;
-    if ($("camera").checked && ride.mode === "collect") {
+    if ($("camera").checked && ride.mode === "collect" && trial()) {
       ride.recorder = await startCamera();
       videoStartedAt = Date.now() / 1000;
       ride.recorder.start(10_000);              // one chunk every 10 s
@@ -380,6 +486,7 @@ async function start() {
     ride.session = {
       id: ride.id, device_id: deviceId(), mode: ride.mode, lang: ride.voice, raining: ride.raining,
       started_at: Date.now() / 1000, app_version: APP_VERSION, video_started_at: videoStartedAt,
+      consent: ride.consent.level, consent_version: ride.consent.version,
     };
     await enqueue(ride.id, "session", ride.session);
 
@@ -398,12 +505,13 @@ async function start() {
   }
 }
 
-function mark() {
+function mark(e) {
+  const btn = e.currentTarget;
   const f = ride.lastFix;
-  record("markers", { t: Date.now() / 1000, lat: f ? f.lat : null, lon: f ? f.lon : null });
+  record("markers", { t: Date.now() / 1000, lat: f ? f.lat : null, lon: f ? f.lon : null, type: btn.dataset.type });
   $("s-marks").textContent = ride.all.markers.length;
-  $("mark").classList.add("hit");
-  setTimeout(() => $("mark").classList.remove("hit"), 250);
+  btn.classList.add("hit");
+  setTimeout(() => btn.classList.remove("hit"), 250);
   audio.buzz(60);
 }
 
@@ -423,7 +531,12 @@ async function stop() {
   ride.timers.forEach(clearInterval);
   ride.sensors.stop();
   ride.sensors = null;
-  for (const ev of ride.detector.flush()) record("events", ev);
+  for (const ev of ride.detector.flush()) {
+    record("events", ev);
+    if (ride.passer) ride.passer.addBump(ev.lat, ev.lon);
+  }
+  if (ride.passer) for (const cp of ride.passer.finish()) record("clean_passes", cp);
+  closeHeard();
   if (ride.recorder && ride.recorder.state !== "inactive") {
     await new Promise((res) => { ride.recorder.onstop = res; ride.recorder.stop(); });
     ride.recorder.stream.getTracks().forEach((tr) => tr.stop());
@@ -432,7 +545,7 @@ async function stop() {
   const endedAt = Date.now() / 1000;
   ride.session.ended_at = endedAt;
   await uploadTick();
-  await enqueue(ride.id, "finish", { ended_at: endedAt });
+  await enqueue(ride.id, "finish", { ended_at: endedAt, distance_m: Math.round(ride.distanceM) });
   await flush();
   showDone();
 }
@@ -446,8 +559,7 @@ async function showDone() {
   $("run").classList.remove("on");
   $("done").classList.add("on");
   const tr = ride.all.track;
-  let m = 0;
-  for (let i = 1; i < tr.length; i++) m += haversineM(tr[i - 1].lat, tr[i - 1].lon, tr[i].lat, tr[i].lon);
+  const m = ride.distanceM;
   const secs = Math.round(ride.session.ended_at - ride.session.started_at);
   $("d-time").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   $("d-km").textContent = `${(m / 1000).toFixed(1)} km`;
@@ -465,6 +577,67 @@ async function showDone() {
     $("dl-video").download = `bumpahead-${ride.id}.webm`;
   }
 }
+
+// --- Consent level (first run, versioned) -------------------------------------------------------
+function loadConsent(version) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CONSENT_KEY));
+    return c && c.version === version && ["rider", "trial"].includes(c.level) ? c : null;
+  } catch { return null; }
+}
+
+function showLevel() {
+  $("level-text").textContent = t(trial() ? "ride.level.trial" : "ride.level.rider");
+  const collect = document.querySelector("input[name=mode][value=collect]");
+  collect.disabled = !trial();
+  $("camera").disabled = !trial();
+  if (!trial()) {
+    $("camera").checked = false;
+    if (collect.checked) document.querySelector("input[name=mode][value=ride]").checked = true;
+  }
+  $("trial-note").hidden = trial();
+}
+
+function showScreen(id) {
+  for (const sc of document.querySelectorAll(".screen")) sc.classList.toggle("on", sc.id === id);
+}
+
+function askConsent(version, days) {
+  $("consent-keep").textContent = t("consent.keep", { days });
+  $("consent-version").textContent = t("consent.version", { v: version });
+  if (ride.consent) document.querySelector(`input[name=consent][value=${ride.consent.level}]`).checked = true;
+  showScreen("consent");
+  $("consent-go").onclick = () => {
+    ride.consent = { level: pick("consent"), version, at: Date.now() / 1000 };
+    localStorage.setItem(CONSENT_KEY, JSON.stringify(ride.consent));
+    showLevel();
+    showScreen("setup");
+  };
+}
+
+async function bootConsent() {
+  const cfg = await getConfig().catch(() => FALLBACK);
+  const version = cfg.CONSENT_VERSION || FALLBACK.CONSENT_VERSION;
+  const days = cfg.RETENTION_DAYS || FALLBACK.RETENTION_DAYS;
+  ride.consent = loadConsent(version);
+  $("level-change").onclick = () => askConsent(version, days);
+  if (ride.consent) {
+    showLevel();
+    showScreen("setup");
+  } else {
+    askConsent(version, days);
+  }
+}
+
+$("delete-data").addEventListener("click", async () => {
+  if (!confirm(t("ride.delete.confirm"))) return;
+  try {
+    const res = await deleteMyData();
+    $("delete-note").textContent = t("ride.delete.done", { n: res.sessions });
+  } catch (err) {
+    $("delete-note").textContent = t("ride.delete.fail", { msg: err.message });
+  }
+});
 
 // --- Pre-ride checklist ----------------------------------------------------------------------
 function autoCheck(id, ok) { $(id).dataset.ok = String(ok); $(id).querySelector("use").setAttribute("href", `icons.svg#i-${ok ? "check" : "close"}`); }
@@ -485,12 +658,15 @@ $("test-voice").addEventListener("click", async () => {
   audio.play([`${pick("voice")}_pothole`]);
 });
 $("start").addEventListener("click", start);
-$("mark").addEventListener("click", mark);
+document.querySelectorAll(".mk").forEach((b) => b.addEventListener("click", mark));
+$("heard").addEventListener("click", heard);
 $("stop").addEventListener("click", stop);
 $("send-now").addEventListener("click", async () => { await flush(); await updateUploadNote(); });
 
 mountI18n();
 checklist();
+bootConsent();
+addEventListener("langchange", () => { if (ride.consent) showLevel(); });
 registerPwa({ quiet: () => ride.sensors !== null });  // never show the toast mid-ride
 
 // Older rides may still have data waiting: try to send it now.

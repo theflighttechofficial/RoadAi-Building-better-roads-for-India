@@ -1,0 +1,5 @@
+type,data_source,markers,tp,fn,recall,share_of_events
+pothole,synthetic,25,18,7,0.72,0.72
+speed_breaker,synthetic,0,0,0,,0.0
+other,synthetic,5,5,0,1.0,0.2
+unmarked,synthetic,0,0,0,,0.08

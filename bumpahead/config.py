@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 
 # --- Paths -----------------------------------------------------------------------------------
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -49,6 +49,12 @@ GPS_MAX_AGE_S = 5.0  # chosen: a GPS fix older than this does not open the speed
 UPLOAD_INTERVAL_S = 30  # chosen
 TRACK_HZ = 1.0  # chosen: track points are downsampled to 1 Hz
 PRIVACY_TRIM_M = 200.0  # chosen: drop track points within 200 m of session start and end
+# Consent levels (ADDENDUM_C change 6, docs/privacy.md). Bump the version whenever the consent
+# text changes, so phones ask again.
+CONSENT_LEVELS = ["rider", "trial"]
+CONSENT_VERSION = "1"
+# chosen: `bumpahead purge` default. Raw tracks, motion and video older than this are deleted.
+RETENTION_DAYS = 30
 
 # --- Hazard rebuild (PLAN 6.3) --------------------------------------------------------------
 CLUSTER_EPS_M = 12.0  # chosen: DBSCAN radius; covers typical phone GPS error (5-10 m)
@@ -86,6 +92,13 @@ WARN_COOLDOWN_S = 60.0  # chosen: do not repeat a warning for the same hazard wi
 SIDE_BAND_M = 1.5  # chosen: cross-track offset beyond +/- this is left/right, else centre
 SIDE_MAX_ACCURACY_M = 8.0  # chosen: no side hint when GPS accuracy is worse than this
 HAZARD_SYNC_S = 120  # chosen: phone refreshes hazards every 2 minutes
+HEARD_WINDOW_S = 10  # ADDENDUM_C: HEARD button stays up this long after a played warning
+
+# --- Hazard type from pillion markers (ADDENDUM_C change 2) ----------------------------------
+MARKER_TYPES = ["pothole", "speed_breaker", "other"]
+MARKER_HAZARD_M = 15.0  # chosen: a marker within this distance of a hazard votes on its type
+# Camera label -> hazard type when no marker votes. crack is a rough surface: "other".
+TYPE_FROM_LABEL = {"pothole": "pothole", "speed_breaker": "speed_breaker", "crack": "other"}
 
 # --- Camera verification (PLAN 6.7) ---------------------------------------------------------
 VERIFY_FRAME_OFFSETS_S = (-0.8, -0.55, -0.3, -0.05, 0.2)  # chosen: 5 frames, t-0.8 .. t+0.2 s
@@ -95,6 +108,21 @@ VERIFY_WEIGHTS = Path(os.environ.get("BUMPAHEAD_WEIGHTS",
 # Camera model classes. RDD2022 D00/D10/D20 are merged into "crack", D40 is "pothole" (PLAN 6.7).
 # speed_breaker is only added if enough Chennai frames get labelled.
 CAMERA_CLASSES = ["pothole", "crack"]
+
+# --- Open feed and city outputs (ADDENDUM_C changes 3 and 4) ---------------------------------
+FEED_SCHEMA_VERSION = "1"
+FEED_LICENCE = ""  # ASK owner: suggested "CC BY 4.0"; empty until decided
+WARD_BOUNDARIES = DATA_DIR / "boundaries" / "gcc_wards.geojson"  # optional, owner supplies
+GRID_CELL_M = 1000.0  # chosen: fix-first list groups by 1 km cells when no ward file exists
+# Greater Chennai Corporation contact for "Send to the city". Empty until the owner checks them
+# on GCC's official site. Never fill these from memory.
+CITY_WHATSAPP = ""  # digits with country code, e.g. 91XXXXXXXXXX
+CITY_X_HANDLE = ""  # without @
+
+# --- Crash cross-check (ADDENDUM_C change 5) ---------------------------------------------------
+CRASH_CLUSTER_EPS_M = 100.0  # ADDENDUM_C: DBSCAN radius for recorded crash points
+CRASH_CLUSTER_MIN = 2  # chosen: at least two crashes make a cluster
+CRASH_NEAR_M = 100.0  # chosen: a hazard this close to a clustered crash point is flagged
 
 # --- Evaluation (PLAN 7) --------------------------------------------------------------------
 MARKER_MATCH_S = 1.5  # chosen: E1 event-to-marker match window
@@ -114,6 +142,12 @@ CALIBRATE_K_MAD = [3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0]
 SYNTHETIC_APP_VERSION = "synthetic-demo"  # app_version stamped on generated rides
 FALSE_WARN_RADIUS_M = 15.0  # chosen: E4 a warning with no logged pothole within this is false
 APPROACH_WINDOW_M = 50.0  # chosen: E5 approach speed measured over the 50 m before a hazard
+HARD_JOLT_PEAK = 12.0  # calibrate: E5 a bump event with peak >= this (m/s^2) is a hard jolt
+HARD_JOLT_RADIUS_M = 15.0  # ADDENDUM_C: hard jolts counted within 15 m of a confirmed hazard
+# Mobile data price for the rupee cost per km (eval_data_cost). Source: docs/evidence.md row
+# "Mobile data price" (TRAI Annual Report 2024-25, Table 5). verified: no -- the owner checks it.
+DATA_PRICE_INR_PER_GB = 9.11
+DATA_PRICE_SOURCE = "TRAI Annual Report 2024-25, Table 5 (docs/evidence.md, verified: no)"
 
 # Names exported to the web app through GET /api/config.
 _PUBLIC = [
@@ -143,6 +177,16 @@ _PUBLIC = [
     "SIDE_BAND_M",
     "SIDE_MAX_ACCURACY_M",
     "HAZARD_SYNC_S",
+    "HEARD_WINDOW_S",
+    "RETENTION_DAYS",
+    "CLEAN_PASS_RADIUS_M",
+    "CLEAN_PASS_HEADING_DEG",
+    "CLEAN_PASS_NO_BUMP_M",
+    "CONSENT_LEVELS",
+    "CONSENT_VERSION",
+    "MARKER_TYPES",
+    "CITY_WHATSAPP",
+    "CITY_X_HANDLE",
     "NIGHT_FACTOR",
     "WET_FACTOR",
 ]

@@ -31,9 +31,9 @@ def B(items, batch_id=None):
     return {"batch_id": batch_id or str(uuid.uuid4()), "items": items}
 
 
-def _session(sid="sess-0001", mode="ride"):
+def _session(sid="sess-0001", mode="ride", consent="trial"):
     return {"id": sid, "device_id": "dev-abc", "mode": mode, "lang": "ta", "raining": False,
-            "started_at": T0, "app_version": "test"}
+            "started_at": T0, "app_version": "test", "consent": consent}
 
 
 def _track(n=60, speed=10.0):

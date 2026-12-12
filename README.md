@@ -1,8 +1,12 @@
-# BumpAhead: a pothole early-warning network for two-wheeler riders
+# BumpAhead: a rider-sourced hazard layer for two-wheeler riders
 
-BumpAhead turns the phones riders already carry into a pothole early-warning network. Phones feel
-potholes. The map confirms them across riders. Riders behind get a voice warning in Tamil or
-English early enough to slow down. The city gets a fix-first list ranked by danger to riders.
+> **BumpAhead — riders' phones feel potholes, warn the riders behind, and feed the city's existing
+> systems.**
+
+Phones on handlebar mounts feel potholes and speed breakers. The map confirms them across riders.
+Riders behind get a voice warning in Tamil or English early enough to slow down. The city gets a
+fix-first list ranked by danger to riders, and an open feed designed to plug into the systems it
+already runs. BumpAhead is not one more standalone app; no integration exists yet.
 
 ![Homepage](docs/screenshots/index-1440.png)
 
@@ -29,10 +33,19 @@ warning. Cities learn about potholes slowly, through complaints, so the same haz
 riders for weeks. Reporting apps need someone to stop and file a complaint, and give nothing back
 to the next rider.
 
-Evidence: TODO(cite): share of road deaths that were two-wheeler occupants and the pothole crash and
-death figures, verified against the MoRTH *Road Accidents in India* tables (table numbers to be
-quoted). Field evidence from our route: TODO(result) from `eval/field_log.csv` (N potholes on an
-X km route, depths, photos).
+**An honest impact case.** Potholes are a small recorded cause of road deaths (TODO(cite): MoRTH
+2024 figures, [docs/evidence.md](docs/evidence.md) E1–E2), and recording looks uneven between
+states. So BumpAhead does not rest its case on crash totals. It rests on two things:
+
+1. **Measured rider behaviour:** approach speed in the last 50 m before a hazard with warnings on
+   and off, hard jolts, and how often the rider heard the warning (E5, below).
+2. **The interior-road gap:** most of the pothole roads GCC counted after the 2026 rains were
+   interior roads, while the paid camera survey covers bus routes twice a year (TODO(cite):
+   evidence.md E3, E5). A survey vehicle sees a road twice a year. Riders see it every day, at
+   near-zero marginal cost.
+
+Speed breakers hit the same riders, so they are hazards too. Field evidence from our route:
+TODO(result) from `eval/field_log.csv` (N potholes on an X km route, depths, photos).
 
 ## 2. Solution overview
 
@@ -40,9 +53,9 @@ Three roles, one system:
 
 | Role | Who | What they get |
 |---|---|---|
-| Rider phone | Any two-wheeler rider with a handlebar mount | A web app (no install) that feels jolts and speaks a short warning before known hazards. The rider never touches it while moving |
+| Rider phone | Any two-wheeler rider with a handlebar mount | A web app (no install) that feels jolts and speaks a short warning before known hazards. The rider never touches it while moving. The pillion can mark POTHOLE, SPEED BREAKER or OTHER, and HEARD after a warning |
 | Hazard map | One small server | Jolts from many riders merged into hazards; confirmed by a second rider; retired when riders pass without a jolt |
-| City output | Ward engineers, fleet managers | A fix-first list ranked by danger to two-wheelers, with location, evidence and photo |
+| City output | Ward engineers, fleet managers | A fix-first list ranked by danger to two-wheelers (by ward or 1 km cell), a "Send to the city" message, and an open GeoJSON/CSV feed |
 
 An optional camera layer labels hazards (pothole or crack) and adds a photo, offline, from video
 recorded on some rides. Sensors find hazards; the camera explains them.
@@ -85,6 +98,31 @@ flowchart LR
 Details: [docs/architecture.md](docs/architecture.md), [docs/algorithms.md](docs/algorithms.md).
 Every threshold is in [`bumpahead/config.py`](bumpahead/config.py) with the reason for its value.
 
+### Designed to feed existing systems
+
+BumpAhead publishes confirmed hazards as open GeoJSON and CSV (`/api/feed/hazards.geojson`,
+`/api/feed/hazards.csv`; fields and licence in [docs/data-feed.md](docs/data-feed.md)).
+
+| System | Status |
+|---|---|
+| Greater Chennai Corporation complaint and repair workflow | Not integrated; format compatible via GeoJSON/CSV |
+| Namma Salai | Not integrated; format compatible via GeoJSON/CSV |
+| Navigation apps such as Mappls | Not integrated; format compatible via GeoJSON/CSV |
+| IIT Madras Integrated Road Safety Dashboard (hazard layer) | Not integrated; format compatible via GeoJSON/CSV |
+
+On the map, "Send to the city" builds a pre-filled WhatsApp, X or share-sheet message for one
+hazard. The person sends it; nothing is posted automatically. The city's WhatsApp number and X
+handle are empty until verified on GCC's official site (TODO(owner)).
+
+### Privacy by design
+
+Two consent levels, chosen on the phone's first-run screen. **Rider** (the default) sends only
+jolts, clean passes, marker taps and warnings: no route, no raw motion, no video. The phone works
+out clean passes itself. **Field-trial participant** (opt-in, for test rides) also sends the 1 Hz
+track (200 m trimmed at each end), raw motion and optional video. Raw data is purged after 30 days
+(`bumpahead purge`), and "Delete my data" removes everything one anonymous phone sent. No accounts,
+names or phone numbers anywhere. Details and the DPDP Act mapping: [docs/privacy.md](docs/privacy.md).
+
 ## 4. Setup and run
 
 Requirements: Python 3.11 or newer. Docker is optional. No Node, no build step.
@@ -124,8 +162,9 @@ labelled SYNTHETIC rides (`bumpahead seed-demo`), so the map, list and replay ca
 `https://<tunnel>/ride.html`. Step by step: [docs/phone-testing.md](docs/phone-testing.md).
 
 **Command line** (`bumpahead --help`): `init-db`, `import-session`, `import-sensorlogger`,
-`rebuild`, `calibrate --session ID`, `verify --session ID`, `eval [all|e1|e3|e4|e5]`, `report`,
-`seed-demo`, `serve`, `demo`. The camera model is trained on a GPU machine: [ml/HP_TRAINING.md](ml/HP_TRAINING.md).
+`rebuild`, `calibrate --session ID`, `verify --session ID`,
+`eval [all|e1|e3|e4|e5|cost|trial]`, `trial-summary`, `import-crashes PATH --source TEXT`,
+`purge --older-than DAYS`, `report`, `seed-demo`, `serve`, `demo`. The camera model is trained on a GPU machine: [ml/HP_TRAINING.md](ml/HP_TRAINING.md).
 
 ## 5. Data and components
 
@@ -145,8 +184,9 @@ Hardware per rider:
 | Rigid handlebar mount | TODO(cost): the price actually paid for the mount used in testing |
 | Earphone (optional, for noisy roads) | TODO(cost) |
 
-Server: one small virtual machine or a free hosting tier for a pilot corridor. A jolt is under
-100 bytes and a 1 Hz GPS track a few kB per km. Full credits: [CREDITS.md](CREDITS.md).
+Server: one small virtual machine or a free hosting tier for a pilot corridor. Data per km is
+measured, not claimed: Rider level TODO(result) kB per km, Field-trial level TODO(result) kB per km
+(`eval/results/data_cost.csv`, from real uploads). Full credits: [CREDITS.md](CREDITS.md).
 
 ## 6. Results
 
@@ -154,11 +194,12 @@ All numbers come from `eval/results/` (`make eval`). Protocols: [docs/evaluation
 
 | ID | Question | Result |
 |---|---|---|
-| E1 | Does the phone find the jolts the pillion marks? | Precision TODO(result), recall TODO(result), F1 TODO(result); N rides TODO(result), day vs night |
+| E5 | **Do warned riders slow down more?** (headline) | Last 50 m before a hazard, warnings on vs off: mean speed TODO(result) km/h lower, minimum speed TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards. Hard jolts per hazard TODO(result) on vs TODO(result) off. Heard rate TODO(result) of N TODO(result) warnings |
+| E1 | Does the phone find the jolts the pillion marks? | Precision TODO(result), recall TODO(result), F1 TODO(result); N rides TODO(result), day vs night; recall per type (pothole / speed breaker / other) TODO(result) |
 | E2 | Does the camera model label potholes and cracks? | mAP50 TODO(result) on RDD2022 India val; Chennai day / night / rain TODO(result); previous baseline TODO(result) |
 | E3 | Does the map match potholes measured on foot? | Found TODO(result) of N logged potholes; median position error TODO(result) m |
 | E4 | Do warnings come early enough? | Median lead time TODO(result) s at 30 / 40 / 50 km/h; false warnings per km TODO(result) |
-| E5 | Do warned riders slow down more? | Mean extra speed drop TODO(result) km/h, 95 % CI TODO(result), N TODO(result) hazards |
+| Trial | Who rode? | TODO(result) riders, TODO(result) km; TODO(result) hazards confirmed, TODO(result) by a second rider (`trial_summary.csv`) |
 
 ### Where it fails
 
@@ -169,13 +210,16 @@ Known limits, to be filled with numbers from the rides:
 - **GPS error** under flyovers, in narrow streets and near tall buildings: hazards shift by several
   metres and the left/right hint is dropped when accuracy is worse than 8 m. TODO(result) from E3.
 - **Loose mounts** shake and cause false jolts. A rigid mount is required. TODO(result) from E1.
-- **Speed breakers and potholes** both give jolts. Without the camera both are "pothole".
+- **Speed breakers and potholes** both give jolts. The pillion's marker type or the camera tells
+  them apart; with neither, a hazard is called a pothole. TODO(result) from `e1_by_type.csv`.
 - **First rider gets no warning:** a hazard needs two rides (or a confident camera label) to confirm.
 - **Rain:** TODO(result), or "not tested in rain" if no rain fell during testing.
 - **Night camera labels:** TODO(result) from the Chennai night split.
 - **Rural roads:** not tested.
 - **Scale of testing:** TODO(result) riders, TODO(result) phone models, one route in Chennai.
 - **Danger score** weights are a starting point, not fitted to crash data.
+- **Crash cross-check:** planned with eDAR crash data in a pilot (`bumpahead import-crashes`). Not
+  tested: no crash data has been imported, and BumpAhead never makes any up.
 
 ## 7. Demo and pitch links
 
@@ -185,19 +229,26 @@ Known limits, to be filled with numbers from the rides:
 
 ## 8. Team
 
-TODO(owner): names and who built what. Development tools, including Claude Code, are credited in
+TODO(owner): names and who built what (team limit: 4). Trial volunteers who rode on test days:
+TODO(owner), with their agreement. Development tools, including Claude Code, are credited in
 [CREDITS.md](CREDITS.md).
 
 ## Related work
 
 Phone-based pothole detection is known: Pothole Patrol (MIT, 2008), Nericell (Microsoft Research
-India, 2008) and Street Bump (City of Boston). BumpAhead adds speed-timed, direction-aware warnings
-back to riders, a map that heals itself from clean passes, and a measured behaviour test.
+India, 2008) and Street Bump (City of Boston, 2011–2014). Mappls gives pothole voice alerts
+(co-built with IIT Madras under a MoRTH MoU), and citizen reporting apps such as "RoadWatch"-style
+tools exist (TODO(cite): [docs/evidence.md](docs/evidence.md) E7–E9). BumpAhead adds: two-rider
+sensor confirmation; automatic expiry when riders pass without a jolt; direction-aware warnings
+timed to speed; ranking by danger to riders; a measured behaviour change; an open feed for
+existing systems; and privacy by design.
 More, with sources: [docs/related-work.md](docs/related-work.md).
 
 ## More
 
-[Pilot plan](docs/pilot-plan.md) · [Privacy and rider safety](docs/privacy-safety.md) ·
+[Pilot plan](docs/pilot-plan.md) · [Privacy](docs/privacy.md) ·
+[Privacy and rider safety](docs/privacy-safety.md) · [Data feed](docs/data-feed.md) ·
+[Evidence](docs/evidence.md) ·
 [Ride-day checklist](docs/ride-day.md) · [Design decisions](docs/decisions.md) · [Credits](CREDITS.md)
 
 ## Licence

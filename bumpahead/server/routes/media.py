@@ -34,6 +34,7 @@ async def add_video_chunk(sid: Sid, request: Request, seq: int = Query(ge=0, le=
     """
     if db.get(RideSession, sid) is None:
         raise HTTPException(404, "unknown session")
+    store.check_consent(db, sid, "video")  # Rider level never uploads video (403)
     limit = max_chunk_bytes()
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > limit:

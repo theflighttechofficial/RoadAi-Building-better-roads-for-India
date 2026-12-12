@@ -100,14 +100,17 @@ def _ride(speed_kmh, heading, seconds, t_start=0.0, accuracy=4.0, start_along=0.
 
 
 def _hazard(along, cross=0.0, heading=0.0, road_heading=0.0, hid=1, status="confirmed",
-            label=None):
+            label=None, type_=None):
     """Hazard `along` metres down the road and `cross` metres to the right of it."""
     th = math.radians(road_heading)
     east = along * math.sin(th) + cross * math.cos(th)
     north = along * math.cos(th) - cross * math.sin(th)
     lat, lon = offset_latlon(LAT0, LON0, east, north)
-    return {"id": hid, "lat": round(lat, 7), "lon": round(lon, 7), "heading_deg": heading,
-            "status": status, "label": label}
+    h = {"id": hid, "lat": round(lat, 7), "lon": round(lon, 7), "heading_deg": heading,
+         "status": status, "label": label}
+    if type_:
+        h["type"] = type_
+    return h
 
 
 WARN_CASES = [
@@ -134,6 +137,10 @@ WARN_CASES = [
      [_hazard(150, label="speed_breaker")], _ride(40, 0, 20), 1),
     ("east_heading_right_side", "Riding east, pothole 3 m to the right (south)", "en",
      [_hazard(150, cross=3, heading=90, road_heading=90)], _ride(40, 90, 20), 1),
+    ("marker_type_speed_breaker", "Pillion-marked speed breaker (type beats camera label)", "en",
+     [_hazard(150, label="pothole", type_="speed_breaker")], _ride(40, 0, 20), 1),
+    ("marker_type_other", "Pillion-marked other hazard uses the rough-road clip", "ta",
+     [_hazard(150, type_="other")], _ride(40, 0, 20), 1),
 ]
 
 
@@ -155,6 +162,65 @@ def main_warn() -> None:
     _write("warn_cases.json", out)
 
 
+# --- Clean-pass fixtures (phone CleanPasser vs server passes_cleanly) ---------------------------
+
+def _bump_at(along, cross=0.0, t=5.0):
+    h = _hazard(along, cross)
+    return {"t": T0 + t, "lat": h["lat"], "lon": h["lon"]}
+
+
+CLEANPASS_CASES = [
+    ("clean_through", "40 km/h north straight over a pothole, no jolt", [_hazard(100)],
+     _ride(40, 0, 20), [], [1]),
+    ("bump_at_hazard", "Jolt at the pothole: a hit, not a clean pass", [_hazard(100)],
+     _ride(40, 0, 20), [_bump_at(100, t=9)], []),
+    ("bump_far_away", "Jolt 60 m before the pothole does not count", [_hazard(100)],
+     _ride(40, 0, 20), [_bump_at(40, t=4)], [1]),
+    ("opposite_direction", "Pothole hit going south; rider goes north", [_hazard(100, heading=180)],
+     _ride(40, 0, 20), [], []),
+    ("too_slow", "5 km/h is below the speed gate", [_hazard(10)], _ride(5, 0, 20), [], []),
+    ("offset_5m", "Pothole 5 m right of the path is within 8 m", [_hazard(100, cross=5)],
+     _ride(40, 0, 20), [], [1]),
+    ("offset_12m", "Pothole 12 m right of the path is not passed", [_hazard(100, cross=12)],
+     _ride(40, 0, 20), [], []),
+    ("candidate_counts", "Candidate hazards collect clean passes too",
+     [_hazard(100, status="candidate")], _ride(40, 0, 20), [], [1]),
+    ("retired_ignored", "Retired hazards are not tracked on the phone",
+     [_hazard(100, status="retired")], _ride(40, 0, 20), [], None),
+    ("no_heading", "Hazard with no heading: any direction counts", [_hazard(100, heading=None)],
+     _ride(40, 180, 20, start_along=-200), [], [1]),
+    ("ride_ends_near", "Ride stops 5 m past the pothole: reported at finish", [_hazard(100)],
+     _ride(40, 0, 10, start_along=5), [], [1]),
+    ("two_hazards_one_hit", "Second pothole jolted, first passed cleanly",
+     [_hazard(60, hid=1), _hazard(140, hid=2)], _ride(40, 0, 20), [_bump_at(140, t=13)], [1]),
+]
+
+
+def main_cleanpass() -> None:
+    from types import SimpleNamespace
+
+    from bumpahead.hazards import _Draft, passes_cleanly
+    from bumpahead.warn import clean_pass_params, clean_passes
+
+    out = {"params": clean_pass_params(), "cases": []}
+    for name, desc, hazards, fixes, bumps, server_ids in CLEANPASS_CASES:
+        got = clean_passes(fixes, bumps, hazards)
+        phone_ids = sorted(c["hazard_id"] for c in got)
+        track = [SimpleNamespace(**f) for f in fixes]
+        bump_objs = [SimpleNamespace(**b) for b in bumps]
+        server = sorted(h["id"] for h in hazards if passes_cleanly(
+            _Draft(events=[], lat=h["lat"], lon=h["lon"], heading=h["heading_deg"]),
+            track, bump_objs))
+        if server_ids is None:  # retired: the server never sees retired hazards as drafts
+            server_ids, server = [], []
+        assert phone_ids == server == server_ids, (name, phone_ids, server, server_ids)
+        out["cases"].append({"name": name, "description": desc, "hazards": hazards,
+                             "fixes": fixes, "bumps": bumps, "expected_ids": server_ids,
+                             "expected": got})
+        print(f"{name}: {phone_ids}")
+    _write("cleanpass_cases.json", out)
+
+
 def _write(name: str, data: dict) -> None:
     path = ROOT / "tests" / "fixtures" / name
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
@@ -164,3 +230,4 @@ def _write(name: str, data: dict) -> None:
 if __name__ == "__main__":
     main_bumps()
     main_warn()
+    main_cleanpass()

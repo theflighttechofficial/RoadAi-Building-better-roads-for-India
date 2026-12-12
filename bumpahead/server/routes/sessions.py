@@ -3,6 +3,9 @@
 Every batch endpoint takes `{"batch_id": "<uuid>", "items": [...]}`. A batch id that was stored
 before is ignored, so the phone can safely retry an upload whose response was lost. Each row is
 range-checked (coordinates, speed, time) before anything is written.
+
+Rider-level sessions (docs/privacy.md) may not upload tracks, raw motion or video: those
+endpoints answer 403.
 """
 
 from __future__ import annotations
@@ -56,6 +59,8 @@ class SessionIn(BaseModel):
     started_at: float
     app_version: str = Field(default="", max_length=40)
     video_started_at: float | None = None
+    consent: str = Field(default="rider", pattern=r"^(rider|trial)$")
+    consent_version: str = Field(default="", max_length=16)
 
     @field_validator("started_at")
     @classmethod
@@ -80,6 +85,7 @@ class EventIn(TrackIn):
 class MarkerIn(Stamped):
     lat: Lat | None = None
     lon: Lon | None = None
+    type: str = Field(default="pothole", pattern=r"^(pothole|speed_breaker|other)$")
 
 
 class WarningIn(Stamped):
@@ -89,6 +95,21 @@ class WarningIn(Stamped):
     played: bool
     lat: Lat | None = None
     lon: Lon | None = None
+    heard: bool | None = None
+
+    @field_validator("heard")
+    @classmethod
+    def _heard(cls, v: bool | None) -> bool | None:
+        # Only a tap is evidence. No tap means unknown, never "not heard".
+        return True if v else None
+
+
+class CleanPassIn(Stamped):
+    hazard_id: int = Field(ge=0)
+    lat: Lat
+    lon: Lon
+    heading_deg: Heading = None
+    speed_mps: Speed = None
 
 
 BatchId = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]
@@ -115,8 +136,14 @@ class WarningBatch(BaseModel):
     items: list[WarningIn] = Items
 
 
+class CleanPassBatch(BaseModel):
+    batch_id: BatchId
+    items: list[CleanPassIn] = Items
+
+
 class FinishIn(BaseModel):
     ended_at: float | None = None
+    distance_m: float | None = Field(default=None, ge=0, le=2_000_000)
 
 
 class MotionIn(BaseModel):
@@ -151,7 +178,7 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     order = RideSession.started_at.desc()  # type: ignore[attr-defined]
     rows = db.exec(select(RideSession).order_by(order)).all()
     return [{
-        "id": s.id, "mode": s.mode, "lang": s.lang, "raining": s.raining,
+        "id": s.id, "mode": s.mode, "lang": s.lang, "raining": s.raining, "consent": s.consent,
         "started_at": s.started_at, "ended_at": s.ended_at, "app_version": s.app_version,
         "synthetic": s.app_version.startswith("synthetic"),
         "track_points": track.get(s.id, 0), "events": events.get(s.id, 0),
@@ -190,11 +217,19 @@ def add_warnings(sid: Sid, body: WarningBatch, db: Session = Depends(get_db)) ->
     return _add(db, sid, "warnings", body)
 
 
+@router.post("/{sid}/clean_passes")
+def add_clean_passes(sid: Sid, body: CleanPassBatch,
+                     db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Batch of clean passes found on the phone (hazard passed with no jolt)."""
+    return _add(db, sid, "clean_passes", body)
+
+
 @router.post("/{sid}/motion")
 def add_motion(sid: Sid, body: MotionIn, db: Session = Depends(get_db)) -> dict[str, int]:
     """Raw accelerometer samples [t, ax, ay, az] (collect mode), kept for calibration."""
     if db.get(RideSession, sid) is None:
         raise HTTPException(404, "unknown session")
+    store.check_consent(db, sid, "motion")
     store.save_motion_chunk(sid, body.seq, body.samples)
     return {"received": len(body.samples)}
 
@@ -204,7 +239,8 @@ def finish(sid: Sid, request: Request, body: FinishIn | None = None,
            db: Session = Depends(get_db)) -> dict[str, Any]:
     """Close the session, trim the privacy zones, join video chunks and rebuild hazards."""
     try:
-        s = store.finish_session(db, sid, body.ended_at if body else None)
+        s = store.finish_session(db, sid, body.ended_at if body else None,
+                                 body.distance_m if body else None)
     except KeyError:
         raise HTTPException(404, "unknown session") from None
     from bumpahead.server.routes.media import assemble_video

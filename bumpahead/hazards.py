@@ -8,11 +8,18 @@ Steps:
 3. Position = median lat/lon of the events; heading = circular mean.
 4. Clean passes: a session whose track passes within CLEAN_PASS_RADIUS_M of the hazard,
    heading within CLEAN_PASS_HEADING_DEG, at >= SPEED_GATE_KMH, with no bump event of that
-   session within CLEAN_PASS_NO_BUMP_M, adds one clean pass.
+   session within CLEAN_PASS_NO_BUMP_M, adds one clean pass. Rider-level rides upload no track:
+   their phones report clean passes themselves (CleanPass rows, same rule in warn.CleanPasser),
+   matched to a hazard by position (within CLUSTER_EPS_M) and heading.
 5. confidence = (sessions_hit + 1) / (sessions_hit + passes_clean + 2)
 6. status: retired if passes_clean >= RETIRE_MIN_CLEAN and conf < RETIRE_MAX_CONF;
    else confirmed if (sessions_hit >= 2 and conf >= 0.5) or a camera label with conf >= 0.5;
    else candidate.
+
+7. type: majority type of pillion markers within MARKER_HAZARD_M, else the camera label mapped
+   by TYPE_FROM_LABEL, else pothole.
+8. If crash points were imported: DBSCAN them (CRASH_CLUSTER_EPS_M, CRASH_CLUSTER_MIN) and store
+   the distance to the nearest clustered crash point when it is within CRASH_NEAR_M.
 
 Hazard ids are kept stable across rebuilds where possible: a new hazard reuses the id of the
 nearest old hazard within CLUSTER_EPS_M going the same way.
@@ -20,7 +27,6 @@ nearest old hazard within CLUSTER_EPS_M going the same way.
 
 from __future__ import annotations
 
-import math
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -35,15 +41,19 @@ from sqlmodel import Session, delete, select
 
 from bumpahead import config, store
 from bumpahead.danger import danger_breakdown, score
-from bumpahead.db import BumpEvent, Detection, Hazard, HazardObservation, RideSession, TrackPoint
-from bumpahead.geo import (
-    EARTH_RADIUS_M,
-    bearing_deg,
-    circular_mean_deg,
-    haversine_m,
-    heading_diff,
-    to_local_xy,
+from bumpahead.db import (
+    BumpEvent,
+    CleanPass,
+    CrashPoint,
+    Detection,
+    Hazard,
+    HazardObservation,
+    Marker,
+    RideSession,
+    TrackPoint,
 )
+from bumpahead.geo import EARTH_RADIUS_M, circular_mean_deg, haversine_m, heading_diff
+from bumpahead.warn import clean_pass_params, segment_crosses
 
 UNFINISHED_TRIM_AFTER_S = 6 * 3600  # sessions silent this long are treated as finished for trim
 
@@ -54,7 +64,7 @@ class _Draft:
     lat: float = 0.0
     lon: float = 0.0
     heading: float | None = None
-    clean_sessions: set[str] = field(default_factory=set)
+    clean_sessions: dict[str, float] = field(default_factory=dict)  # session id -> time
 
 
 def is_night(lat: float, lon: float, t: float) -> bool:
@@ -108,34 +118,19 @@ def cluster_events(events: list[BumpEvent]) -> list[_Draft]:
     return drafts
 
 
-def _point_segment_distance(px: float, py: float, ax: float, ay: float, bx: float,
-                            by: float) -> float:
-    dx, dy = bx - ax, by - ay
-    seg2 = dx * dx + dy * dy
-    f = 0.0 if seg2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / seg2))
-    return math.hypot(px - (ax + f * dx), py - (ay + f * dy))
-
-
 def passes_cleanly(draft: _Draft, track: list[TrackPoint], bumps: list[BumpEvent]) -> bool:
-    """Step 4 for one session: did this track pass the hazard without a jolt?"""
-    gate = config.SPEED_GATE_KMH / 3.6
+    """Step 4 for one session: did this track pass the hazard without a jolt?
+
+    The per-segment rule is `warn.segment_crosses`, shared with the phone-side CleanPasser.
+    """
     for b in bumps:
         if haversine_m(b.lat, b.lon, draft.lat, draft.lon) <= config.CLEAN_PASS_NO_BUMP_M:
             return False
-    for a, b in zip(track, track[1:], strict=False):
-        if (a.speed_mps or 0) < gate or (b.speed_mps or 0) < gate:
-            continue
-        ax, ay = to_local_xy(draft.lat, draft.lon, a.lat, a.lon)
-        bx, by = to_local_xy(draft.lat, draft.lon, b.lat, b.lon)
-        if _point_segment_distance(0.0, 0.0, ax, ay, bx, by) > config.CLEAN_PASS_RADIUS_M:
-            continue
-        if draft.heading is not None:
-            seg_len = math.hypot(bx - ax, by - ay)
-            h = bearing_deg(a.lat, a.lon, b.lat, b.lon) if seg_len >= 1.0 else a.heading_deg
-            if h is None or heading_diff(h, draft.heading) > config.CLEAN_PASS_HEADING_DEG:
-                continue
-        return True
-    return False
+    hz = {"lat": draft.lat, "lon": draft.lon, "heading_deg": draft.heading}
+    p = clean_pass_params()
+    pts = [{"lat": t.lat, "lon": t.lon, "speed_mps": t.speed_mps, "heading_deg": t.heading_deg}
+           for t in track]
+    return any(segment_crosses(a, b, hz, p) for a, b in zip(pts, pts[1:], strict=False))
 
 
 def status_for(sessions_hit: int, passes_clean: int, conf: float,
@@ -182,6 +177,10 @@ def rebuild(db: Session) -> dict[str, int]:
         if cur is None or det.conf > cur.conf:
             best_det[det.bump_event_id] = det  # type: ignore[index]
 
+    phone_passes = list(db.exec(select(CleanPass).order_by(CleanPass.t)).all())
+    markers = [m for m in db.exec(select(Marker)).all() if m.lat is not None]
+    crash_pts = crash_cluster_points(db)
+
     old = list(db.exec(select(Hazard)).all())
     db.exec(delete(HazardObservation))
     db.exec(delete(Hazard))
@@ -196,7 +195,11 @@ def rebuild(db: Session) -> dict[str, int]:
             if sid in hit_sessions:
                 continue
             if passes_cleanly(d, track, bumps_by_session.get(sid, [])):
-                d.clean_sessions.add(sid)
+                d.clean_sessions[sid] = track[0].t
+        for cp in phone_passes:
+            if cp.session_id not in hit_sessions and cp.session_id not in d.clean_sessions \
+                    and _same_hazard(d, cp.lat, cp.lon, cp.heading_deg):
+                d.clean_sessions[cp.session_id] = cp.t
         sh, pc = len(hit_sessions), len(d.clean_sessions)
         conf = (sh + 1) / (sh + pc + 2)
 
@@ -215,6 +218,8 @@ def rebuild(db: Session) -> dict[str, int]:
         used_ids.add(hid)
         status = status_for(sh, pc, conf, label_conf)
         db.add(Hazard(
+            type=hazard_type(d, markers, top.cls if top else None),
+            crash_cluster_m=nearest_crash_m(d.lat, d.lon, crash_pts),
             id=hid, lat=d.lat, lon=d.lon, heading_deg=d.heading, hits=len(d.events),
             sessions_hit=sh, passes_clean=pc, confidence=round(conf, 4), status=status,
             severity=brk["severity"], danger=brk["danger"], night_hits=night, wet_hits=wet,
@@ -227,11 +232,56 @@ def rebuild(db: Session) -> dict[str, int]:
             db.add(HazardObservation(hazard_id=hid, session_id=sid, kind="hit", t=t))
         for sid in sorted(d.clean_sessions):
             db.add(HazardObservation(hazard_id=hid, session_id=sid, kind="clean_pass",
-                                     t=tracks[sid][0].t))
+                                     t=d.clean_sessions[sid]))
         counts["hazards"] += 1
         counts[status] += 1
     db.commit()
     return counts
+
+
+def _same_hazard(d: _Draft, lat: float, lon: float, heading: float | None) -> bool:
+    """A position reported by a phone refers to this hazard draft (close and same way)."""
+    if haversine_m(d.lat, d.lon, lat, lon) > config.CLUSTER_EPS_M:
+        return False
+    return d.heading is None or heading is None or \
+        heading_diff(d.heading, heading) <= config.HEADING_SPLIT_DEG
+
+
+def hazard_type(d: _Draft, markers: list[Marker], camera_label: str | None) -> str:
+    """Majority pillion marker type near the hazard, else the camera label's type, else pothole.
+
+    Ties go to the type listed first in config.MARKER_TYPES (pothole first).
+    """
+    votes: dict[str, int] = defaultdict(int)
+    for m in markers:
+        if haversine_m(d.lat, d.lon, m.lat, m.lon) <= config.MARKER_HAZARD_M:  # type: ignore[arg-type]
+            votes[m.type] += 1
+    if votes:
+        order = config.MARKER_TYPES
+        return max(order, key=lambda t: (votes.get(t, 0), -order.index(t)))
+    if camera_label:
+        return config.TYPE_FROM_LABEL.get(camera_label, "pothole")
+    return "pothole"
+
+
+def crash_cluster_points(db: Session) -> list[tuple[float, float]]:
+    """Imported crash points that belong to a DBSCAN cluster (noise points are left out)."""
+    pts = db.exec(select(CrashPoint)).all()
+    if len(pts) < config.CRASH_CLUSTER_MIN:
+        return []
+    coords = np.radians([[p.lat, p.lon] for p in pts])
+    labels = DBSCAN(eps=config.CRASH_CLUSTER_EPS_M / EARTH_RADIUS_M,
+                    min_samples=config.CRASH_CLUSTER_MIN, metric="haversine",
+                    algorithm="ball_tree").fit_predict(coords)
+    return [(p.lat, p.lon) for p, lab in zip(pts, labels, strict=True) if lab != -1]
+
+
+def nearest_crash_m(lat: float, lon: float, crash_pts: list[tuple[float, float]]) -> float | None:
+    """Distance to the nearest clustered crash point, if within CRASH_NEAR_M; else None."""
+    if not crash_pts:
+        return None
+    best = min(haversine_m(lat, lon, a, b) for a, b in crash_pts)
+    return round(best, 1) if best <= config.CRASH_NEAR_M else None
 
 
 def _reuse_id(d: _Draft, old: list[Hazard], used: set[int]) -> int | None:

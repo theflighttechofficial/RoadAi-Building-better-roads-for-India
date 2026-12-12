@@ -132,3 +132,33 @@ The demo seed now has one `ride_control` ride and one `ride` ride over the same 
 ride is **programmed** to slow from 60 m before each pothole to 60 % of its speed (`SLOW_*` in
 `bumpahead/demo.py`). This exists only so the Compare chart and E5 have data to run on. It says
 nothing about real riders, it is watermarked SYNTHETIC everywhere, and no doc may quote it.
+
+## D15 — Strategy C: rider-sourced hazard layer (2026-12-12)
+
+From `docs/ADDENDUM_C.md`. The product does not change shape: it is still a phone-sensor warning
+system. What changed is how it is packaged and a few small additions.
+
+- **Wording.** Every doc says "designed to feed" GCC complaints, Namma Salai, navigation alerts and
+  the IIT Madras dashboard. No integration exists and no doc says one does.
+- **Consent levels.** `rider` is the API default and uploads only events, markers, warnings and
+  clean passes. `trial` is opt-in and also uploads the GPS track, motion and video. The server
+  answers 403 when a rider-level session sends trial-only data. Collect mode needs `trial`.
+  Store-level callers (CLI import, tests) that give no level get `trial`, because imported files
+  are the owner's own recordings. Old databases are migrated with `trial` for existing sessions,
+  since every one of them was recorded with the full upload.
+- **Clean passes on the phone.** Without a track, the server cannot see clean passes, so the phone
+  reports them. `CleanPasser` in `bumpahead/warn.py` and `web/js/warner.js` is a third mirror pair
+  and shares `tests/fixtures/cleanpass_cases.json`. Both use the same `segment_crosses` rule as
+  `hazards.passes_cleanly`, so a pass counts the same whichever side sees it.
+- **Purge.** `bumpahead purge --older-than 30` turns track-derived clean passes into `CleanPass`
+  rows before deleting tracks, motion and video, so retiring hazards keeps working after purge.
+- **Hazard type.** Majority of pillion markers within 15 m; else the camera label; else pothole.
+- **"Send to the city".** WhatsApp and X links open with no number or handle unless the owner fills
+  `CITY_WHATSAPP` and `CITY_X_HANDLE` in `config.py` after checking them. Nothing is sent by the app.
+- **Crash cross-check.** Only from a CSV the owner imports with `bumpahead import-crashes`. The
+  repo ships no crash points; tests make their own.
+- **Ward grouping.** Uses a ward boundary GeoJSON if the owner adds one (needs the optional
+  `shapely` extra); otherwise a 1 km grid. The report says which one it used.
+- **Eval data check.** `has_real_rides` now counts a non-synthetic session only if it holds bumps,
+  track points, markers or clean passes. The empty 12-second phone test session in
+  `data/bumpahead.db` no longer switches the eval to "real" with nothing in it.

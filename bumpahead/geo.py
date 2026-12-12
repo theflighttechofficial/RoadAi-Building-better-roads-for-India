@@ -73,3 +73,11 @@ def offset_latlon(lat: float, lon: float, east_m: float, north_m: float) -> tupl
     dlat = math.degrees(north_m / EARTH_RADIUS_M)
     dlon = math.degrees(east_m / (EARTH_RADIUS_M * math.cos(math.radians(lat))))
     return lat + dlat, lon + dlon
+
+
+def point_segment_xy(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    """Distance from point P to segment AB in a local x/y plane (metres)."""
+    dx, dy = bx - ax, by - ay
+    seg2 = dx * dx + dy * dy
+    f = 0.0 if seg2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / seg2))
+    return math.hypot(px - (ax + f * dx), py - (ay + f * dy))

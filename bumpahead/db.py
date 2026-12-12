@@ -34,6 +34,11 @@ class RideSession(SQLModel, table=True):
     video_started_at: float | None = None  # unix seconds when MediaRecorder started, if any
     video_path: str | None = None
     trimmed: bool = False  # privacy trim already applied (never trim twice)
+    # Consent level chosen on the phone (docs/privacy.md). "rider" uploads bump events, clean
+    # passes, markers and warnings only; "trial" also uploads tracks, raw motion and video.
+    consent: str = Field(default="rider", sa_column_kwargs={"server_default": "trial"})
+    consent_version: str = ""
+    distance_m: float | None = None  # ride length measured on the phone, sent at finish
 
 
 class TrackPoint(SQLModel, table=True):
@@ -66,13 +71,14 @@ class BumpEvent(SQLModel, table=True):
 
 
 class Marker(SQLModel, table=True):
-    """Ground-truth tap by the pillion when passing over a pothole. Evaluation only."""
+    """Ground-truth tap by the pillion when passing over a hazard. Evaluation and hazard type."""
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: str = Field(index=True, foreign_key="session.id")
     t: float = Field(index=True)
     lat: float | None = None
     lon: float | None = None
+    type: str = Field(default="pothole", sa_column_kwargs={"server_default": "pothole"})
 
 
 class Hazard(SQLModel, table=True):
@@ -93,9 +99,12 @@ class Hazard(SQLModel, table=True):
     wet_hits: int = 0
     first_seen: float = 0.0
     last_seen: float = 0.0
-    label: str | None = None  # pothole | crack | speed_breaker
+    label: str | None = None  # camera label: pothole | crack | speed_breaker
     label_conf: float | None = None
     photo_path: str | None = None
+    # pothole | speed_breaker | other: majority pillion marker type, else camera label, else pothole
+    type: str = Field(default="pothole", sa_column_kwargs={"server_default": "pothole"})
+    crash_cluster_m: float | None = None  # distance to the nearest crash cluster, if any is near
 
 
 class HazardObservation(SQLModel, table=True):
@@ -122,6 +131,51 @@ class WarningLog(SQLModel, table=True):
     played: bool
     lat: float | None = None
     lon: float | None = None
+    heard: bool | None = None  # True if the pillion tapped HEARD; None = unknown (never False)
+
+
+class CleanPass(SQLModel, table=True):
+    """A phone's report that it passed a hazard without a jolt (Rider level has no track).
+
+    The hazard's own position and heading are stored, not the rider's path, so the rebuild can
+    match the pass to a hazard even when hazard ids change.
+    """
+
+    __tablename__ = "clean_pass"
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(index=True, foreign_key="session.id")
+    t: float
+    hazard_id: int
+    lat: float  # hazard position as the phone knew it
+    lon: float
+    heading_deg: float | None = None  # hazard heading as the phone knew it
+    speed_mps: float | None = None
+
+
+class CrashPoint(SQLModel, table=True):
+    """A recorded crash location loaded with `bumpahead import-crashes` (never generated)."""
+
+    __tablename__ = "crash_point"
+
+    id: int | None = Field(default=None, primary_key=True)
+    lat: float
+    lon: float
+    date: str | None = None
+    severity: str | None = None
+    source: str
+
+
+class UploadStat(SQLModel, table=True):
+    """Request body size of one upload, for the measured data cost per km (eval_data_cost)."""
+
+    __tablename__ = "upload_stat"
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(index=True)
+    kind: str
+    bytes: int
+    t: float
 
 
 class UploadBatch(SQLModel, table=True):
@@ -171,10 +225,33 @@ def get_engine(db_path: Path | str | None = None) -> Engine:
 
 
 def init_db(db_path: Path | str | None = None) -> Engine:
-    """Create all tables if missing and return the engine."""
+    """Create all tables if missing, add new columns to old tables, and return the engine."""
     engine = get_engine(db_path)
     SQLModel.metadata.create_all(engine)
+    add_missing_columns(engine)
     return engine
+
+
+def add_missing_columns(engine: Engine) -> list[str]:
+    """Add columns that newer code defines to tables made by older code (SQLite ALTER TABLE).
+
+    Only adds nullable columns or columns with a server default, so old rows stay valid.
+    Returns "table.column" for each column added.
+    """
+    added = []
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            have = {row[1] for row in conn.exec_driver_sql(f'PRAGMA table_info("{table.name}")')}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" ' \
+                      f"{col.type.compile(dialect=engine.dialect)}"
+                if col.server_default is not None:
+                    ddl += f" DEFAULT '{col.server_default.arg}'"
+                conn.exec_driver_sql(ddl)
+                added.append(f"{table.name}.{col.name}")
+    return added
 
 
 @contextmanager

@@ -37,12 +37,25 @@ Rebuilt from raw data every time (`bumpahead rebuild`, and when a ride finishes)
    divided road never warns riders on the other side.
 3. **Position** = median latitude and longitude; **heading** = circular mean.
 4. **Clean pass.** A ride passes a hazard cleanly if its track comes within 8 m, heading within
-   45°, at 8 km/h or more, with no jolt of its own within 15 m.
+   45°, at 8 km/h or more, with no jolt of its own within 15 m. Field-trial rides upload a track
+   and the server applies this rule. Rider-level rides upload no track, so the **phone** applies
+   the same rule (`CleanPasser` in `web/js/warner.js`, mirrored in `bumpahead/warn.py`) to candidate
+   and confirmed hazards it knows about, and reports "passed hazard N cleanly" once it is more than
+   15 m past. The per-segment test is one shared function (`warn.segment_crosses`), and both paths
+   give the same answer on `tests/fixtures/cleanpass_cases.json`. The rebuild matches a phone's
+   report to a hazard by position (within 12 m) and heading, not by id.
 5. **Confidence** (Laplace-smoothed): `conf = (riders_hit + 1) / (riders_hit + clean_passes + 2)`.
 6. **Status.**
    - *candidate*: one rider so far. Shown grey on the map; never warned.
    - *confirmed*: two or more riders and `conf ≥ 0.5`, or a camera label with confidence ≥ 0.5.
    - *retired*: three or more clean passes and `conf < 0.3`. Likely repaired; no more warnings.
+7. **Type.** The majority type of pillion marker taps within 15 m (pothole, speed breaker,
+   other); else the camera label (crack counts as "other"); else pothole. Speed breakers stay
+   hazards, because they hurt the same riders, but the warning uses the speed-breaker clip.
+8. **Crash cross-check** (only with imported crash data, `bumpahead import-crashes`). Crash points
+   are clustered with DBSCAN (100 m, at least 2 crashes). A hazard within 100 m of a clustered crash
+   point stores that distance; the map then offers a "near recorded crashes" filter. Without crash
+   data nothing is shown. BumpAhead never generates crash points.
 
 ## 3. Danger score
 

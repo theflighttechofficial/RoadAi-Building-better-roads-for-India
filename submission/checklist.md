@@ -20,3 +20,20 @@ From PLAN.md Section 10.5. Tick each item only after checking it yourself.
 - [ ] Tamil strings and voice clips reviewed by a native speaker (`TODO(ta-review)` in `web/js/i18n.js`)
 - [ ] RDD2022 licence confirmed and written in CREDITS.md
 - [ ] `data/sample/` holds the real sample cut with `scripts/make_sample.py` after Ride 1
+
+## Strategy C items (docs/ADDENDUM_C.md)
+
+- [ ] **ASK:** feed licence chosen and written in `FEED_LICENCE` (`bumpahead/config.py`) and
+  `docs/data-feed.md` (suggested: CC BY 4.0)
+- [ ] **ASK:** GCC WhatsApp number and X handle checked on an official GCC page, then put in
+  `CITY_WHATSAPP` and `CITY_X_HANDLE`, or left empty (the links still work without them)
+- [ ] **ASK:** ward boundary file added at `data/boundaries/gcc_wards.geojson` with its licence in
+  CREDITS.md, or the report stays on the 1 km grid
+- [ ] Every row in `docs/evidence.md` says `verified: yes`, or the claim is cut from the pitch
+- [ ] DPDP Act dates in `docs/privacy.md` checked against the official notification
+- [ ] Grievance contact filled in `docs/privacy.md` (`TODO(owner)`)
+- [ ] No page or doc says an integration with GCC, Namma Salai, Mappls or the IIT Madras dashboard
+  exists. Allowed wording: "designed to feed"
+- [ ] Field trial with 2 or more riders done; `bumpahead trial-summary` written to `eval/results/`
+- [ ] E5 headline (warnings on vs off) comes from real rides, not the SYNTHETIC demo
+- [ ] Data cost row in the README comes from `eval/results/data_cost.csv` on real rides

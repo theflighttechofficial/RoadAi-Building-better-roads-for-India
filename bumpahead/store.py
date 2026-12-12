@@ -14,7 +14,7 @@ from typing import Any
 from sqlmodel import Session, SQLModel, delete, select
 
 from bumpahead import config
-from bumpahead.db import BumpEvent, Marker, RideSession, TrackPoint, WarningLog
+from bumpahead.db import BumpEvent, CleanPass, Marker, RideSession, TrackPoint, WarningLog
 from bumpahead.geo import haversine_m
 
 EXPORT_FORMAT = "bumpahead-session"
@@ -25,16 +25,41 @@ _KINDS: dict[str, type[SQLModel]] = {
     "events": BumpEvent,
     "markers": Marker,
     "warnings": WarningLog,
+    "clean_passes": CleanPass,
 }
+# Kinds a Rider-level session may not upload (docs/privacy.md).
+TRIAL_ONLY = {"track", "motion", "video"}
 _SESSION_FIELDS = ["id", "device_id", "mode", "lang", "raining", "started_at", "ended_at",
-                   "app_version", "video_started_at", "trimmed"]
+                   "app_version", "video_started_at", "trimmed", "consent", "consent_version",
+                   "distance_m"]
 MODES = ("collect", "ride", "ride_control")
 
 
+class ConsentError(PermissionError):
+    """The session's consent level does not allow this upload."""
+
+
+def check_consent(db: Session, session_id: str, kind: str) -> None:
+    """Raise ConsentError if a Rider-level session tries to upload trial-only data."""
+    sess = db.get(RideSession, session_id)
+    if sess is not None and kind in TRIAL_ONLY and sess.consent != "trial":
+        raise ConsentError(f"{kind} uploads need the field-trial consent level")
+
+
 def upsert_session(db: Session, data: dict[str, Any]) -> RideSession:
-    """Create a session, or return the existing one with the same id (idempotent)."""
+    """Create a session, or return the existing one with the same id (idempotent).
+
+    The phone API always states the consent level (default "rider", see routes/sessions.py).
+    Internal callers that leave it out (importers, demo data, tests) are the owner's own
+    research path and get "trial".
+    """
+    data = {**data, "consent": data.get("consent") or "trial"}
     if data.get("mode") not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
+    if data["consent"] not in config.CONSENT_LEVELS:
+        raise ValueError(f"consent must be one of {config.CONSENT_LEVELS}")
+    if data.get("mode") == "collect" and data["consent"] != "trial":
+        raise ValueError("collect mode needs the field-trial consent level")
     existing = db.get(RideSession, data["id"])
     if existing is not None:
         if data.get("video_started_at") and not existing.video_started_at:
@@ -67,6 +92,7 @@ def add_rows(db: Session, session_id: str, kind: str, rows: list[dict[str, Any]]
     model = _KINDS[kind]
     if db.get(RideSession, session_id) is None:
         raise KeyError(session_id)
+    check_consent(db, session_id, kind)
     if batch_seen(db, batch_id):
         return 0
     if batch_id is not None:
@@ -116,12 +142,15 @@ def trim_privacy(db: Session, session_id: str, radius_m: float = config.PRIVACY_
     return len(drop)
 
 
-def finish_session(db: Session, session_id: str, ended_at: float | None = None) -> RideSession:
+def finish_session(db: Session, session_id: str, ended_at: float | None = None,
+                   distance_m: float | None = None) -> RideSession:
     """Close a session and apply the privacy trim."""
     sess = db.get(RideSession, session_id)
     if sess is None:
         raise KeyError(session_id)
     sess.ended_at = ended_at or sess.ended_at or time.time()
+    if distance_m is not None:
+        sess.distance_m = distance_m
     db.add(sess)
     db.commit()
     trim_privacy(db, session_id)
@@ -157,7 +186,11 @@ def import_session(db: Session, data: dict[str, Any], replace: bool = True) -> R
     sid = data["session"]["id"]
     if replace and db.get(RideSession, sid) is not None:
         delete_session(db, sid)
-    sess = upsert_session(db, data["session"])
+    info = dict(data["session"])
+    if not info.get("consent"):
+        # Files from before consent levels were all field-trial rides with tracks.
+        info["consent"] = "trial" if data.get("track") else "rider"
+    sess = upsert_session(db, info)
     for kind in _KINDS:
         add_rows(db, sid, kind, data.get(kind, []))
     if data["session"].get("ended_at"):
@@ -172,12 +205,80 @@ def import_session(db: Session, data: dict[str, Any], replace: bool = True) -> R
 
 def delete_session(db: Session, session_id: str) -> None:
     """Remove a session and its raw rows. Derived hazards are fixed by the next rebuild."""
-    from bumpahead.db import Detection, HazardObservation, UploadBatch
+    from bumpahead.db import Detection, HazardObservation, UploadBatch, UploadStat
 
-    for model in (*_KINDS.values(), Detection, HazardObservation, UploadBatch):
+    for model in (*_KINDS.values(), Detection, HazardObservation, UploadBatch, UploadStat):
         db.exec(delete(model).where(model.session_id == session_id))  # type: ignore[attr-defined]
     db.exec(delete(RideSession).where(RideSession.id == session_id))  # type: ignore[arg-type]
     db.commit()
+
+
+def delete_device(db: Session, device_id: str) -> dict[str, int]:
+    """Delete every session of one anonymous device, with its raw data and media files.
+
+    Derived hazards are fixed by the next rebuild (the API runs it straight away).
+    """
+    import shutil
+
+    sids = list(db.exec(select(RideSession.id).where(RideSession.device_id == device_id)).all())
+    files = 0
+    for sid in sids:
+        folder = motion_dir(sid)
+        if folder.is_dir():
+            files += sum(1 for f in folder.rglob("*") if f.is_file())
+            shutil.rmtree(folder, ignore_errors=True)
+        delete_session(db, sid)
+    return {"sessions": len(sids), "files": files}
+
+
+def purge(db: Session, older_than_days: float = config.RETENTION_DAYS,
+          now: float | None = None) -> dict[str, int]:
+    """Delete raw tracks, raw motion and video of sessions that ended more than N days ago.
+
+    Hazards, bump events, markers, warnings and clean passes stay. Before a track is deleted,
+    the clean passes it proved are saved as CleanPass rows, so the next rebuild still counts them.
+    """
+    import shutil
+
+    from bumpahead.db import Hazard, HazardObservation
+
+    cutoff = (now or time.time()) - older_than_days * 86400
+    old = db.exec(select(RideSession).where(RideSession.ended_at != None,  # noqa: E711
+                                            RideSession.ended_at < cutoff)).all()
+    counts = {"sessions": 0, "track_points": 0, "files": 0, "clean_passes_kept": 0}
+    for sess in old:
+        pts = db.exec(select(TrackPoint).where(TrackPoint.session_id == sess.id)).all()
+        folder = config.MEDIA_DIR / sess.id
+        has_media = folder.is_dir() and any(folder.iterdir())
+        if not pts and not has_media:
+            continue
+        counts["sessions"] += 1
+        have = {c.hazard_id for c in db.exec(select(CleanPass)
+                                             .where(CleanPass.session_id == sess.id)).all()}
+        obs = db.exec(select(HazardObservation).where(HazardObservation.session_id == sess.id,
+                                                      HazardObservation.kind == "clean_pass"))
+        for o in obs.all():
+            h = db.get(Hazard, o.hazard_id)
+            if h is None or h.id in have:
+                continue
+            db.add(CleanPass(session_id=sess.id, t=o.t, hazard_id=h.id, lat=h.lat, lon=h.lon,
+                             heading_deg=h.heading_deg))
+            counts["clean_passes_kept"] += 1
+        counts["track_points"] += len(pts)
+        db.exec(delete(TrackPoint).where(TrackPoint.session_id == sess.id))  # type: ignore[arg-type]
+        if has_media:
+            for f in list(folder.iterdir()):
+                if f.is_file() and (f.name.startswith(("motion-", "video")) or
+                                    f.suffix in (".webm", ".mp4")):
+                    f.unlink()
+                    counts["files"] += 1
+                elif f.is_dir() and f.name.startswith("video"):
+                    counts["files"] += sum(1 for x in f.rglob("*") if x.is_file())
+                    shutil.rmtree(f, ignore_errors=True)
+        sess.video_path = None
+        db.add(sess)
+    db.commit()
+    return counts
 
 
 # --- Raw motion files (collect mode, for calibration) ---------------------------------------

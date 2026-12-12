@@ -2,6 +2,9 @@
 
 Ground truth is the pillion's MARK taps. A bump event and a tap match if they are within
 MARKER_MATCH_S of each other (one-to-one, see matching.py). Only rides with taps count.
+
+e1_by_type.csv splits the totals by the pillion's marker type: recall per type, and the share
+of all detections that matched a pothole, a speed breaker, another hazard, or no tap at all.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from sqlmodel import Session, select
 
 from bumpahead import config
 from bumpahead.analysis.common import ratio, write_csv
-from bumpahead.analysis.matching import match_events
+from bumpahead.analysis.matching import by_type, match_events
 from bumpahead.db import BumpEvent, Marker, RideSession
 
 COLUMNS = [
@@ -30,18 +33,22 @@ COLUMNS = [
     "f1",
     "match_window_s",
 ]
+TYPE_COLUMNS = ["type", "data_source", "markers", "tp", "fn", "recall", "share_of_events"]
 
 
 def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
     """Write e1_bumps.csv. Returns the totals row."""
     marks: dict[str, list[float]] = defaultdict(list)
+    typed: dict[str, list[tuple[float, str]]] = defaultdict(list)
     for m in db.exec(select(Marker)).all():
         marks[m.session_id].append(m.t)
+        typed[m.session_id].append((m.t, m.type))
     events: dict[str, list[float]] = defaultdict(list)
     for e in db.exec(select(BumpEvent)).all():
         events[e.session_id].append(e.t)
     rows = []
     tot = {"events": 0, "markers": 0, "tp": 0, "fp": 0, "fn": 0}
+    per_type = {t: {"markers": 0, "tp": 0, "fn": 0} for t in [*config.MARKER_TYPES, "unmarked"]}
     for s in db.exec(select(RideSession).order_by(RideSession.started_at)).all():
         if not marks.get(s.id):
             continue
@@ -62,6 +69,10 @@ def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
         rows.append(row)
         for k in tot:
             tot[k] += row[k]
+        split = by_type(r, typed[s.id], row["events"])
+        for t, counts in per_type.items():
+            for k in counts:
+                counts[k] += int(split[t][k] or 0)
     p, rc = ratio(tot["tp"], tot["tp"] + tot["fp"]), ratio(tot["tp"], tot["tp"] + tot["fn"])
     f1 = 2 * p * rc / (p + rc) if p and rc else None
     total = {
@@ -75,4 +86,19 @@ def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
         "rides": len(rows),
     }
     write_csv(out_dir / "e1_bumps.csv", COLUMNS, [*rows, total])
+    type_rows = _type_rows(per_type, tot, source)
+    write_csv(out_dir / "e1_by_type.csv", TYPE_COLUMNS, type_rows)
+    total["by_type"] = {r["type"]: {"markers": r["markers"], "recall": r["recall"],
+                                    "share_of_events": r["share_of_events"]} for r in type_rows}
     return total
+
+
+def _type_rows(per_type: dict[str, dict[str, int]], tot: dict[str, int],
+               source: str) -> list[dict[str, Any]]:
+    rows = []
+    for t, c in per_type.items():
+        tp = c["tp"] if t != "unmarked" else tot["fp"]
+        rows.append({"type": t, "data_source": source, "markers": c["markers"], "tp": c["tp"],
+                     "fn": c["fn"], "recall": ratio(c["tp"], c["markers"]),
+                     "share_of_events": ratio(tp, tot["events"])})
+    return rows
