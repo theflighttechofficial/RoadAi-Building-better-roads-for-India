@@ -1,0 +1,40 @@
+{
+  "bumpahead_yolo11n": {
+    "pothole": {
+      "conf": 0.6211,
+      "precision": 0.8065,
+      "recall": 0.0502,
+      "n_gt": 498,
+      "met_target": true,
+      "target": 0.8
+    },
+    "crack": {
+      "conf": 0.5036,
+      "precision": 0.8,
+      "recall": 0.3017,
+      "n_gt": 517,
+      "met_target": true,
+      "target": 0.8
+    },
+    "chosen_on": "rdd_india_val"
+  },
+  "bumpahead_yolo26n": {
+    "pothole": {
+      "conf": 0.5804,
+      "precision": 0.8,
+      "recall": 0.1446,
+      "n_gt": 498,
+      "met_target": true,
+      "target": 0.8
+    },
+    "crack": {
+      "conf": 0.5871,
+      "precision": 0.8,
+      "recall": 0.2863,
+      "n_gt": 517,
+      "met_target": true,
+      "target": 0.8
+    },
+    "chosen_on": "rdd_india_val"
+  }
+}

@@ -1,0 +1,2 @@
+model,machine,cpu,imgsz,runs,predict_median_ms,predict_p90_ms,onnx_median_ms,onnx_p90_ms,measured_at,data_source
+bumpahead_camera,Varuns-HP-OmenX,Intel(R) Core(TM) i7-14650HX,640,50,15.2,16.4,11.4,13.3,2026-12-16 22:01,real

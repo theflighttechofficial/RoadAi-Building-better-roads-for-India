@@ -1,0 +1,131 @@
+{
+  "weights": "bumpahead_yolo11n.pt",
+  "sha256": "310438a05982718da23404b7a4612162f8372445193e588eae5f88d56abc5212",
+  "run_dir": "D:\\RoadAi-Building-better-roads-for-India\\ml\\runs\\bumpahead_yolo11n",
+  "base_model": "yolo11n.pt",
+  "settings": {
+    "data": "D:\\RoadAi-Building-better-roads-for-India\\ml\\data\\train_mix.yaml",
+    "imgsz": 640,
+    "epochs": 100,
+    "batch": 16,
+    "seed": 42,
+    "deterministic": true,
+    "patience": 25,
+    "close_mosaic": 10,
+    "workers": 4,
+    "cache": "disk",
+    "hsv_v": 0.5,
+    "degrees": 5.0,
+    "flipud": 0.0,
+    "fliplr": 0.5,
+    "project": "D:\\RoadAi-Building-better-roads-for-India\\ml\\runs",
+    "name": "bumpahead_yolo11n"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "os": "Windows-11-10.0.26300-SP0",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "ultralytics": "8.4.240"
+  },
+  "git_commit": "31cd85aab3264dd25b7ebc57c9625c71d061ed08",
+  "started": "2026-12-16T18:47:45+0530",
+  "minutes": 88.1,
+  "dataset": {
+    "mwpd_summary": {
+      "source": "MWPD v2, doi:10.17632/s5hx9n2jc3.2, CC BY 4.0",
+      "images": 357,
+      "boxes": 865,
+      "by_mwpd_split": {
+        "test": 97,
+        "valid": 260
+      },
+      "auto_light": {
+        "lit": 318,
+        "dark": 39
+      },
+      "subsets": {
+        "mwpd_all": 357,
+        "mwpd_dark_auto": 39,
+        "mwpd_day": 329,
+        "mwpd_night": 20,
+        "mwpd_rain": 35
+      },
+      "dark_luma_threshold": 70.0
+    },
+    "rdd_cmb_summary": {
+      "source": "D:\\RDD2022.zip",
+      "country": "China_MotorBike",
+      "seed": 42,
+      "val_fraction": 0.3,
+      "split": "contiguous blocks of 50 sorted file names",
+      "images": {
+        "train": 1377,
+        "val": 600
+      },
+      "raw_labels": {
+        "Repair": 277,
+        "D20": 641,
+        "D00": 2678,
+        "D40": 235,
+        "D10": 1096
+      },
+      "kept_boxes": {
+        "crack": 4415,
+        "pothole": 235
+      },
+      "per_split": {
+        "train": {
+          "crack": 3040,
+          "pothole": 147,
+          "background_images": 30
+        },
+        "val": {
+          "pothole": 88,
+          "crack": 1375,
+          "background_images": 13
+        }
+      }
+    },
+    "rdd_india_summary": {
+      "source": "D:\\RDD2022.zip",
+      "country": "India",
+      "seed": 42,
+      "val_fraction": 0.15,
+      "split": "contiguous blocks of 50 sorted file names",
+      "images": {
+        "val": 1200,
+        "train": 6506
+      },
+      "raw_labels": {
+        "D40": 3187,
+        "D44": 1062,
+        "D00": 1555,
+        "D20": 2021,
+        "D01": 179,
+        "D11": 45,
+        "D10": 68,
+        "D50": 28,
+        "D43": 57,
+        "D0w0": 1
+      },
+      "kept_boxes": {
+        "pothole": 3187,
+        "crack": 3644
+      },
+      "per_split": {
+        "train": {
+          "crack": 3127,
+          "background_images": 3768,
+          "pothole": 2689
+        },
+        "val": {
+          "background_images": 715,
+          "pothole": 498,
+          "crack": 517
+        }
+      }
+    }
+  }
+}

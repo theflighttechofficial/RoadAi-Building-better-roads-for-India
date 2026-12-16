@@ -1,0 +1,3 @@
+started,name,base_model,imgsz,batch,epochs,minutes,weights,sha256,run_dir,git_commit
+2026-12-16T18:47:45+0530,bumpahead_yolo11n,yolo11n.pt,640,16,100,88.1,bumpahead_yolo11n.pt,310438a05982718da23404b7a4612162f8372445193e588eae5f88d56abc5212,ml/runs/bumpahead_yolo11n,31cd85aab3264dd25b7ebc57c9625c71d061ed08
+2026-12-16T20:15:57+0530,bumpahead_yolo26n,yolo26n.pt,640,16,100,102.3,bumpahead_yolo26n.pt,72d3fd89667fdd4b8c0ff8ce3d11b3649cef87771f6bfe397c1b5b533002c228,ml/runs/bumpahead_yolo26n,31cd85aab3264dd25b7ebc57c9625c71d061ed08
