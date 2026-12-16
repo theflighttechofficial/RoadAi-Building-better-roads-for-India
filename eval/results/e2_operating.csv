@@ -5,15 +5,15 @@ bumpahead_yolo11n,rdd_cmb_val,pothole,0.6211,600,88,55,2,33,0.9649,0.625,0.8808-
 bumpahead_yolo11n,rdd_cmb_val,crack,0.5036,600,1375,864,83,511,0.9124,0.6284,0.8926-0.9287,0.6025-0.6535,real,threshold chosen on rdd_india_val
 bumpahead_yolo11n,mwpd_all,pothole,0.6211,357,865,1,2,864,0.3333,0.0012,0.0615-0.7923,0.0002-0.0065,real,threshold chosen on rdd_india_val
 bumpahead_yolo11n,mwpd_dark_auto,pothole,0.6211,39,56,0,0,56,,0.0,,0.0-0.0642,real,threshold chosen on rdd_india_val
-bumpahead_yolo11n,mwpd_day,pothole,0.6211,329,816,1,2,815,0.3333,0.0012,0.0615-0.7923,0.0002-0.0069,real,threshold chosen on rdd_india_val
-bumpahead_yolo11n,mwpd_night,pothole,0.6211,20,29,0,0,29,,0.0,,0.0-0.117,real,threshold chosen on rdd_india_val
-bumpahead_yolo11n,mwpd_rain,pothole,0.6211,35,154,0,1,154,0.0,0.0,0.0-0.7935,0.0-0.0243,real,threshold chosen on rdd_india_val
+bumpahead_yolo11n,mwpd_day,pothole,0.6211,329,819,1,2,818,0.3333,0.0012,0.0615-0.7923,0.0002-0.0069,real,threshold chosen on rdd_india_val
+bumpahead_yolo11n,mwpd_night,pothole,0.6211,22,33,0,0,33,,0.0,,0.0-0.1043,real,threshold chosen on rdd_india_val
+bumpahead_yolo11n,mwpd_rain,pothole,0.6211,37,163,0,1,163,0.0,0.0,0.0-0.7935,0.0-0.023,real,threshold chosen on rdd_india_val
 bumpahead_yolo26n,rdd_india_val,pothole,0.5804,1200,498,72,18,426,0.8,0.1446,0.7059-0.8696,0.1164-0.1782,real,threshold chosen on rdd_india_val (same set: optimistic)
 bumpahead_yolo26n,rdd_india_val,crack,0.5871,1200,517,147,37,370,0.7989,0.2843,0.7352-0.8504,0.2471-0.3247,real,threshold chosen on rdd_india_val (same set: optimistic)
 bumpahead_yolo26n,rdd_cmb_val,pothole,0.5804,600,88,60,4,28,0.9375,0.6818,0.85-0.9754,0.5787-0.7698,real,threshold chosen on rdd_india_val
 bumpahead_yolo26n,rdd_cmb_val,crack,0.5871,600,1375,754,43,621,0.946,0.5484,0.9281-0.9597,0.522-0.5745,real,threshold chosen on rdd_india_val
 bumpahead_yolo26n,mwpd_all,pothole,0.5804,357,865,18,4,847,0.8182,0.0208,0.6148-0.9269,0.0132-0.0327,real,threshold chosen on rdd_india_val
 bumpahead_yolo26n,mwpd_dark_auto,pothole,0.5804,39,56,0,0,56,,0.0,,0.0-0.0642,real,threshold chosen on rdd_india_val
-bumpahead_yolo26n,mwpd_day,pothole,0.5804,329,816,18,4,798,0.8182,0.0221,0.6148-0.9269,0.014-0.0346,real,threshold chosen on rdd_india_val
-bumpahead_yolo26n,mwpd_night,pothole,0.5804,20,29,0,0,29,,0.0,,0.0-0.117,real,threshold chosen on rdd_india_val
-bumpahead_yolo26n,mwpd_rain,pothole,0.5804,35,154,4,1,150,0.8,0.026,0.3755-0.9638,0.0101-0.0649,real,threshold chosen on rdd_india_val
+bumpahead_yolo26n,mwpd_day,pothole,0.5804,329,819,18,4,801,0.8182,0.022,0.6148-0.9269,0.0139-0.0345,real,threshold chosen on rdd_india_val
+bumpahead_yolo26n,mwpd_night,pothole,0.5804,22,33,0,0,33,,0.0,,0.0-0.1043,real,threshold chosen on rdd_india_val
+bumpahead_yolo26n,mwpd_rain,pothole,0.5804,37,163,4,1,159,0.8,0.0245,0.3755-0.9638,0.0096-0.0614,real,threshold chosen on rdd_india_val

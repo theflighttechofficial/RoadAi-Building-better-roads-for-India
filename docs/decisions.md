@@ -192,8 +192,9 @@ D16 left the camera model with car-windshield data only. Two public sets close t
   teach the model that a patch is not a pothole.
 - **MWPD v2** (Mendeley Data, CC BY 4.0): night and rain **test only**. Web photos, some with
   stock-photo watermarks, so no MWPD image is ever committed, shown in the deck or video, or put
-  in the failure gallery. MWPD has no condition tags; Claude tagged night (20 images) and rain
-  (35) from thumbnails, marked in the `tag_source` column, for the owner to check.
+  in the failure gallery. MWPD has no condition tags; Claude tagged night (22 images) and rain
+  (37) from thumbnails and rechecked them at full size, marked in the `tag_source` column, for
+  the owner to check.
 - **Validation for training** is RDD2022 India val only. Thresholds are chosen on it. The
   motorbike test set and MWPD are never seen before the final scoring.
 - **Thresholds:** per class, the lowest confidence with precision of at least 0.8 on validation

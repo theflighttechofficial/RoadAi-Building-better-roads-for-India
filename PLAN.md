@@ -424,7 +424,7 @@ by the rider while moving.
 - [ ] Choose and log the test route; fill `eval/field_log.csv` with photos and ruler measurements.
 - [ ] Ride 1 (day) and Ride 1 (night) in `collect` mode with camera on and pillion marking.
 - [ ] Label ~300 Chennai frames (day/night/rain).
-- [ ] Train YOLO on the Omen (`ml/README.md` steps).
+- [x] Train YOLO on the Omen (`ml/README.md` steps). Done 16 Dec 2026: YOLO11n and YOLO26n on public data (D16); results in `eval/results/e2_*`.
 - [ ] Ride 2: A/B runs (alternate modes).
 - [ ] Record the demo video; upload to Google Drive with "Anyone with the link — Viewer".
 - [ ] Upload ZIP, deck and idea doc to Google Drive; check every link in an incognito window.

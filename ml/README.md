@@ -32,4 +32,14 @@ Public data only (decisions D16, D17). Details and counts: `DATASET_CARD.md`.
 
 ## Results
 
-TODO(result): filled from `eval/results/e2_vision.csv` after training on the HP Omen.
+Trained on 16 Dec 2026 on the HP Omen (RTX 5050 Laptop GPU): YOLO11n in 88 min, YOLO26n in
+102 min (`ml/runs_index.csv`). YOLO26n is used (`weights/bumpahead_camera.pt`).
+
+| Test set | Pothole mAP50 (N boxes) | Crack mAP50 (N boxes) |
+|---|---|---|
+| China_MotorBike held-out, 600 images | 0.905 (88) | 0.886 (1,375) |
+| RDD2022 India val, 1,200 images | 0.434 (498) | 0.514 (517) |
+| MWPD all / night / rain (web photos, test only) | 0.061 (865) / 0.054 (33) / 0.076 (163) | no crack labels |
+
+Full tables, thresholds and intervals: `eval/results/e2_summary.md` and
+[docs/evaluation.md](../docs/evaluation.md). Failure examples: `docs/failures/camera/`.

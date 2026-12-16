@@ -68,11 +68,14 @@ MWPD has no per-image weather or light tag. Two kinds of tag exist in
 
 1. `auto_light`: mean grey level under 70 (of 255) is "dark". An automatic guess. Subset
    `mwpd_dark_auto`: 39 images.
-2. `light` and `rain`: tagged by Claude from thumbnails on 16 Dec 2026 (`tag_source` column), to
-   be checked by the owner with `ml/data/mwpd_review.html`. Night: 20 images. Rain or a
-   rain-wet road: 35 images. Day: 329. Twilight: 2 (too few, no subset). 6 left untagged.
+2. `light` and `rain`: tagged by Claude from thumbnails on 16 Dec 2026 (`tag_source` column).
+   After training, the night, rain, auto-dark and untagged images were rechecked at full size and
+   5 tags were corrected. Night: 22 images. Rain or a rain-wet road: 37 images. Day: 329.
+   Twilight: 2 (too few, no subset). 4 left untagged (3 indoor frames and 1 noise-augmented
+   close-up, with no clear light level). The owner
+   can check every tag with `ml/data/mwpd_review.html`.
 
-Subsets with fewer than 10 images are skipped. The night subset is small (20 images, 29 boxes), so
+Subsets with fewer than 10 images are skipped. The night subset is small (22 images, 33 boxes), so
 its numbers are indicative only. Report them with N.
 
 ## What none of these datasets show

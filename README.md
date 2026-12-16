@@ -198,7 +198,7 @@ All numbers come from `eval/results/` (`make eval`). Protocols: [docs/evaluation
 |---|---|---|
 | E5 | **Do warned riders slow down more?** (headline) | Last 50 m before a hazard, warnings on vs off: mean speed TODO(result) km/h lower, minimum speed TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards. Hard jolts per hazard TODO(result) on vs TODO(result) off. Heard rate TODO(result) of N TODO(result) warnings |
 | E1 | Does the phone find the jolts the pillion marks? | Precision TODO(result), recall TODO(result), F1 TODO(result); N rides TODO(result), day vs night; recall per type (pothole / speed breaker / other) TODO(result) |
-| E2 | Does the camera model label potholes and cracks? | Pothole and crack mAP50 TODO(result) on RDD2022 India val; on the held-out motorbike test set (RDD2022 China_MotorBike) TODO(result); on MWPD night TODO(result) and rain TODO(result) (test only, never trained on); previous baseline TODO(result). Own Chennai handlebar frames: not tested (no footage, D16) |
+| E2 | Does the camera model label potholes and cracks? | Chosen model: YOLO26n (`bumpahead_camera.pt`), picked over YOLO11n by pothole mAP50 on the motorbike test set (0.9052 vs 0.9048, in effect a tie). **Held-out motorbike test set** (RDD2022 China_MotorBike, 600 images): pothole mAP50 0.905 (N = 88 boxes), crack 0.886 (N = 1,375). At the chosen threshold: pothole precision 0.938, recall 0.682 (95 % CI 0.579–0.770). **RDD2022 India val** (1,200 images, car windshield view): pothole mAP50 0.434 (N = 498), crack 0.514 (N = 517); at precision 0.8, it finds 72 of 498 potholes. **MWPD web photos** (test only, never trained on): pothole mAP50 0.061 (357 images, 865 boxes); night 0.054 (22 images, 33 boxes); rain 0.076 (37 images, 163 boxes). CPU time: 11.4 ms per 640 px image (ONNX Runtime, Intel i7-14650HX). Previous baseline: not scored (the Road-AI weights were not on the training machine). Own Chennai handlebar frames: not tested (no footage, D16). Sources: `e2_vision.csv`, `e2_operating.csv`, `e2_latency.csv` |
 | E3 | Does the map match potholes measured on foot? | Found TODO(result) of N logged potholes; median position error TODO(result) m |
 | E4 | Do warnings come early enough? | Median lead time TODO(result) s at 30 / 40 / 50 km/h; false warnings per km TODO(result) |
 | Trial | Who rode? | TODO(result) riders, TODO(result) km; TODO(result) hazards confirmed, TODO(result) by a second rider (`trial_summary.csv`) |
@@ -216,7 +216,14 @@ Known limits, to be filled with numbers from the rides:
   them apart; with neither, a hazard is called a pothole. TODO(result) from `e1_by_type.csv`.
 - **First rider gets no warning:** a hazard needs two rides (or a confident camera label) to confirm.
 - **Rain:** TODO(result), or "not tested in rain" if no rain fell during testing.
-- **Night and rain camera labels:** TODO(result) from the MWPD night and rain test sets (public web photos, not handlebar frames). The camera view of a handlebar phone in Chennai is not tested.
+- **Camera on Indian roads:** at the threshold that keeps precision at 0.8, the camera model finds
+  72 of 498 potholes in RDD2022 India val (car windshield view). It works much better on the
+  motorbike test set (60 of 88). The camera only adds a label; the motion sensor finds the hazard.
+- **Night and rain camera labels:** the camera model fails on MWPD web photos. At the chosen
+  threshold it finds 0 of 33 night potholes (22 images), 4 of 163 rain potholes (37 images) and
+  18 of 819 daylight potholes. These are news and stock photos from other countries, not handlebar
+  frames, so the gap is partly the photo style, not only the light or weather. The camera view of
+  a handlebar phone in Chennai is not tested.
 - **Rural roads:** not tested.
 - **Scale of testing:** TODO(result) riders, TODO(result) phone models, one route in Chennai.
 - **Danger score** weights are a starting point, not fitted to crash data.

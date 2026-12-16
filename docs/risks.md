@@ -73,8 +73,8 @@ closest to BumpAhead's view. Accepted: no Chennai or handlebar-phone image exist
 
 ### B2. Small test sets. Accepted, reported with N and intervals
 
-The motorbike test set has 88 pothole boxes; MWPD night has 20 images (29 boxes); MWPD rain has 35
-images. `e2_operating.csv` gives a 95 % Wilson interval for precision and recall, and every
+The motorbike test set has 88 pothole boxes; MWPD night has 22 images (33 boxes); MWPD rain has 37
+images (163 boxes). `e2_operating.csv` gives a 95 % Wilson interval for precision and recall, and every
 number in the README must carry its N.
 
 ### B3. MWPD is web photos. Closed

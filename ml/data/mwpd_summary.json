@@ -14,8 +14,8 @@
     "mwpd_all": 357,
     "mwpd_dark_auto": 39,
     "mwpd_day": 329,
-    "mwpd_night": 20,
-    "mwpd_rain": 35
+    "mwpd_night": 22,
+    "mwpd_rain": 37
   },
   "dark_luma_threshold": 70.0
 }
