@@ -1,0 +1,8 @@
+# Written by ml/prepare_mwpd.py. Images a person tagged in ml/data/mwpd_conditions.csv.
+path: D:/RoadAi-Building-better-roads-for-India/ml/data
+train: mwpd_rain.txt
+val: mwpd_rain.txt
+pothole_only: true
+names:
+  0: pothole
+  1: crack

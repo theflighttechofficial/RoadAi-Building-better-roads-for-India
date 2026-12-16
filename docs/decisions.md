@@ -162,3 +162,43 @@ system. What changed is how it is packaged and a few small additions.
 - **Eval data check.** `has_real_rides` now counts a non-synthetic session only if it holds bumps,
   track points, markers or clean passes. The empty 12-second phone test session in
   `data/bumpahead.db` no longer switches the eval to "real" with nothing in it.
+
+## D16 — No own rides; camera model trained on public data only (2026-12-16)
+
+The owner cannot ride or record video before the deadline. So:
+
+- **Camera model.** Trained only on public data: RDD2022 India (CC BY-SA 4.0), 2 classes
+  (pothole = D40; crack = D00 + D10 + D20). Two runs with the same settings: YOLO11n (R1) and
+  YOLO26n (R2), both Ultralytics, AGPL-3.0. `ml/train.py --model` picks the base model; weights go
+  to `ml/weights/bumpahead_<model>.pt` and each run adds a row to `ml/runs_index.csv`. The model
+  that scores best on validation becomes the `verify` default.
+- **Split.** Train/val is now 85/15 in contiguous blocks of 50 sorted file names, not per image,
+  because neighbouring RDD frames come from one drive and look alike.
+- **Augmentation.** `hsv_v` 0.5 (night and glare), `degrees` 5 (handlebar tilt), no vertical flips,
+  mosaic off for the last 10 epochs. 100 epochs, patience 25.
+- **No Chennai fine-tune (R3).** There is no Chennai footage, so there is no `chennai_*` test set
+  either. E2 reports RDD2022 India validation only, and says the images are car-windshield views,
+  not handlebar views.
+- **Motion results.** E1, E3, E4 and E5 need real rides. They stay `TODO(result)` or "not tested";
+  synthetic demo data stays watermarked and is never quoted (D10, D14).
+
+## D17 — Public test sets for the motorbike view, night and rain (2026-12-16)
+
+D16 left the camera model with car-windshield data only. Two public sets close the biggest gaps.
+
+- **RDD2022 China_MotorBike** (same release and licence as RDD2022 India, CC BY-SA 4.0): camera on
+  a motorbike, the closest public match to a handlebar view. 70 % joins training, 30 % is held out
+  as a test set (`rdd_cmb_val`). Its "Repair" (patched tar) boxes are dropped, so those images
+  teach the model that a patch is not a pothole.
+- **MWPD v2** (Mendeley Data, CC BY 4.0): night and rain **test only**. Web photos, some with
+  stock-photo watermarks, so no MWPD image is ever committed, shown in the deck or video, or put
+  in the failure gallery. MWPD has no condition tags; Claude tagged night (20 images) and rain
+  (35) from thumbnails, marked in the `tag_source` column, for the owner to check.
+- **Validation for training** is RDD2022 India val only. Thresholds are chosen on it. The
+  motorbike test set and MWPD are never seen before the final scoring.
+- **Thresholds:** per class, the lowest confidence with precision of at least 0.8 on validation
+  (`ml/operating_point.py`). `bumpahead verify` applies them from `eval/results/e2_thresholds.json`.
+- **Model choice:** the trained model with the higher pothole mAP50 on the motorbike test set
+  becomes `ml/weights/bumpahead_camera.pt` (`ml/select_model.py`), the new `verify` default.
+- **One command:** `ml/pipeline.py` runs checks, data preparation, both trainings, evaluation,
+  thresholds, model choice, ONNX export with CPU timing, and a generated summary.

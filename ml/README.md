@@ -6,12 +6,17 @@ ride (`CAMERA_CONFIRM_CONF` in `bumpahead/config.py`).
 
 | File | What it does |
 |---|---|
-| `prepare_rdd2022.py` | RDD2022 India (from the 13.3 GB zip) to YOLO format; D00/D10/D20 to `crack`, D40 to `pothole`; seed 42, 85/15 split |
-| `prepare_chennai.py` | Owner-labelled Chennai frames to day / night / rain test sets |
+| `pipeline.py` | One command for everything: checks, data, R1 YOLO11n, R2 YOLO26n, E2, thresholds, model choice, ONNX, summary |
+| `prepare_rdd2022.py` | RDD2022 India or China_MotorBike to YOLO format; D00/D10/D20 to `crack`, D40 to `pothole`; split in blocks of 50 file names |
+| `prepare_mwpd.py` | MWPD v2 as a night and rain test set (never trained on), with condition tags |
+| `prepare_chennai.py` | Owner-labelled Chennai frames to day / night / rain test sets (if frames ever exist) |
 | `extract_frames.py` | Frames from ride videos for labelling (every N s, or around bump events) |
-| `train.py` | YOLO11n training with `configs/bumpahead.yaml`; writes weights and run metadata |
-| `evaluate.py` | E2: writes `eval/results/e2_vision.csv` |
-| `export.py` | ONNX export (roadmap: on-phone inference) |
+| `train.py` | Training with `configs/bumpahead.yaml`; `--model yolo11n.pt` or `yolo26n.pt`; writes weights, metadata and `runs_index.csv` |
+| `evaluate.py` | E2 mAP per class and test set: `eval/results/e2_vision.csv` |
+| `operating_point.py` | Per-class thresholds (precision of at least 0.8 on validation), P/R per test set, failure gallery |
+| `select_model.py` | Copies the best model to `weights/bumpahead_camera.pt` (the `verify` default) |
+| `export.py` | ONNX export and CPU timing: `eval/results/e2_latency.csv` |
+| `DATASET_CARD.md` | What each dataset is, how it is split, and what it cannot show |
 | `HP_TRAINING.md` | Step-by-step guide for the GPU machine |
 
 Install the extras on the GPU machine only: `pip install -e ".[ml]"` (after the CUDA build of
@@ -19,10 +24,11 @@ PyTorch, see `HP_TRAINING.md`).
 
 ## Data
 
-RDD2022 India: 9,665 images, of which 7,706 in `India/train` have labels and 1,959 in `India/test`
-have none (counted from `File_List_CRDDC_RDD2022.txt` published with the dataset). Validation is a
-fixed 15 % of `India/train`. Per-class box counts are written to `ml/data/rdd_india_summary.json`
-when the script runs.
+Public data only (decisions D16, D17). Details and counts: `DATASET_CARD.md`.
+
+- **RDD2022 India**: training and validation (car windshield view).
+- **RDD2022 China_MotorBike**: 70 % training, 30 % held-out test (motorbike view).
+- **MWPD v2**: night and rain test only; never trained on, never committed.
 
 ## Results
 

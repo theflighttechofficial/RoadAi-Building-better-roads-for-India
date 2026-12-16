@@ -1,0 +1,34 @@
+{
+  "source": "D:\\RDD2022.zip",
+  "country": "China_MotorBike",
+  "seed": 42,
+  "val_fraction": 0.3,
+  "split": "contiguous blocks of 50 sorted file names",
+  "images": {
+    "train": 1377,
+    "val": 600
+  },
+  "raw_labels": {
+    "Repair": 277,
+    "D20": 641,
+    "D00": 2678,
+    "D40": 235,
+    "D10": 1096
+  },
+  "kept_boxes": {
+    "crack": 4415,
+    "pothole": 235
+  },
+  "per_split": {
+    "train": {
+      "crack": 3040,
+      "pothole": 147,
+      "background_images": 30
+    },
+    "val": {
+      "pothole": 88,
+      "crack": 1375,
+      "background_images": 13
+    }
+  }
+}

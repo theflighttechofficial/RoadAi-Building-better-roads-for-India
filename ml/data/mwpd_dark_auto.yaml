@@ -1,0 +1,8 @@
+# Written by ml/prepare_mwpd.py. Images with mean brightness under 70 (automatic guess, not checked by a person).
+path: D:/RoadAi-Building-better-roads-for-India/ml/data
+train: mwpd_dark_auto.txt
+val: mwpd_dark_auto.txt
+pothole_only: true
+names:
+  0: pothole
+  1: crack

@@ -1,0 +1,8 @@
+# Written by ml/prepare_mwpd.py. Every MWPD valid+test image.
+path: D:/RoadAi-Building-better-roads-for-India/ml/data
+train: mwpd_all.txt
+val: mwpd_all.txt
+pothole_only: true
+names:
+  0: pothole
+  1: crack

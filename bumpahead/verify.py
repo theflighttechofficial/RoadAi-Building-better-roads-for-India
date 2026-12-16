@@ -106,21 +106,51 @@ def verify_session(
     return counts
 
 
+def class_thresholds(path: Path = config.CAMERA_THRESHOLDS,
+                     model: str | None = None) -> dict[str, float]:
+    """Per-class minimum confidence from ml/operating_point.py's e2_thresholds.json.
+
+    Uses the entry for `model` (a weights file stem, for example "bumpahead_yolo26n"); if absent,
+    the model named in ml/weights/bumpahead_camera.json; else nothing (VERIFY_MIN_CONF applies).
+    """
+    if not Path(path).exists():
+        return {}
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if model not in data:
+        meta = Path(config.VERIFY_WEIGHTS).with_suffix(".json")
+        if meta.exists():
+            model = json.loads(meta.read_text(encoding="utf-8")).get("model")
+    entry = data.get(model or "", {})
+    return {c: float(v["conf"]) for c, v in entry.items() if isinstance(v, dict) and "conf" in v}
+
+
+def keep_confident(dets: list[Det], thresholds: dict[str, float],
+                   default: float = config.VERIFY_MIN_CONF) -> list[Det]:
+    """Drop detections below their class threshold (or the default for other classes)."""
+    return [d for d in dets if d.conf >= thresholds.get(d.cls, default)]
+
+
 # --- Real implementations (need `pip install -e ".[ml]"`) ----------------------------------
 
 def yolo_detector(weights: Path = config.VERIFY_WEIGHTS) -> Detector:
-    """Ultralytics YOLO model as a Detector. Class names come from the weights file."""
+    """Ultralytics YOLO model (.pt or .onnx) as a Detector, with per-class thresholds.
+
+    Class names come from the weights file. Thresholds come from class_thresholds().
+    """
     from ultralytics import YOLO
 
     if not Path(weights).exists():
-        raise FileNotFoundError(f"weights not found: {weights} (train with ml/train.py)")
-    model = YOLO(str(weights))
+        raise FileNotFoundError(f"weights not found: {weights} (see ml/HP_TRAINING.md)")
+    model = YOLO(str(weights), task="detect")
+    thresholds = class_thresholds(model=Path(weights).stem)
 
     def detect(frame: Any) -> list[Det]:
+        # VERIFY_MIN_CONF is a floor: best_detection() drops anything below it anyway.
         res = model.predict(frame, conf=config.VERIFY_MIN_CONF, verbose=False)[0]
         names = res.names
-        return [Det(names[int(c)], float(p), tuple(float(v) for v in xyxy))  # type: ignore[arg-type]
+        dets = [Det(names[int(c)], float(p), tuple(float(v) for v in xyxy))  # type: ignore[arg-type]
                 for c, p, xyxy in zip(res.boxes.cls, res.boxes.conf, res.boxes.xyxy, strict=True)]
+        return keep_confident(dets, thresholds)
 
     return detect
 

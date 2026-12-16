@@ -1,0 +1,39 @@
+{
+  "source": "D:\\RDD2022.zip",
+  "country": "India",
+  "seed": 42,
+  "val_fraction": 0.15,
+  "split": "contiguous blocks of 50 sorted file names",
+  "images": {
+    "val": 1200,
+    "train": 6506
+  },
+  "raw_labels": {
+    "D40": 3187,
+    "D44": 1062,
+    "D00": 1555,
+    "D20": 2021,
+    "D01": 179,
+    "D11": 45,
+    "D10": 68,
+    "D50": 28,
+    "D43": 57,
+    "D0w0": 1
+  },
+  "kept_boxes": {
+    "pothole": 3187,
+    "crack": 3644
+  },
+  "per_split": {
+    "train": {
+      "crack": 3127,
+      "background_images": 3768,
+      "pothole": 2689
+    },
+    "val": {
+      "background_images": 715,
+      "pothole": 498,
+      "crack": 517
+    }
+  }
+}

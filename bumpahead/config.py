@@ -103,8 +103,12 @@ TYPE_FROM_LABEL = {"pothole": "pothole", "speed_breaker": "speed_breaker", "crac
 # --- Camera verification (PLAN 6.7) ---------------------------------------------------------
 VERIFY_FRAME_OFFSETS_S = (-0.8, -0.55, -0.3, -0.05, 0.2)  # chosen: 5 frames, t-0.8 .. t+0.2 s
 VERIFY_MIN_CONF = 0.25  # chosen: detections below this are ignored (Ultralytics' default)
+# The model ml/select_model.py picked (a copy of the best trained one; .onnx also works).
 VERIFY_WEIGHTS = Path(os.environ.get("BUMPAHEAD_WEIGHTS",
-                                     ROOT_DIR / "ml" / "weights" / "bumpahead_yolo11n.pt"))
+                                     ROOT_DIR / "ml" / "weights" / "bumpahead_camera.pt"))
+# Per-class confidence thresholds chosen on validation by ml/operating_point.py (precision >=
+# 0.8). When the file or a class is missing, VERIFY_MIN_CONF applies.
+CAMERA_THRESHOLDS = ROOT_DIR / "eval" / "results" / "e2_thresholds.json"
 # Camera model classes. RDD2022 D00/D10/D20 are merged into "crack", D40 is "pothole" (PLAN 6.7).
 # speed_breaker is only added if enough Chennai frames get labelled.
 CAMERA_CLASSES = ["pothole", "crack"]

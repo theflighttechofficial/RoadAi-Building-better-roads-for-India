@@ -25,7 +25,8 @@ dependencies = [
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.4", "pillow>=10"]
 voice = ["gTTS>=2.5"]
 # Training and evaluating the camera model. Install on the GPU machine only (see ml/HP_TRAINING.md).
-ml = ["ultralytics>=8.3", "opencv-python-headless>=4.9", "onnx>=1.16", "onnxruntime>=1.18"]
+ml = ["ultralytics>=8.4", "opencv-python-headless>=4.9", "onnx>=1.16", "onnxruntime>=1.18",
+      "onnxslim>=0.1.82"]
 eval = ["matplotlib>=3.8"]
 # Ward grouping of the fix-first list, only if data/boundaries/gcc_wards.geojson exists.
 wards = ["shapely>=2.0"]

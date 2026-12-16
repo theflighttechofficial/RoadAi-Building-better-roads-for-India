@@ -82,7 +82,7 @@ flowchart LR
   end
   HZ -- confirmed hazards --> H
   HZ --> M[Map + fix-first list]
-  CAM[Ride video] -.-> VER[Camera check, YOLO11n] -.-> DB
+  CAM[Ride video] -.-> VER[Camera check, YOLO] -.-> DB
 ```
 
 1. **Feel.** The phone separates vertical motion from gravity, so any mount angle works. A jolt
@@ -172,8 +172,10 @@ labelled SYNTHETIC rides (`bumpahead seed-demo`), so the map, list and replay ca
 |---|---|---|
 | Our rides on a Chennai route | Hazards, E1, E3–E5 | Own data; anonymous device id, 200 m trimmed at each end |
 | `eval/field_log.csv` | Potholes measured on foot (E3 ground truth) | Own data ([how to fill it](docs/field-log-howto.md)) |
-| RDD2022, India subset: 9,665 images, 7,706 labelled (Arya et al., 2022) | Camera model training and validation | TODO(licence): see [CREDITS.md](CREDITS.md) |
-| Ultralytics YOLO11n | Camera model | AGPL-3.0 |
+| RDD2022, India subset: 9,665 images, 7,706 labelled (Arya et al., 2022) | Camera model training and validation | CC BY-SA 4.0 |
+| RDD2022, China_MotorBike subset: 1,977 labelled images (same release) | Camera training (70 %) and motorbike-view test (30 %) | CC BY-SA 4.0 |
+| MWPD v2 (Parvin, Munsy, Nur, 2025) | Night and rain test only, never trained on | CC BY 4.0 |
+| Ultralytics YOLO11n and YOLO26n | Camera model (the better one on the motorbike test set is used) | AGPL-3.0 |
 | OpenStreetMap | Map tiles and the demo road shape | ODbL |
 
 Hardware per rider:
@@ -196,7 +198,7 @@ All numbers come from `eval/results/` (`make eval`). Protocols: [docs/evaluation
 |---|---|---|
 | E5 | **Do warned riders slow down more?** (headline) | Last 50 m before a hazard, warnings on vs off: mean speed TODO(result) km/h lower, minimum speed TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards. Hard jolts per hazard TODO(result) on vs TODO(result) off. Heard rate TODO(result) of N TODO(result) warnings |
 | E1 | Does the phone find the jolts the pillion marks? | Precision TODO(result), recall TODO(result), F1 TODO(result); N rides TODO(result), day vs night; recall per type (pothole / speed breaker / other) TODO(result) |
-| E2 | Does the camera model label potholes and cracks? | mAP50 TODO(result) on RDD2022 India val; Chennai day / night / rain TODO(result); previous baseline TODO(result) |
+| E2 | Does the camera model label potholes and cracks? | Pothole and crack mAP50 TODO(result) on RDD2022 India val; on the held-out motorbike test set (RDD2022 China_MotorBike) TODO(result); on MWPD night TODO(result) and rain TODO(result) (test only, never trained on); previous baseline TODO(result). Own Chennai handlebar frames: not tested (no footage, D16) |
 | E3 | Does the map match potholes measured on foot? | Found TODO(result) of N logged potholes; median position error TODO(result) m |
 | E4 | Do warnings come early enough? | Median lead time TODO(result) s at 30 / 40 / 50 km/h; false warnings per km TODO(result) |
 | Trial | Who rode? | TODO(result) riders, TODO(result) km; TODO(result) hazards confirmed, TODO(result) by a second rider (`trial_summary.csv`) |
@@ -214,7 +216,7 @@ Known limits, to be filled with numbers from the rides:
   them apart; with neither, a hazard is called a pothole. TODO(result) from `e1_by_type.csv`.
 - **First rider gets no warning:** a hazard needs two rides (or a confident camera label) to confirm.
 - **Rain:** TODO(result), or "not tested in rain" if no rain fell during testing.
-- **Night camera labels:** TODO(result) from the Chennai night split.
+- **Night and rain camera labels:** TODO(result) from the MWPD night and rain test sets (public web photos, not handlebar frames). The camera view of a handlebar phone in Chennai is not tested.
 - **Rural roads:** not tested.
 - **Scale of testing:** TODO(result) riders, TODO(result) phone models, one route in Chennai.
 - **Danger score** weights are a starting point, not fitted to crash data.

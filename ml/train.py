@@ -1,18 +1,21 @@
-"""Train the BumpAhead camera model (YOLO11n on RDD2022 India). Run on the GPU machine only.
+"""Train a BumpAhead camera model on RDD2022 India. Run on the GPU machine only.
 
-    python ml/train.py                      # settings from ml/configs/bumpahead.yaml
+    python ml/train.py                      # YOLO11n, settings from ml/configs/bumpahead.yaml
+    python ml/train.py --model yolo26n.pt   # YOLO26n with the same settings
     python ml/train.py --batch 8            # after a CUDA out-of-memory error
     python ml/train.py --batch 8 --imgsz 512
 
-Writes the Ultralytics run to ml/runs/<name>/, copies best.pt to ml/weights/bumpahead_yolo11n.pt
-and writes ml/weights/bumpahead_yolo11n.json with the run metadata (git commit, versions, GPU,
-settings, dataset summary, timings), so every reported number traces back to one run.
+Writes the Ultralytics run to ml/runs/<name>/, copies best.pt to ml/weights/bumpahead_<model>.pt
+(for example bumpahead_yolo11n.pt) and writes a .json next to it with the run metadata (git
+commit, versions, GPU, settings, dataset summary, timings), so every reported number traces back
+to one run. Each finished run also appends one row to ml/runs_index.csv.
 See ml/HP_TRAINING.md for the step-by-step guide.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import platform
@@ -23,7 +26,12 @@ from pathlib import Path
 
 ML = Path(__file__).resolve().parent
 ROOT = ML.parent
-WEIGHTS = ML / "weights" / "bumpahead_yolo11n.pt"
+RUNS_INDEX = ML / "runs_index.csv"
+
+
+def weights_path(model: str) -> Path:
+    """ml/weights/bumpahead_<stem>.pt for a base model such as yolo26n.pt."""
+    return ML / "weights" / f"bumpahead_{Path(model).stem}.pt"
 
 
 def load_config(path: Path) -> dict:
@@ -85,7 +93,9 @@ def main() -> None:
     )
     ap.add_argument("--config", type=Path, default=ML / "configs" / "bumpahead.yaml")
     for k, typ in (
+        ("model", str),
         ("data", str),
+        ("patience", int),
         ("epochs", int),
         ("batch", int),
         ("imgsz", int),
@@ -113,6 +123,8 @@ def main() -> None:
     from ultralytics import YOLO
 
     model_name = cfg.pop("model")
+    weights = weights_path(model_name)
+    cfg.setdefault("name", weights.stem)
     cfg["data"] = str(data)
     cfg["project"] = str(ROOT / cfg["project"])
     print("training", model_name, json.dumps(cfg, indent=2), json.dumps(env, indent=2), sep="\n")
@@ -128,12 +140,11 @@ def main() -> None:
     best = run_dir / "weights" / "best.pt"
     if not best.exists():
         raise SystemExit(f"training finished but {best} is missing")
-    WEIGHTS.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(best, WEIGHTS)
-    summary = ML / "data" / "rdd_india_summary.json"
+    weights.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(best, weights)
     meta = {
-        "weights": WEIGHTS.name,
-        "sha256": sha256(WEIGHTS),
+        "weights": weights.name,
+        "sha256": sha256(weights),
         "run_dir": str(run_dir),
         "base_model": model_name,
         "settings": cfg,
@@ -141,13 +152,43 @@ def main() -> None:
         "git_commit": git_commit(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0)),
         "minutes": round(elapsed / 60, 1),
-        "dataset": json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else None,
+        "dataset": {
+            p.stem: json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted((ML / "data").glob("*_summary.json"))
+        },
     }
-    WEIGHTS.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    weights.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    append_index(meta, run_dir)
     print(
-        f"best weights -> {WEIGHTS} ({WEIGHTS.stat().st_size / 1e6:.1f} MB); metadata in "
-        f"{WEIGHTS.with_suffix('.json').name}"
+        f"best weights -> {weights} ({weights.stat().st_size / 1e6:.1f} MB); metadata in "
+        f"{weights.with_suffix('.json').name}"
     )
+
+
+def append_index(meta: dict, run_dir: Path) -> None:
+    """One row per finished run in ml/runs_index.csv (the README's E2 rows cite it)."""
+    s = meta["settings"]
+    row = {
+        "started": meta["started"],
+        "name": s.get("name"),
+        "base_model": meta["base_model"],
+        "imgsz": s.get("imgsz"),
+        "batch": s.get("batch"),
+        "epochs": s.get("epochs"),
+        "minutes": meta["minutes"],
+        "weights": meta["weights"],
+        "sha256": meta["sha256"],
+        "run_dir": (
+            run_dir.relative_to(ROOT).as_posix() if run_dir.is_relative_to(ROOT) else str(run_dir)
+        ),
+        "git_commit": meta["git_commit"],
+    }
+    new = not RUNS_INDEX.exists()
+    with RUNS_INDEX.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(row))
+        if new:
+            w.writeheader()
+        w.writerow(row)
 
 
 if __name__ == "__main__":

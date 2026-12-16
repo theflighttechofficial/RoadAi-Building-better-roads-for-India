@@ -1,0 +1,21 @@
+{
+  "source": "MWPD v2, doi:10.17632/s5hx9n2jc3.2, CC BY 4.0",
+  "images": 357,
+  "boxes": 865,
+  "by_mwpd_split": {
+    "test": 97,
+    "valid": 260
+  },
+  "auto_light": {
+    "lit": 318,
+    "dark": 39
+  },
+  "subsets": {
+    "mwpd_all": 357,
+    "mwpd_dark_auto": 39,
+    "mwpd_day": 329,
+    "mwpd_night": 20,
+    "mwpd_rain": 35
+  },
+  "dark_luma_threshold": 70.0
+}

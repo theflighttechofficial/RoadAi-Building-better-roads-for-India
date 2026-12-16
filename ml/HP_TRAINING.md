@@ -1,145 +1,115 @@
 # Training the camera model on the HP Omen
 
-A step-by-step guide for training BumpAhead's YOLO11n model on the HP Omen (RTX 5050 laptop GPU,
-CUDA 12.8). Do not train on the Dell: it has no NVIDIA GPU.
+How to train BumpAhead's camera model on the HP Omen (RTX 5050 laptop GPU, 8 GB, CUDA 12.8). Do
+not train on the Dell: it has no NVIDIA GPU.
 
-Every command runs from the repository root in **PowerShell**. Lines that start with `#` are notes.
+Every command runs from the repository root in **PowerShell**. Everything except the training
+itself was set up and checked on 16 Dec 2026 (decisions D16 and D17), so the steps below are mostly
+"check and run".
 
-## 0. What you need
+## What is already done on this machine
 
-| Item | Amount |
+| Item | State |
 |---|---|
-| Free disk space | at least **35 GB**: 13.3 GB for the RDD2022 zip, about 2 GB for the India subset in YOLO format, about 5 GB for PyTorch and CUDA libraries, the rest for runs and safety. Delete the zip after step 3 to win back 13 GB |
-| Time | Download: 1–3 h depending on the connection. Preparation: about 10 min. Training: TODO(result) — note the real time in `ml/weights/bumpahead_yolo11n.json` |
-| Power | Laptop on the charger, power mode "Performance", lid open (thermal throttling is real on laptops) |
-| NVIDIA driver | A recent driver that supports CUDA 12.8 (RTX 50-series cards need it). `nvidia-smi` must work |
+| `.venv` with PyTorch 2.11.0+cu128 and Ultralytics 8.4.240 | Installed; `torch.cuda.is_available()` is True on the RTX 5050 |
+| RDD2022 release zip | `D:\RDD2022.zip`, MD5 checked against figshare |
+| RDD2022 India and China_MotorBike | Prepared in `ml/data/rdd_india/` and `ml/data/rdd_cmb/` |
+| MWPD v2 (night and rain test only) | `data/external/mwpd/mwpd_v2.zip`, prepared in `ml/data/mwpd/` |
+| Training mix | `ml/data/train_mix.yaml`: India train + China_MotorBike train; validation = India val |
+| Smoke test | 1 epoch of YOLO11n and YOLO26n on 5 % of the data ran on the GPU |
 
-## 1. Check the GPU and driver
+See `ml/DATASET_CARD.md` for what each dataset is and what it cannot show.
 
-```powershell
-nvidia-smi
-```
+## 1. Before you start (5 minutes)
 
-You should see the RTX 5050 and a "CUDA Version" of 12.8 or higher in the top right corner. If the
-command is not found, install the latest Game Ready or Studio driver from nvidia.com and reboot.
+- Plug in the charger. Windows power mode: **Best performance**. Lid open.
+- Close games, Steam and browsers with many tabs (`nvidia-smi` lists GPU users).
+- Optional but faster: add `D:\RoadAi-Building-better-roads-for-India\ml\data` to the Windows
+  Security exclusions (Virus & threat protection > Exclusions). Ultralytics warned about slow image
+  reads during the smoke test; real-time scanning of thousands of JPEGs is a likely cause.
+- Free disk: at least 20 GB on D: (`cache: disk` writes decoded images, about 10 GB).
 
-## 2. Set up Python and PyTorch with CUDA 12.8
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-
-# PyTorch built for CUDA 12.8. Install it BEFORE Ultralytics, or pip pulls a CPU-only build.
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-
-# BumpAhead with the ML extras (Ultralytics, OpenCV, ONNX)
-pip install -e ".[dev,ml]"
-
-# Check: must print True and the GPU name
-python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-```
-
-If the last line prints `False`: `pip uninstall -y torch torchvision`, then run the cu128 install
-line again. RTX 50-series (Blackwell) GPUs need a CUDA 12.8 build; older builds will not run on them.
-
-## 3. Download and prepare RDD2022 India
-
-RDD2022 is one zip of 13.3 GB on figshare. There is no India-only download, but the script reads
-the India files straight out of the zip, so you never extract the other countries.
+## 2. Check (1 minute)
 
 ```powershell
-# Download (or use a browser): https://doi.org/10.6084/m9.figshare.21431547
-curl.exe -L -o D:\RDD2022.zip https://ndownloader.figshare.com/files/38030910
-
-# Optional integrity check against the md5 published by figshare: b62bd51d2ffcfaa76c60f234f0cc2bb3
-certutil -hashfile D:\RDD2022.zip MD5
-
-python ml/prepare_rdd2022.py --src D:\RDD2022.zip
+.venv\Scripts\python ml\pipeline.py --only preflight
 ```
 
-This writes `ml/data/rdd_india/` (images and YOLO labels, 85 % train, 15 % val, seed 42),
-`ml/data/rdd_india.yaml` and `ml/data/rdd_india_summary.json` (counts per split and class). Keep
-the summary: the README and the evaluation doc quote it.
+It writes `ml/preflight.json` and stops with a clear message if the GPU, a package, a dataset,
+disk space or a base model is missing. Fix what it says, then run it again.
 
-Before you publish anything trained on RDD2022, read the licence on the figshare page and write
-it into `CREDITS.md` (the figshare API record does not state one: see the blocker in the final report).
-
-## 4. Train
+## 3. Train and evaluate: one command
 
 ```powershell
-python ml/train.py
+.venv\Scripts\python ml\pipeline.py
 ```
 
-Settings come from `ml/configs/bumpahead.yaml`: YOLO11n, 640 px, 60 epochs, batch 16, seed 42,
-early stop after 15 epochs without improvement. Ultralytics downloads `yolo11n.pt` (about 6 MB) on
-first use.
+or `powershell -ExecutionPolicy Bypass -File ml\overnight.ps1`, which runs the same thing.
 
-When it finishes you get:
+It runs, in order: checks, data preparation (skipped when already done), **R1 YOLO11n**, **R2
+YOLO26n**, evaluation, thresholds, model choice, ONNX export with CPU timing, and a summary. Each
+training run is up to 100 epochs and stops early after 25 epochs without improvement. In the
+16 Dec trial an epoch took about 2 minutes once the data was warm, so plan **about 7 to 8 hours**
+for both runs (an estimate, not a measurement of the full run). Start it in the evening.
 
-- `ml/weights/bumpahead_yolo11n.pt`: the best weights (about 5–6 MB, small enough to commit)
-- `ml/weights/bumpahead_yolo11n.json`: run metadata (git commit, versions, GPU, settings, minutes)
-- `ml/runs/bumpahead_yolo11n/`: the full Ultralytics run (curves, confusion matrix); not committed
+Everything logs to `ml/logs/pipeline_<time>.log`. Each run's per-epoch numbers are in
+`ml/runs/<name>/results.csv`.
 
-### If you get "CUDA out of memory"
+### What you get
 
-The RTX 5050 laptop GPU has 8 GB. Try these in order, one at a time:
+| File | What it is |
+|---|---|
+| `ml/weights/bumpahead_yolo11n.pt`, `bumpahead_yolo26n.pt` (+ `.json`) | Best weights of each run with metadata (git commit, versions, GPU, settings, minutes, dataset counts) |
+| `ml/runs_index.csv` | One row per finished run, with the weights' SHA256 |
+| `eval/results/e2_vision.csv` | mAP50, mAP50-95, precision, recall per class and test set, for both models and the Road-AI baseline (if its file is present) |
+| `eval/results/e2_thresholds.json` | Per-class confidence thresholds (precision of at least 0.8 on validation) |
+| `eval/results/e2_operating.csv` | TP, FP, FN, precision and recall at those thresholds, per test set |
+| `docs/failures/camera/<model>/<split>/` | The 12 most confident false positives and 12 misses per RDD2022 test set |
+| `ml/weights/bumpahead_camera.pt` (+ `.json`) | The chosen model and why; the default for `bumpahead verify` |
+| `ml/weights/bumpahead_camera.onnx`, `eval/results/e2_latency.csv` | ONNX model and its CPU speed on this machine |
+| `eval/results/e2_summary.md` | All of the above in tables, generated, nothing typed by hand |
 
-1. `python ml/train.py --batch 8`
-2. `python ml/train.py --batch 8 --imgsz 512`
-3. `python ml/train.py --batch 4 --imgsz 512`
+## 4. If something goes wrong
 
-Close games, browsers with many tabs and other GPU users first (`nvidia-smi` lists them). Write the
-setting that worked into `docs/decisions.md`: a smaller image size changes the results.
+| Problem | What to do |
+|---|---|
+| "CUDA out of memory" | `.venv\Scripts\python ml\pipeline.py --batch 8`. If that fails too, add `--imgsz 512` to `ml/configs/bumpahead.yaml` and note it in `docs/decisions.md` (a smaller image size changes the results) |
+| Data loader hangs (Windows) | Set `workers: 2` (or `0`) in `ml/configs/bumpahead.yaml` |
+| Only one run finished | The pipeline goes on with the next run and evaluates whatever finished. Report the run that exists and say which failed |
+| Training stopped midway (power, crash) | `.venv\Scripts\python -m ultralytics train resume model=ml\runs\<name>\weights\last.pt`, then copy `best.pt` to `ml\weights\bumpahead_<model>.pt` and run `.venv\Scripts\python ml\pipeline.py --from evaluate` |
+| Only evaluation needs redoing | `.venv\Scripts\python ml\pipeline.py --from evaluate` |
+| Night and rain tags changed | Edit `ml/data/mwpd_conditions.csv`, run `.venv\Scripts\python ml\prepare_mwpd.py --conditions-only`, then `--from evaluate` |
 
-### If the data loader hangs or crashes on Windows
+## 5. Check the night and rain tags (10 minutes, before you quote them)
 
-`python ml/train.py --workers 2`, and if that still hangs, `--workers 0`.
-
-### If training stops midway
-
-Ultralytics can resume: `yolo train resume model=ml/runs/bumpahead_yolo11n/weights/last.pt`.
-Then copy `best.pt` to `ml/weights/bumpahead_yolo11n.pt` by hand and note it in `docs/decisions.md`.
-
-## 5. Evaluate (E2)
+Open `ml/data/mwpd_review.html` in a browser. It shows every MWPD test image, darkest first, with
+its file name. In `ml/data/mwpd_conditions.csv`, check the `light` column (day, twilight, night)
+and the `rain` column (y or n). Claude filled them from thumbnails (see `tag_source`). Then:
 
 ```powershell
-python ml/evaluate.py
+.venv\Scripts\python ml\prepare_mwpd.py --conditions-only
+.venv\Scripts\python ml\pipeline.py --from evaluate
 ```
 
-This writes `eval/results/e2_vision.csv`: precision, recall, mAP50 and mAP50-95 per class on the
-RDD2022 India val split, on each Chennai condition set that exists (see step 6), and for the old
-Road-AI model on the pothole class (labelled "previous baseline").
+## 6. The Road-AI baseline (optional)
 
-## 6. Chennai test sets (after the field rides)
+`ml/weights/baselines/roadai_may2026_best.pt` is not on this machine. Copy it from the Dell to that
+path before step 3 if you want the "previous baseline" rows in E2. Without it, the pipeline skips
+those rows.
+
+## 7. Bring the results back to the Dell
+
+Copy these into the repository on the Dell (USB stick or your own Git push):
+
+- `ml/weights/bumpahead_*.pt` and their `.json` files, `ml/weights/bumpahead_camera.onnx`
+- `ml/runs_index.csv`, `ml/data/*_summary.json`, `ml/data/mwpd_conditions.csv`
+- `eval/results/e2_*` and `docs/failures/camera/`
+
+Then, on the Dell:
 
 ```powershell
-# Frames around each bump event of a ride (needs the session JSON and its video)
-python ml/extract_frames.py --video ride1.webm --session bumpahead-<id>.json --out ml/data/frames/day
+.venv\Scripts\python ml\export.py --weights ml\weights\bumpahead_camera.pt   # Dell CPU timing
+py scripts\tasks.py test
 ```
 
-Label the frames in Label Studio or CVAT (classes `pothole`, `crack`; `speed_breaker` only if there
-are enough), export in YOLO format to `ml/data/chennai_raw/day/` (also `night/`, `rain/`), then:
-
-```powershell
-python ml/prepare_chennai.py
-python ml/evaluate.py
-```
-
-## 7. Label the field rides and export
-
-```powershell
-bumpahead verify --session <session-id>               # uses the uploaded video
-bumpahead verify --session <id> --video ride.mp4 --offset-seconds 1.4   # video from another phone
-python ml/export.py                                   # optional ONNX for the roadmap
-```
-
-## 8. Bring the results back to the Dell
-
-Copy these into the repository on the Dell (USB stick or the owner's own Git push):
-
-- `ml/weights/bumpahead_yolo11n.pt` and `ml/weights/bumpahead_yolo11n.json`
-- `ml/data/rdd_india_summary.json` and `ml/data/rdd_india.yaml`
-- `eval/results/e2_vision.csv`
-
-Then run `make test` on the Dell.
+The README's E2 row quotes the Dell timing, because `bumpahead verify` runs there.

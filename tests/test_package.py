@@ -29,6 +29,8 @@ idea = load("export_idea")
     "data/media/s1/frame.jpg", "ml/data/rdd_india/images/x.jpg", "ml/runs/train/best.pt",
     "ml/weights/baselines/roadai_may2026_best.pt", "bumpahead/__pycache__/x.pyc",
     "bumpahead.egg-info/PKG-INFO", "dist/bumpahead-submission.zip", "clip.mp4", ".git/HEAD",
+    "data/external/mwpd/mwpd_v2.zip", "ml/data/mwpd_all.txt", "ml/data/mwpd_review.html",
+    "ml/data/mwpd/images/valid_x.jpg", "ml/logs/pipeline.log", "ml/preflight.json", "yolo26n.pt",
 ])
 def test_left_out(path):
     assert pkg.skipped(PurePosixPath(path))
@@ -37,6 +39,7 @@ def test_left_out(path):
 @pytest.mark.parametrize("path", [
     "README.md", "bumpahead/config.py", "web/ride.html", "ml/data/rdd_india.yaml",
     "ml/weights/bumpahead_yolo11n.pt", "data/sample/session-1.json", "data/sample/clip.mp4",
+    "ml/weights/bumpahead_camera.onnx", "ml/data/mwpd_conditions.csv", "ml/data/train_mix.yaml",
     "eval/results/summary.md", "tests/fixtures/warn_cases.json",
 ])
 def test_kept(path):

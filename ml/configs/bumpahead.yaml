@@ -1,13 +1,21 @@
 # Training settings for the BumpAhead camera model (PLAN 6.8). Read by ml/train.py.
-# Command-line flags to train.py override these (for example --batch 8 after an out-of-memory error).
+# Command-line flags to train.py override these (for example --batch 8 after an out-of-memory error,
+# or --model yolo26n.pt for the YOLO26n run). The run name defaults to bumpahead_<model stem>.
 model: yolo11n.pt        # Ultralytics YOLO11 nano, COCO-pretrained (AGPL-3.0)
-data: ml/data/rdd_india.yaml
+data: ml/data/train_mix.yaml   # RDD2022 India + China_MotorBike train (ml/pipeline.py prepare)
 imgsz: 640
-epochs: 60
+epochs: 100
 batch: 16
 seed: 42
 deterministic: true
-patience: 15             # stop early after 15 epochs without val improvement
+patience: 25             # stop early after 25 epochs without val improvement
+close_mosaic: 10         # plain (non-mosaic) images for the last 10 epochs
 workers: 4               # Windows: lower to 2 or 0 if the dataloader hangs
+cache: disk              # decoded images as .npy next to the JPEGs (~10 GB): the smoke test was data-bound
+# Augmentation beyond the Ultralytics defaults: brightness range for night and glare, small
+# rotation for handlebar tilt. No vertical flips: the road is always at the bottom of the frame.
+hsv_v: 0.5
+degrees: 5.0
+flipud: 0.0
+fliplr: 0.5
 project: ml/runs
-name: bumpahead_yolo11n

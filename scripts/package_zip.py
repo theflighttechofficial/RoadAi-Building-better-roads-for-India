@@ -25,7 +25,10 @@ PREFIX = "bumpahead"
 SKIP_DIRS = {".git", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".ruff_cache",
              "node_modules", ".playwright", ".idea", ".vscode", ".claude", "dist", "build"}
 # Paths (relative, POSIX) skipped with everything under them.
-SKIP_PATHS = ["data/raw", "data/media", "ml/datasets", "ml/runs", "runs", "ml/weights/baselines"]
+SKIP_PATHS = ["data/raw", "data/media", "data/external", "ml/datasets", "ml/runs", "ml/logs",
+              "runs", "ml/weights/baselines"]
+# Whole-path patterns skipped: machine-specific lists and pages written by the ml/ scripts.
+SKIP_GLOBS = ["ml/data/*.txt", "ml/data/*.html", "ml/preflight.json"]
 # File patterns skipped.
 SKIP_FILES = ["*.db", "*.db-wal", "*.db-shm", "*.log", "*.pyc", "*.pyd", "*.zip", "*.pt", "*.pth",
               "*.onnx", "*.mp4", "*.webm", "*.mov", ".DS_Store", "Thumbs.db"]
@@ -41,6 +44,8 @@ def skipped(rel: PurePosixPath) -> bool:
         return True
     text = rel.as_posix()
     if any(text == p or text.startswith(p + "/") for p in SKIP_PATHS):
+        return True
+    if any(fnmatch.fnmatch(text, g) for g in SKIP_GLOBS):
         return True
     # Prepared datasets: ml/data/<name>/... (the YAML and summary files beside them are kept).
     if len(parts) > 3 and parts[0] == "ml" and parts[1] == "data":

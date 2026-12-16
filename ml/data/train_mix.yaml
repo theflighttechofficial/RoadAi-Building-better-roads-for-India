@@ -1,0 +1,9 @@
+# Written by ml/pipeline.py (prepare). Train: every listed train folder. Validation:
+# RDD2022 India val only, so China_MotorBike val and MWPD stay unseen test sets.
+train:
+  - D:/RoadAi-Building-better-roads-for-India/ml/data/rdd_india/images/train
+  - D:/RoadAi-Building-better-roads-for-India/ml/data/rdd_cmb/images/train
+val: D:/RoadAi-Building-better-roads-for-India/ml/data/rdd_india/images/val
+names:
+  0: pothole
+  1: crack

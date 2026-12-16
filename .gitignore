@@ -15,6 +15,7 @@ dist/
 data/raw/*
 !data/raw/.gitkeep
 data/media/
+data/external/
 *.db
 *.db-wal
 *.db-shm
@@ -31,9 +32,14 @@ data/media/
 # 50 MB (PLAN 6.8); Road-AI baselines stay local in ml/weights/baselines/.
 ml/datasets/
 ml/runs/
+ml/logs/
+ml/*.log
+ml/preflight.json
 # Prepared datasets (images, labels, raw Chennai exports, frames); the small YAML and summary
 # files written next to them are kept.
 ml/data/*/
+ml/data/*.txt
+ml/data/mwpd_review.html
 runs/
 *.pt
 *.pth

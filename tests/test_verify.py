@@ -82,3 +82,20 @@ def test_verify_needs_video(ride, tmp_path):
     with session_scope(ride) as s:
         with pytest.raises(ValueError, match="no video"):
             verify_session(s, SID, fake_detector, fake_reader, saved, video=str(tmp_path / "none"))
+
+
+def test_class_thresholds_and_filter(tmp_path):
+    import json
+
+    from bumpahead.verify import class_thresholds, keep_confident
+
+    f = tmp_path / "e2_thresholds.json"
+    f.write_text(json.dumps({"bumpahead_yolo26n": {
+        "pothole": {"conf": 0.4}, "crack": {"conf": 0.6}, "chosen_on": "rdd_india_val"}}))
+    th = class_thresholds(f, model="bumpahead_yolo26n")
+    assert th == {"pothole": 0.4, "crack": 0.6}
+    dets = [Det("pothole", 0.45, (0, 0, 1, 1)), Det("crack", 0.5, (0, 0, 1, 1)),
+            Det("speed_breaker", 0.3, (0, 0, 1, 1))]
+    kept = keep_confident(dets, th)
+    assert [d.cls for d in kept] == ["pothole", "speed_breaker"]  # crack under 0.6 dropped
+    assert class_thresholds(tmp_path / "missing.json") == {}

@@ -35,7 +35,9 @@ Add an entry in the same commit that adds the item.
 
 | Dataset | Use | Licence |
 |---|---|---|
-| RDD2022, India subset. Arya, D., Maeda, H., Sekimoto, Y., Omata, H., Ghosh, S. K., Toshniwal, D., et al. (2022). *RDD2022 – The multi-national Road Damage Dataset released through CRDDC'2022.* figshare. [doi:10.6084/m9.figshare.21431547](https://doi.org/10.6084/m9.figshare.21431547). Paper: [arXiv:2209.08538](https://arxiv.org/abs/2209.08538) | Training and validation of the camera model (`ml/prepare_rdd2022.py`); not shipped in the repo | **TODO(licence): not confirmed.** The figshare API record lists no licence and the page could not be read from this machine. Owner: read the licence on the figshare page and fill this cell before publishing weights trained on it |
+| RDD2022, India subset. Arya, D., Maeda, H., Sekimoto, Y., Omata, H., Ghosh, S. K., Toshniwal, D., et al. (2022). *RDD2022 – The multi-national Road Damage Dataset released through CRDDC'2022.* figshare. [doi:10.6084/m9.figshare.21431547](https://doi.org/10.6084/m9.figshare.21431547). Paper: [arXiv:2209.08538](https://arxiv.org/abs/2209.08538) | Training and validation of the camera model (`ml/prepare_rdd2022.py`); not shipped in the repo | CC BY-SA 4.0, per the licence section of [sekilab/RoadDamageDetector](https://github.com/sekilab/RoadDamageDetector) (checked by the owner on 14 Dec 2026). ShareAlike: any relabelled copy we publish must also be CC BY-SA 4.0. The zip used was checked against figshare's MD5 `b62bd51d2ffcfaa76c60f234f0cc2bb3` |
+| RDD2022, China_MotorBike subset (same release and citation as above) | 70 % joins camera training; 30 % is a held-out test set for the motorbike view (`ml/prepare_rdd2022.py --country China_MotorBike`); not shipped in the repo | CC BY-SA 4.0 (same release as RDD2022 India) |
+| Parvin, S., Munsy, F., Nur, K. (2025). *Multi-Weather Pothole Detection (MWPD)*, version 2. Mendeley Data. [doi:10.17632/s5hx9n2jc3.2](https://doi.org/10.17632/s5hx9n2jc3.2) | Night and rain **test set only** (`ml/prepare_mwpd.py`); never trained on; no image is committed, shown or redistributed (it contains third-party web photos) | CC BY 4.0 (Mendeley Data record) |
 | Chennai frames labelled by the owner | Test sets only (E2), split by day / night / rain | Owner's own recordings |
 
 ## Models
@@ -43,9 +45,11 @@ Add an entry in the same commit that adds the item.
 | Model / library | Use | Licence |
 |---|---|---|
 | [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO11n (`yolo11n.pt`, COCO-pretrained) | Base model for the camera layer (`ml/train.py`, `bumpahead/verify.py`); installed with `.[ml]` | AGPL-3.0 |
+| [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26n (`yolo26n.pt`, COCO-pretrained) | Second base model for the camera layer (R2, `ml/pipeline.py`); the better of R1 and R2 on the motorbike test set is used | AGPL-3.0 |
 | [PyTorch](https://pytorch.org/) (CUDA 12.8 build) | Training backend, GPU machine only | BSD-3-Clause |
 | [OpenCV](https://opencv.org/) (`opencv-python-headless`) | Reading video frames | Apache-2.0 |
-| [ONNX](https://onnx.ai/) and [ONNX Runtime](https://onnxruntime.ai/) | Optional model export (`ml/export.py`) | Apache-2.0 / MIT |
+| [ONNX](https://onnx.ai/) and [ONNX Runtime](https://onnxruntime.ai/) | Model export and CPU timing (`ml/export.py`) | Apache-2.0 / MIT |
+| [OnnxSlim](https://github.com/inisis/OnnxSlim) | Simplifies the exported ONNX graph (used by Ultralytics export) | MIT |
 
 ## Map data and web assets
 

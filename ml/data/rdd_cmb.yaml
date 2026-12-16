@@ -1,0 +1,7 @@
+# Written by ml/prepare_rdd2022.py. RDD2022 China_MotorBike, seed 42, 70/30 split of China_MotorBike/train in contiguous blocks of 50 images.
+path: D:/RoadAi-Building-better-roads-for-India/ml/data/rdd_cmb
+train: images/train
+val: images/val
+names:
+  0: pothole
+  1: crack
