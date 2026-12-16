@@ -202,3 +202,12 @@ def test_wilson_interval():
     assert 0.49 < lo < 0.5 and 0.94 < hi < 0.95  # textbook 95 % Wilson for 8/10: 0.490-0.943
     assert wilson(0, 0) is None
     assert wilson(0, 5)[0] == 0.0 and wilson(5, 5)[1] == 1.0
+
+
+def test_run_dir_follows_trainer(tmp_path):
+    from types import SimpleNamespace
+
+    run_dir_of = load("train").run_dir_of
+    m = SimpleNamespace(trainer=SimpleNamespace(save_dir=tmp_path / "bumpahead_yolo11n2"))
+    assert run_dir_of(m, tmp_path / "bumpahead_yolo11n") == tmp_path / "bumpahead_yolo11n2"
+    assert run_dir_of(SimpleNamespace(), tmp_path / "x") == tmp_path / "x"

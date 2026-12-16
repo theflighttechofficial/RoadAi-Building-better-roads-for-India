@@ -129,14 +129,11 @@ def main() -> None:
     cfg["project"] = str(ROOT / cfg["project"])
     print("training", model_name, json.dumps(cfg, indent=2), json.dumps(env, indent=2), sep="\n")
     t0 = time.time()
-    result = YOLO(model_name).train(**cfg)
+    model = YOLO(model_name)
+    model.train(**cfg)
     elapsed = time.time() - t0
 
-    run_dir = (
-        Path(result.save_dir)
-        if result is not None and hasattr(result, "save_dir")
-        else Path(cfg["project"]) / cfg["name"]
-    )
+    run_dir = run_dir_of(model, Path(cfg["project"]) / cfg["name"])
     best = run_dir / "weights" / "best.pt"
     if not best.exists():
         raise SystemExit(f"training finished but {best} is missing")
@@ -163,6 +160,14 @@ def main() -> None:
         f"best weights -> {weights} ({weights.stat().st_size / 1e6:.1f} MB); metadata in "
         f"{weights.with_suffix('.json').name}"
     )
+
+
+def run_dir_of(model, fallback: Path) -> Path:
+    """Folder Ultralytics really saved to. It adds 2, 3, ... to the name when the folder
+    exists, so the trainer's own save_dir is the source of truth; fallback only if missing."""
+    trainer = getattr(model, "trainer", None)
+    save_dir = getattr(trainer, "save_dir", None)
+    return Path(save_dir) if save_dir else fallback
 
 
 def append_index(meta: dict, run_dir: Path) -> None:
