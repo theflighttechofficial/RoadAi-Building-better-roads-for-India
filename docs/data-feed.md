@@ -64,13 +64,15 @@ Until it is chosen, `licence` is `null` and the data must not be presented as op
 
 | System | What it could take | Status |
 |---|---|---|
-| Greater Chennai Corporation complaint and repair workflow | The fix-first list (CSV or printed, grouped by ward or 1 km cell) and the "Send to the city" message | Not integrated; format compatible via GeoJSON/CSV |
-| Namma Salai (GCC's road complaint app) | Confirmed hazards as pre-filled complaints | Not integrated; format compatible via GeoJSON/CSV |
-| Navigation apps such as Mappls | Hazard points with type and direction for voice alerts | Not integrated; format compatible via GeoJSON/CSV |
-| IIT Madras Integrated Road Safety Dashboard | A hazard layer, cross-checked with crash locations | Not integrated; format compatible via GeoJSON/CSV |
+| Greater Chennai Corporation complaints (Namma Chennai app, helpline 1913) and repair workflow | The fix-first list (CSV or printed, grouped by ward or 1 km cell) and the "Send to the city" message | Not integrated; format compatible via GeoJSON/CSV |
+| Namma Salai (Tamil Nadu Highways Department app for complaints on state roads, launched Nov 2023) | Confirmed hazards as pre-filled complaints | Not integrated; format compatible via GeoJSON/CSV |
+| Navigation apps such as MapmyIndia's | Hazard points with type and direction for voice alerts | Not integrated; format compatible via GeoJSON/CSV |
+| Road safety dashboards, such as those of CoERS at IIT Madras | A hazard layer, cross-checked with crash locations | Not integrated; format compatible via GeoJSON/CSV |
 
-TODO(cite): confirm the official names and owners of Namma Salai and the Integrated Road Safety
-Dashboard in [evidence.md](evidence.md) before using them in the pitch.
+Names checked on 17 Dec 2026: Namma Salai belongs to the Tamil Nadu Highways Department, not GCC
+(Citizen Matters, https://citizenmatters.in/explainer-how-citizens-can-report-potholes-and-shoddy-roads-in-chennai/).
+GCC takes complaints through the Namma Chennai app and 1913. No source was found for an "IIT
+Madras Integrated Road Safety Dashboard", so the pitch names no specific dashboard.
 
 ## Ward grouping of the fix-first list
 

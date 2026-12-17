@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BumpAhead — pitch deck</title>
+<!--
+  Pitch deck, 10 slides, 16:9. Export: python scripts/export_deck.py (dist/deck.pdf).
+  Every number comes from eval/results/ or docs/evidence.md. TODO(...) marks what is still open.
+-->
+<style>
+@font-face { font-family: "Atkinson"; src: url("../web/vendor/fonts/atkinson-hyperlegible-400.woff2"); }
+@font-face { font-family: "Atkinson"; font-weight: 700;
+             src: url("../web/vendor/fonts/atkinson-hyperlegible-700.woff2"); }
+@page { size: 13.333in 7.5in; margin: 0; }
+:root { --ink: #14161A; --accent: #F2A900; --muted: #5B6270; --soft: #F4F1EA; --good: #1E7F4F;
+        --bad: #B3261E; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #888; }
+body { font-family: "Atkinson", system-ui, sans-serif; color: var(--ink); }
+.slide { width: 13.333in; height: 7.5in; background: #fff; position: relative; overflow: hidden;
+         padding: 0.55in 0.7in 0.5in; page-break-after: always; break-after: page;
+         margin: 0 auto 0.2in; display: flex; flex-direction: column; }
+@media print { html, body { background: #fff; } .slide { margin: 0; } }
+.slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0.14in;
+                 background: var(--accent); }
+.num { position: absolute; right: 0.5in; bottom: 0.3in; font-size: 11pt; color: var(--muted); }
+.kicker { font-size: 12pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+          color: var(--muted); margin: 0 0 0.08in; }
+h1 { font-size: 31pt; line-height: 1.12; margin: 0 0 0.22in; }
+h2 { font-size: 18pt; margin: 0 0 0.1in; }
+p, li { font-size: 18pt; line-height: 1.32; margin: 0 0 0.1in; }
+ul { margin: 0; padding-left: 0.3in; }
+.small, .small li, .small p { font-size: 15pt; }
+.src { font-size: 11pt; color: var(--muted); margin-top: auto; }
+.cols { display: flex; gap: 0.45in; flex: 1; min-height: 0; }
+.cols > div { flex: 1; min-width: 0; }
+.big { font-size: 46pt; font-weight: 700; line-height: 1; margin: 0; }
+.stat { background: var(--soft); border-radius: 10px; padding: 0.18in 0.22in; margin-bottom: 0.16in; }
+.stat p { margin: 0.04in 0 0; font-size: 15pt; }
+.stat p.big { font-size: 44pt; margin: 0; }
+.todo { color: var(--bad); font-weight: 700; }
+table { border-collapse: collapse; width: 100%; font-size: 15pt; }
+th, td { text-align: left; padding: 0.06in 0.1in; border-bottom: 1px solid #DDD; vertical-align: top; }
+th { background: var(--soft); }
+img.shot { max-width: 100%; max-height: 4.6in; border: 1px solid #DDD; border-radius: 8px;
+           display: block; }
+.caption { font-size: 10pt; color: var(--muted); margin-top: 0.05in; }
+.roles { display: flex; gap: 0.3in; align-items: stretch; margin-top: 0.1in; }
+.role { flex: 1; border: 2px solid var(--ink); border-radius: 12px; padding: 0.2in; }
+.role h2 { margin-bottom: 0.1in; }
+.arrow { align-self: center; font-size: 30pt; font-weight: 700; color: var(--accent); }
+.title-slide h1 { font-size: 46pt; margin-top: 0.9in; }
+.title-slide .tag { font-size: 21pt; line-height: 1.3; max-width: 9in; }
+.pill { display: inline-block; background: var(--accent); color: var(--ink); font-weight: 700;
+        padding: 0.05in 0.16in; border-radius: 99px; font-size: 13pt; margin-right: 0.08in; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide title-slide">
+  <p class="kicker">Road Safety Hackathon 2027 · CoERS, IIT Madras · Theme 02</p>
+  <h1>BumpAhead</h1>
+  <p class="tag">Riders' phones feel potholes, warn the riders behind, and feed the city's existing
+    systems.</p>
+  <p style="margin-top:0.35in">
+    <span class="pill">Two-wheeler riders and pillions</span>
+    <span class="pill">Chennai</span>
+    <span class="pill">Open source, AGPL-3.0</span>
+  </p>
+  <p class="src">github.com/theflighttechofficial/RoadAi-Building-better-roads-for-India</p>
+  <span class="num">1</span>
+</section>
+
+<!-- 2. Novelty with headline result -->
+<section class="slide">
+  <p class="kicker">What is new</p>
+  <h1>Riders warn riders. Two rides confirm a hazard; clean passes retire it.</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Two-rider sensor confirmation</b>, not one report</li>
+        <li><b>Automatic expiry</b> when riders pass without a jolt</li>
+        <li><b>Direction-aware voice warnings</b>, timed to speed</li>
+        <li><b>Ranked by danger to riders</b>, not repair cost</li>
+        <li><b>Measured behaviour change</b>, warnings on vs off</li>
+        <li><b>Open feed</b> for systems the city already runs</li>
+        <li><b>Privacy by design</b>: default level sends no route</li>
+      </ul>
+      <p class="small" style="margin-top:0.15in">Built on prior work: Pothole Patrol (MIT, 2008),
+        Nericell (Microsoft Research India, 2008), Boston's Street Bump (2011–2012), MapmyIndia's
+        pothole alerts (MoU with MoRTH and IIT Madras, 2021), BIMSTEC 2026 "RoadWatch".</p>
+    </div>
+    <div style="flex:0.8">
+      <div class="stat"><p class="big">13 of 15</p>
+        <p>potholes caught by the phone on our first real ride (5.9 km, Chennai, after dark)</p></div>
+      <div class="stat"><p class="big"><span class="todo">TODO</span></p>
+        <p>km/h slower in the last 50 m with warnings on vs off (E5, real A/B rides)
+          <span class="todo">TODO(result)</span></p></div>
+    </div>
+  </div>
+  <p class="src">Sources: eval/results/e1_by_type.csv (Ride 1, 17 Dec 2026); docs/evidence.md E7–E9.</p>
+  <span class="num">2</span>
+</section>
+
+<!-- 3. Problem -->
+<section class="slide">
+  <p class="kicker">Problem, told honestly</p>
+  <h1>Potholes hit two-wheelers first, and most of them are on interior roads.</h1>
+  <div class="cols">
+    <div>
+      <div class="stat"><p class="big">46.2 %</p><p>of India's road deaths in 2024 were two-wheeler
+        riders, the largest group (81,780)</p></div>
+      <div class="stat"><p class="big">2,385</p><p>pothole deaths in 2024: 1.3 % nationally, but
+        2.6 % in million-plus cities. A small recorded share, and recording looks uneven.</p></div>
+    </div>
+    <div>
+      <div class="stat"><p class="big">82 %</p><p>of the 14,587 potholes GCC found after the 2026
+        rains were on interior roads (11,993)</p></div>
+      <p>A survey vehicle visits a road now and then. <b>Riders cross it every day</b>, at near-zero
+        marginal cost. Night and monsoon water hide a pothole's depth.</p>
+    </div>
+  </div>
+  <p class="src">MoRTH, Road Accidents in India 2024, Tables 3.5, 4.4, 6.9; DT Next, GCC figures to
+    30 Nov 2026. Links: docs/evidence.md E1, E1b, E2, E3b.</p>
+  <span class="num">3</span>
+</section>
+
+<!-- 4. Solution -->
+<section class="slide">
+  <p class="kicker">The solution</p>
+  <h1>Three roles, one system. The rider never touches the screen while moving.</h1>
+  <div class="roles">
+    <div class="role"><h2>1 · Rider phone</h2>
+      <ul class="small">
+        <li>Web app on a handlebar mount, no install</li>
+        <li>Motion sensor feels jolts at any mount angle</li>
+        <li>Voice warning in Tamil or English before known hazards</li>
+        <li>Pillion marks POTHOLE, SPEED BREAKER, OTHER, HEARD</li>
+      </ul></div>
+    <div class="arrow">→</div>
+    <div class="role"><h2>2 · Hazard map</h2>
+      <ul class="small">
+        <li>Merges jolts from many riders</li>
+        <li>Confirms on a second ride</li>
+        <li>Retires after clean passes</li>
+        <li>Optional camera label: pothole or crack (YOLO26n)</li>
+      </ul></div>
+    <div class="arrow">→</div>
+    <div class="role"><h2>3 · City</h2>
+      <ul class="small">
+        <li>Fix-first list by ward, ranked by danger to riders</li>
+        <li>Open GeoJSON and CSV feed</li>
+        <li>"Send to the city" message, sent by a person</li>
+      </ul></div>
+  </div>
+  <p class="src">Code, map, replay and feed run from the repository: make demo.</p>
+  <span class="num">4</span>
+</section>
+
+<!-- 5. Current stage and results -->
+<section class="slide">
+  <p class="kicker">Current stage: working proof of concept</p>
+  <h1>Results so far, from real data only.</h1>
+  <div class="cols">
+    <div style="flex:1.4">
+      <table>
+        <tr><th>Test</th><th>Result</th></tr>
+        <tr><td>E1 detection, Ride 1</td><td>92 jolts, 83 marks, 53 matched. Recall: pothole
+          0.867, speed breaker 0.714, other 0.532. Precision 0.576.</td></tr>
+        <tr><td>E2 camera, public data</td><td>Pothole mAP50 0.905 on the held-out motorbike test set
+          (88 potholes); 0.434 on Indian dashcam images. Fails on web photos at night.</td></tr>
+        <tr><td>Data cost</td><td>5.25 kB per km; ₹0.047 per 1,000 km</td></tr>
+        <tr><td>E3 map, E4 lead time, E5 A/B</td><td class="todo">TODO(result): need repeat rides
+          with the route recorded</td></tr>
+      </table>
+      <p class="small" style="margin-top:0.12in">N = 1 real ride (5.9 km). Camera: YOLO26n, 11.4 ms
+        per image on a laptop CPU.</p>
+    </div>
+    <div style="flex:0.6">
+      <img class="shot" src="../docs/screenshots/ride-375.png" alt="Ride screen">
+      <p class="caption">Ride screen (demo data)</p>
+    </div>
+  </div>
+  <p class="src">eval/results/e1_bumps.csv, e1_by_type.csv, e2_vision.csv, e2_latency.csv,
+    data_cost.csv; TRAI ₹8.97 per GB (evidence.md E6).</p>
+  <span class="num">5</span>
+</section>
+
+<!-- 6. Impact and pilot -->
+<section class="slide">
+  <p class="kicker">Road safety impact</p>
+  <h1>Slower approaches, fewer falls, faster repairs. A pilot measures all three.</h1>
+  <div class="cols">
+    <div>
+      <h2>Target</h2>
+      <ul>
+        <li>Riders slow down before hazards they cannot see</li>
+        <li>Fewer hard jolts at known hazards</li>
+        <li>The city repairs the worst hazards first</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Pilot measures (4 weeks, one GCC zone, ~50 riders)</h2>
+      <ul class="small">
+        <li>Hazards found; share confirmed by a second rider</li>
+        <li>Share matching GCC's own pothole list</li>
+        <li>Days from first detection to repair</li>
+        <li>Approach speed, warnings on vs off; heard rate</li>
+        <li>Crash cross-check with eDAR data, once imported</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Protocol: docs/evaluation.md and docs/pilot-plan.md.</p>
+  <span class="num">6</span>
+</section>
+
+<!-- 7. Limits and privacy -->
+<section class="slide">
+  <p class="kicker">Limits, privacy and rider safety</p>
+  <h1>Where it fails, and what it never collects.</h1>
+  <div class="cols">
+    <div>
+      <h2>Where it fails</h2>
+      <ul class="small">
+        <li>Below 8 km/h nothing is detected (by design)</li>
+        <li>GPS error under flyovers; no side hint above 8 m</li>
+        <li>Small "other" bumps: 25 of 47 caught in Ride 1</li>
+        <li>First rider gets no warning; rain not yet tested</li>
+        <li>Camera misses most potholes in Indian dashcam images (72 of 498)</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Privacy and safety</h2>
+      <ul class="small">
+        <li>Default level sends no route, no raw motion, no video</li>
+        <li>Anonymous device id; no accounts; 200 m trim at ride ends</li>
+        <li>30-day purge; "Delete my data"; mapped to the DPDP Act (duties from 13 May 2027)</li>
+        <li>Voice only; the pillion presses every button</li>
+        <li>Phone use while driving is allowed for navigation only: a handlebar mount is a grey area,
+          stated plainly</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">README "Where it fails"; docs/privacy.md; evidence.md E10, E11.</p>
+  <span class="num">7</span>
+</section>
+
+<!-- 8. Feasibility -->
+<section class="slide">
+  <p class="kicker">Feasibility, adoption and funding</p>
+  <h1>Riders already own the sensor. The city already has the staff.</h1>
+  <div class="cols">
+    <div>
+      <h2>Costs</h2>
+      <ul class="small">
+        <li>Rider: own phone + a rigid handlebar mount (<span class="todo">TODO(cost)</span>)</li>
+        <li>Data: 5.25 kB per km, measured</li>
+        <li>One small server for a pilot zone</li>
+        <li>City staff time that already exists for complaints</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Who deploys, who pays</h2>
+      <ul class="small">
+        <li>GCC (one zone, suggested Kodambakkam), delivery fleets, bike taxis, student riders</li>
+        <li>GCC or TN Highways pilot under existing maintenance budgets</li>
+        <li>CoERS-mentored pilot; later DPIIT recognition and GeM Startup Runway</li>
+        <li>Open source and OpenStreetMap, in line with India's open-source policy</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">docs/pilot-plan.md; evidence.md E14.</p>
+  <span class="num">8</span>
+</section>
+
+<!-- 9. Scalability -->
+<section class="slide">
+  <p class="kicker">Scalability</p>
+  <h1>Designed to feed existing systems, not to be one more app.</h1>
+  <div class="cols">
+    <div style="flex:1.2">
+      <table>
+        <tr><th>System</th><th>Status</th></tr>
+        <tr><td>GCC complaints (Namma Chennai, 1913) and repair workflow</td><td>Not integrated; format compatible</td></tr>
+        <tr><td>Namma Salai (TN Highways, state roads)</td><td>Not integrated; format compatible</td></tr>
+        <tr><td>Navigation alerts such as MapmyIndia's</td><td>Not integrated; format compatible</td></tr>
+        <tr><td>Road safety dashboards (hazard layer)</td><td>Not integrated; format compatible</td></tr>
+      </table>
+      <p class="small" style="margin-top:0.12in">Any city, any road with riders. No hardware beyond a
+        mount.</p>
+    </div>
+    <div style="flex:0.8">
+      <img class="shot" src="../docs/screenshots/map-768.png" alt="Hazard map and fix-first list">
+      <p class="caption">Hazard map and fix-first list (demo data)</p>
+    </div>
+  </div>
+  <p class="src">Feed: /api/feed/hazards.geojson and .csv (docs/data-feed.md).</p>
+  <span class="num">9</span>
+</section>
+
+<!-- 10. Team and ask -->
+<section class="slide">
+  <p class="kicker">Team, roadmap and the ask</p>
+  <h1>Next: a 4-week pilot in one GCC zone.</h1>
+  <div class="cols">
+    <div>
+      <h2>Team</h2>
+      <p class="todo">TODO(owner): names and who built what</p>
+      <h2 style="margin-top:0.2in">Roadmap</h2>
+      <ul class="small">
+        <li>Now: working app, server, map, feed, camera model; one real ride</li>
+        <li>Next: A/B rides for the headline; a second rider to confirm hazards</li>
+        <li>Pilot: one zone, ~50 riders, 4 weeks</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Support needed</h2>
+      <ul class="small">
+        <li>A pilot zone with GCC</li>
+        <li>One fleet partner (delivery or bike taxi)</li>
+        <li>CoERS mentoring</li>
+        <li>Ward boundaries and eDAR crash data access</li>
+      </ul>
+      <h2 style="margin-top:0.2in">Links</h2>
+      <p class="small">Code: github.com/theflighttechofficial/RoadAi-Building-better-roads-for-India<br>
+        Demo video: <span class="todo">TODO(link)</span></p>
+    </div>
+  </div>
+  <span class="num">10</span>
+</section>
+
+</body>
+</html>

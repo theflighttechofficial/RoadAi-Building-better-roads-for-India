@@ -1,5 +1,9 @@
 # Pitch deck outline (Card 04)
 
+> The deck itself is `submission/deck.html`, exported to `dist/deck.pdf` with
+> `python scripts/export_deck.py`. This outline is the plan it follows; numbers and sources are in
+> the deck and in `docs/evidence.md`.
+
 10 slides, exported to PDF, 50 MB at most. Novelty and the headline result come first. Every
 number comes from `eval/results/` or a `verified: yes` row of `docs/evidence.md`; `TODO(result)` /
 `TODO(cite)` until then. Screenshots are in `docs/screenshots/`. Never claim an integration exists:
@@ -14,8 +18,8 @@ say "designed to feed".
 
 ## 2. Novelty, with the headline result
 
-- Credit first: Street Bump (Boston, 2011–2014), Mappls pothole voice alerts (co-built with IIT
-  Madras), RoadWatch-style citizen reporting. TODO(cite).
+- Credit first: Pothole Patrol, Nericell, Street Bump (Boston, 2011–2012), MapmyIndia's pothole
+  voice alerts (MoU with MoRTH and IIT Madras, 2021), BIMSTEC 2026 "RoadWatch" (evidence.md E7–E9).
 - What is new: two-rider sensor confirmation; automatic expiry when riders pass without a jolt;
   direction-aware warnings timed to speed; danger ranking by rider risk; measured behaviour change;
   open feed for existing systems; privacy by design.
@@ -24,11 +28,11 @@ say "designed to feed".
 
 ## 3. Problem, honest evidence and the interior-road gap
 
-- Potholes are a small recorded cause of deaths (TODO(cite): MoRTH 2024 Table 3.5) and recording
-  is uneven; two-wheeler riders are the largest group of road deaths (TODO(cite)).
-- Interior-road gap: GCC's post-rain pothole count was mostly interior roads; the paid survey covers
-  bus routes twice a year (TODO(cite)). "A survey vehicle sees a road twice a year. Riders see it
-  every day, at near-zero marginal cost."
+- Potholes are a small recorded cause of deaths (2,385 in 2024, 1.3 %; 2.6 % in million-plus
+  cities; MoRTH 2024 Tables 3.5 and 6.9) and recording is uneven; two-wheeler riders are the largest
+  group of road deaths (46.2 %, Table 4.4).
+- Interior-road gap: 82 % of the 14,587 potholes GCC found after the 2026 rains were on interior
+  roads (evidence.md E3b). "A survey vehicle visits a road now and then. Riders cross it every day."
 - Field log: TODO(result) potholes on a TODO(result) km route, 2 or 3 photos.
 
 ## 4. The solution
@@ -67,14 +71,14 @@ say "designed to feed".
 - Deployers: GCC (one zone, suggested Kodambakkam), delivery fleets, bike-taxi operators, student
   riders.
 - Costs: one small server, measured data cost (TODO(result) kB per km), city staff time that already
-  exists for complaints. Mount TODO(cost).
+  exists for complaints. Mount: TODO(cost).
 - Routes: GCC or TN Highways pilot under existing budgets; CoERS-mentored pilot; later DPIIT
   recognition and GeM Startup Runway.
 
 ## 9. Scalability: designed to feed existing systems
 
-- Open GeoJSON/CSV feed; "designed to feed" table: GCC complaint workflow, Namma Salai, Mappls-style
-  navigation alerts, IIT Madras Integrated Road Safety Dashboard. Status of each: not integrated;
+- Open GeoJSON/CSV feed; "designed to feed" table: GCC complaint workflow (Namma Chennai, 1913), Namma Salai (TN Highways), MapmyIndia-style
+  navigation alerts, road safety dashboards. Status of each: not integrated;
   format compatible.
 - Any city, any road with riders; no hardware beyond a mount; AGPL-3.0 and OpenStreetMap.
 
@@ -82,4 +86,4 @@ say "designed to feed".
 
 - Team: TODO(owner), who built what; trial volunteers with their agreement.
 - Ask: a pilot zone with GCC, one fleet partner, CoERS mentoring, ward boundaries and eDAR access.
-- Links: GitHub TODO(link), demo video TODO(link).
+- Links: github.com/theflighttechofficial/RoadAi-Building-better-roads-for-India; demo video TODO(link).

@@ -180,15 +180,38 @@ Next ride: choose the **Field-trial** level and `collect` mode with a pillion ta
 never touches the phone while moving). Then ride the same route in `ride` and `ride_control` modes,
 alternating, and run `.venv\Scripts\bumpahead eval` again.
 
-## What is left (PLAN.md sections 8 and 9)
+## Done on 17 Dec 2026 (evening)
 
-1. **Real rides.** This is the biggest gap: E1, E3, E4, E5, data cost and the trial are all
-   `TODO(result)`. The options are in `docs/risks.md` (A1): someone else rides with the phone,
-   the owner rides as pillion, or a measured walk of a route. Without rides, say "not tested".
-2. **Field log:** walk one route and log the potholes (`docs/field-log-howto.md`).
-3. **Deck and video script:** `submission/deck_outline.md`, `submission/video_script.md`. Use only
-   numbers from `eval/results/`.
-4. **Idea document:** `submission/idea.md`, then `python scripts/export_idea.py` for the PDF.
-5. **Package:** `py scripts\tasks.py zip`, then check what the ZIP in `dist\` contains.
-6. **Submit:** work through `submission/checklist.md` (no `TODO(...)` left, links checked in an
-   incognito window).
+- E1, data cost and trial filled from Ride 1 in the README, `docs/evaluation.md` and
+  `submission/idea.md`.
+- Every outside figure looked up: `docs/evidence.md` now has a source and URL for each row, or marks
+  it "not found" and cuts it. Corrections: the data price is ₹8.97 per GB (not 9.11); the "419 km,
+  twice a year" survey claim and the Kodambakkam figure were not found and are cut; Namma Salai is
+  the Tamil Nadu Highways Department's app, not GCC's; DPDP Rules were notified on 13 Nov 2025.
+- Deck: `submission/deck.html`, exported to `dist/deck.pdf` (10 slides) by
+  `python scripts/export_deck.py`. Idea PDF: `dist/idea.pdf` (2 pages).
+- Video script updated to use Ride 1 numbers when no A/B result exists.
+- Submission ZIP: `dist/bumpahead-submission.zip`.
+
+## Tomorrow (18–19 Dec), in order. Deadline: 19 Dec, 8 PM
+
+1. **Ride 2** (most important). Field-trial level, `collect` mode, a pillion taps MARK, same route as
+   Ride 1. Then `ride` and `ride_control` runs on the same route, alternating, at least 2 each. Then
+   `.venv\Scripts\bumpahead eval`. Ask Claude to fill E3–E5 and update E1 from the new files.
+2. **Film while riding** (pillion or a fixed camera, never the rider): the shots marked
+   TODO(footage) in `submission/video_script.md`. Record the laptop shots (map, replay, feed).
+   Edit to 2:00 or less.
+3. **Verify the evidence** (about 15 minutes): open each URL in `docs/evidence.md`, confirm the
+   figure, change `no` to `yes`. Rows marked "PDF read" are quick.
+4. **Fill the owner items:** team names (README section 8, deck slide 10); the mount and earphone
+   prices (`TODO(cost)` in README, idea, deck, `docs/pilot-plan.md`); the grievance contact in
+   `docs/privacy.md`; the feed licence (`FEED_LICENCE` in `bumpahead/config.py`, suggested CC BY 4.0).
+5. **Upload and link:** upload the video, `dist/deck.pdf` and `dist/idea.pdf` to Google Drive
+   ("Anyone with the link — Viewer"). Put the links in the README (section 7), `submission/idea.md`
+   and `submission/deck.html` (slide 10). Re-run `python scripts/export_idea.py` and
+   `python scripts/export_deck.py`.
+6. **Package and submit:** `py scripts\tasks.py zip`, then work through `submission/checklist.md`,
+   check every link in an incognito window, and submit on Unstop with time to spare.
+
+Optional if time allows: walk the route and log potholes in `eval/field_log.csv` (E3); have a Tamil
+speaker check the Tamil strings (`TODO(ta-review)` in `web/js/i18n.js`).

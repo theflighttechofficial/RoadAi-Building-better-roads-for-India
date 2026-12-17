@@ -35,16 +35,22 @@ tested on the ride they were tuned on.
 
 ### E1 — bump detection
 
-| Rides | Phone models | Day / night | Precision | Recall | F1 |
-|---|---|---|---|---|---|
-| TODO(result) | TODO(result) | TODO(result) | TODO(result) | TODO(result) | TODO(result) |
+From `eval/results/e1_bumps.csv` and `e1_by_type.csv`. Ride 1: 17 Dec 2026, 5.875 km, Chennai,
+after dark, dry, `ride` mode at the Rider level. Two aborted starts a minute earlier (one tap, no
+jolts) count as one miss.
+
+| Rides | Jolts | Taps | Matched | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| 1 (+2 aborted starts) | 92 | 83 | 53 | 0.576 | 0.639 | 0.606 |
+
+Day rides and more phone models: TODO(result).
 
 | Marker type | Markers | Recall | Share of detections |
 |---|---|---|---|
-| Pothole | TODO(result) | TODO(result) | TODO(result) |
-| Speed breaker | TODO(result) | TODO(result) | TODO(result) |
-| Other | TODO(result) | TODO(result) | TODO(result) |
-| No tap (unmarked) | | | TODO(result) |
+| Pothole | 15 | 0.867 (13 of 15) | 0.141 |
+| Speed breaker | 21 | 0.714 (15 of 21) | 0.163 |
+| Other | 47 | 0.532 (25 of 47) | 0.272 |
+| No tap (unmarked) | | | 0.424 (39 of 92) |
 
 ### E2 — camera model
 
@@ -109,9 +115,10 @@ Heard rate: TODO(result) of TODO(result) warnings played.
 
 ### Data cost and trial
 
-Rider level: TODO(result) kB per km; Field-trial level: TODO(result) kB per km (N sessions
-TODO(result)). Trial: TODO(result) riders, TODO(result) km, TODO(result) hazards confirmed,
-TODO(result) of them by a second rider.
+Rider level: 5.25 kB per km (1 session, 30,858 bytes over 5.875 km); ₹0.047 per 1,000 km at ₹8.97
+per GB (evidence.md E6). Field-trial level: TODO(result) kB per km. Trial so far: 3 sessions from 2
+browser installs (2 aborted starts), 5.88 km, 76 candidate hazards, 0 confirmed (a second ride over
+the same spots is needed). More riders: TODO(result).
 
 ## Where it fails
 
@@ -121,12 +128,12 @@ Fill each line with the measured number or "not tested".
 |---|---|---|
 | Below 8 km/h | Nothing detected or warned (by design) | TODO(result): share of logged potholes passed below 8 km/h |
 | GPS under flyovers, narrow streets | Hazard position off by several metres; no side hint above 8 m accuracy | TODO(result) from E3 |
-| Loose mount | False jolts | TODO(result) from E1 false positives |
-| Speed breaker vs pothole | Same jolt; the pillion's marker type or the camera separates them | TODO(result) from `e1_by_type.csv` |
+| Loose mount | False jolts | Ride 1: 39 of 92 jolts had no tap within 1.5 s (unmarked bumps and false jolts together); a `collect` ride will separate them |
+| Speed breaker vs pothole | Same jolt; the pillion's marker type or the camera separates them | Ride 1 recall: pothole 13 of 15, speed breaker 15 of 21, other 25 of 47 (`e1_by_type.csv`) |
 | First rider | No warning until a second ride confirms | By design |
-| Rain | | TODO(result) or "not tested in rain" |
+| Rain | | Not tested yet: Ride 1 was dry |
 | Night (camera) | Labels degrade in the dark | MWPD night web photos: 0 of 33 potholes found at the chosen threshold (22 images). Not tested on handlebar frames |
 | Rain (camera) | Wet roads and water-filled potholes | MWPD rain web photos: 4 of 163 potholes found (37 images) |
 | Indian roads (camera) | Most potholes missed at precision 0.8 | RDD2022 India val: 72 of 498 potholes found |
 | Rural roads | | Not tested |
-| Scale | | TODO(result) riders, TODO(result) phones, one route |
+| Scale | | 1 ride on one route so far; more TODO(result) |

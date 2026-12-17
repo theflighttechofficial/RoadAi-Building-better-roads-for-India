@@ -104,12 +104,12 @@ This changes what a normal rider uploads. Keep the research data path for the ow
    how to delete; a table mapping each design choice to DPDP Act 2023 duties (notice, consent, purpose
    limitation, data minimisation, retention and erasure, security safeguards, grievance contact).
    Note that the DPDP Rules were notified on 14 Nov 2025 with duties applying from 13 May 2027
-   (`TODO(cite)` — verify), and add "This is a design note, not legal advice."
+   (checked: notified 13 Nov 2025, see evidence.md E10), and add "This is a design note, not legal advice."
 8. Rider safety and legal note in `docs/privacy-safety.md`: no touch while riding; voice only; the pillion
    handles buttons; the Motor Vehicles (Driving) Amendment Regulations 2020 allow a fixed device used for
    navigation only, and the wording refers to the dashboard, so a handlebar mount is a grey area — state
    this plainly. Android recommended for collecting; Apple warns that motorcycle vibration can damage
-   iPhone cameras, so use a damping mount and keep the camera optional (`TODO(cite)` for both).
+   iPhone cameras, so use a damping mount and keep the camera optional (sources in evidence.md E11, E12).
 
 ## Change 7 — Data cost measured, not claimed  [ONESHOT Part 5]
 Add `analysis/eval_data_cost.py`: bytes uploaded per km for Rider level vs Field-trial level, from real
@@ -152,7 +152,7 @@ the ₹/GB figure taken from `docs/evidence.md` and its source.
      CoERS-mentored pilot for shortlisted entries; later DPIIT recognition and GeM Startup Runway.
      Do not pitch Smart Cities Mission funding (it ended 31 Mar 2025).
    - Open source (AGPL-3.0) + OpenStreetMap fits the Government of India's open-source policy
-     (`TODO(cite)`).
+     (source in evidence.md E14).
    - Running costs after the pilot: one small VM, measured data cost, city staff time to act on the list
      (the real cost, which already exists for complaints).
 6. Update `submission/idea.md`, `deck_outline.md` and `video_script.md` to match items 1–5. Keep the deck
@@ -176,5 +176,5 @@ three marker buttons first; the rest can follow.
 
 ## Final report additions
 List: open **ASK** items (feed licence, GCC WhatsApp number and X handle, ward boundary file, Tamil
-review), `TODO(cite)` items, and every `docs/evidence.md` row still `verified: no`.
+review), open citation items, and every `docs/evidence.md` row still `verified: no`.
 </pasted_content id="7946">

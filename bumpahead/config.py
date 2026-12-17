@@ -148,10 +148,11 @@ FALSE_WARN_RADIUS_M = 15.0  # chosen: E4 a warning with no logged pothole within
 APPROACH_WINDOW_M = 50.0  # chosen: E5 approach speed measured over the 50 m before a hazard
 HARD_JOLT_PEAK = 12.0  # calibrate: E5 a bump event with peak >= this (m/s^2) is a hard jolt
 HARD_JOLT_RADIUS_M = 15.0  # ADDENDUM_C: hard jolts counted within 15 m of a confirmed hazard
-# Mobile data price for the rupee cost per km (eval_data_cost). Source: docs/evidence.md row
-# "Mobile data price" (TRAI Annual Report 2024-25, Table 5). verified: no -- the owner checks it.
-DATA_PRICE_INR_PER_GB = 9.11
-DATA_PRICE_SOURCE = "TRAI Annual Report 2024-25, Table 5 (docs/evidence.md, verified: no)"
+# Mobile data price for the rupee cost per km (eval_data_cost). Source: docs/evidence.md row E6,
+# TRAI press release No. 127 of 2026: average revenue per GB of wireless data was Rs 8.97 in
+# 2024-25 (the earlier 9.11 was not found in any source). verified: no -- the owner checks it.
+DATA_PRICE_INR_PER_GB = 8.97
+DATA_PRICE_SOURCE = "TRAI press release 127/2026, 2024-25 (docs/evidence.md E6, verified: no)"
 
 # Names exported to the web app through GET /api/config.
 _PUBLIC = [

@@ -67,7 +67,7 @@ claimed: `bumpahead eval cost` writes bytes per km for each consent level from r
 - Later: DPIIT startup recognition and the GeM Startup Runway for public procurement.
 - Not the Smart Cities Mission: it ended on 31 Mar 2025 ([evidence.md](evidence.md) E13).
 - BumpAhead is open source (AGPL-3.0) and uses OpenStreetMap, which fits the Government of India's
-  policy on adopting open-source software. TODO(cite): the policy document (evidence.md E14).
+  policy on adopting open-source software (MeitY, 2015; [evidence.md](evidence.md) E14).
 
 ## After the pilot
 

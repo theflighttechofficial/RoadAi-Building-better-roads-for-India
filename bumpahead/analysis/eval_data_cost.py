@@ -21,7 +21,7 @@ from bumpahead.db import RideSession, TrackPoint, UploadStat
 from bumpahead.geo import haversine_m
 
 COLUMNS = ["level", "data_source", "sessions", "km", "bytes", "kb_per_km", "mb_per_km",
-           "inr_per_km", "inr_per_gb", "price_source"]
+           "inr_per_km", "inr_per_1000_km", "inr_per_gb", "price_source"]
 
 
 def session_km(db: Session, s: RideSession) -> float | None:
@@ -57,6 +57,8 @@ def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
                      "km": t["km"] or None, "bytes": int(t["bytes"]), "kb_per_km": kb,
                      "mb_per_km": mb,
                      "inr_per_km": mb / 1000 * config.DATA_PRICE_INR_PER_GB if mb else None,
+                     # per 1,000 km too: per km rounds to 0.0 at 4 decimals
+                     "inr_per_1000_km": mb * config.DATA_PRICE_INR_PER_GB if mb else None,
                      "inr_per_gb": config.DATA_PRICE_INR_PER_GB,
                      "price_source": config.DATA_PRICE_SOURCE})
     write_csv(out_dir / "data_cost.csv", COLUMNS, rows)

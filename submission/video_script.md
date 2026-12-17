@@ -10,8 +10,8 @@ from Ride 1 and later rides; until then, shots are marked TODO(footage). Numbers
 | Time | Picture | Words (voice-over and subtitle) |
 | --- | --- | --- |
 | 0:00 | TODO(footage): Chennai interior road at night, a pothole full of water | "You cannot see how deep this pothole is." |
-| 0:06 | TODO(footage): a two-wheeler hitting it, the rider wobbling | "Riders hit it every day. A survey vehicle sees this road twice a year." |
-| 0:12 | Text card with `eval/results/e5_approach.png` (real run) | "With BumpAhead warnings, riders came in TODO(result) km/h slower over the last 50 metres." |
+| 0:06 | TODO(footage): a two-wheeler hitting it, the rider wobbling | "Riders cross this road every day. A survey vehicle visits it now and then." |
+| 0:12 | Text card: "13 of 15 potholes caught on our first real ride" (`e1_by_type.csv`). If the A/B rides are done, use `eval/results/e5_approach.png` instead | "On our first real ride, the phone caught 13 of the 15 potholes we marked." A/B version: "With BumpAhead warnings, riders came in TODO(result) km/h slower over the last 50 metres." |
 
 ## 0:20–1:30 Solution working (70 s)
 
@@ -29,10 +29,10 @@ from Ride 1 and later rides; until then, shots are marked TODO(footage). Numbers
 
 | Time | Picture | Words |
 | --- | --- | --- |
-| 1:30 | Text card: heard rate and hard jolts, N | "Riders heard TODO(result) of the warnings. Hard jolts fell from TODO(result) to TODO(result) per hazard." |
-| 1:40 | Text card: measured data per km, phone and mount | "It costs TODO(result) kilobytes per kilometre and a handlebar mount." |
+| 1:30 | Text card: E1 by type and the camera result | "It caught 15 of 21 speed breakers. The optional camera model labels potholes; on a held-out motorbike test set it scores 0.905 mAP50." If the A/B rides are done: "Riders heard TODO(result) of the warnings." |
+| 1:40 | Text card: measured data per km, phone and mount | "It sends about 5 kilobytes per kilometre. The rider needs only a phone and a handlebar mount." |
 | 1:48 | Text card: pilot ask | "We want a 4-week pilot in one GCC zone with about 50 riders." |
-| 1:56 | Logo, tagline, GitHub TODO(link) | "BumpAhead. Riders warn riders, and the city hears it." |
+| 1:56 | Logo, tagline, github.com/theflighttechofficial/RoadAi-Building-better-roads-for-India | "BumpAhead. Riders warn riders, and the city hears it." |
 
 ## Recording notes
 

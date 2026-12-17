@@ -20,6 +20,7 @@ MEASURED = {"precision", "recall", "f1", "distance_m", "closest_m", "warn_distan
             "lead_s", "d_warn_m", "ride_drop_kmh", "control_drop_kmh", "difference_kmh",
             "ride_mean50_kmh", "control_mean50_kmh", "ride_min50_kmh", "control_min50_kmh",
             "hard_jolts_per_hazard", "share_of_events", "kb_per_km", "mb_per_km", "inr_per_km",
+            "inr_per_1000_km",
             "km"}
 RATIOS = {"precision", "recall", "f1", "share_of_events", "heard_rate"}
 

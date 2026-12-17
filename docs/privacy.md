@@ -57,8 +57,9 @@ HTTP 403 and nothing is stored (`store.check_consent`).
 
 ## Mapping to the DPDP Act 2023
 
-The Digital Personal Data Protection Rules were notified on 14 Nov 2025, with duties applying from
-13 May 2027 (TODO(cite): verify both dates against the Gazette notification).
+The Digital Personal Data Protection Rules 2025 were notified on 13 Nov 2025 (reported on 14 Nov).
+Most duties (Rules 3, 5–16, 22 and 23) apply 18 months later, from 13 May 2027
+([evidence.md](evidence.md) E10). This is a design note, not legal advice.
 
 | DPDP duty | How BumpAhead meets it by design |
 |---|---|

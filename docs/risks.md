@@ -144,7 +144,7 @@ the baseline rows are skipped.
 
 | Item | Risk | What to do |
 |---|---|---|
-| 47 `TODO(cite)` markers | Evidence marks (10) | P9: paste the URLs from the 12 Dec report; rows without a URL stay unverified |
+| `TODO(cite)` markers | Evidence marks (10) | Done 17 Dec 2026: every row in evidence.md has a source and URL or is marked "not found" and cut; the owner flips rows to `verified: yes` |
 | GCC WhatsApp number and X handle | A wrong civic contact in the app | Leave empty until confirmed on GCC's own site |
 | Mappls pothole alerts (MoRTH, MapmyIndia, IIT Madras) | Judges see BumpAhead as a rival | Pitch it as a feed those systems can take in |
 | Phone on the handlebar | Legal grey area | Voice only, rider never touches the phone; say it on the safety slide |
