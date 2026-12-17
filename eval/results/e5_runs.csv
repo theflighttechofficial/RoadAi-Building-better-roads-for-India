@@ -1,4 +1,1 @@
 session_id,mode,data_source,hazards_approached,hard_jolts,hard_jolts_per_hazard,warnings_played,heard
-synthetic-ride-8,ride,synthetic,5,0,0.0,5,3
-synthetic-ride-10,ride,synthetic,5,0,0.0,5,3
-synthetic-ride-9,ride_control,synthetic,5,0,0.0,0,0

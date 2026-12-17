@@ -1,2 +1,2 @@
 data_source,riders,sessions,trial_sessions,rider_sessions,km,hazards_candidate,hazards_confirmed,hazards_retired,confirmed_by_second_rider
-synthetic,3,10,10,0,35.68,0,6,1,6
+real,2,3,0,3,5.88,76,0,0,0

@@ -158,6 +158,28 @@ Copy its weights to `ml/weights/baselines/roadai_may2026_best.pt`, then run
 `ml\pipeline.py --from evaluate`. This needs `ml/data`, so do it on the training PC. A GPU is not
 needed.
 
+## Ride 1 (17 Dec 2026)
+
+One real ride, 17.5 min and 5.9 km, recorded through the Cloudflare tunnel. Results were written by
+`bumpahead eval` with `data_source=real`: `eval/results/e1_bumps.csv`, `e1_by_type.csv`,
+`data_cost.csv`, `trial_summary.csv` and `summary.md`. They are not yet in the README: wait for more
+rides, then fill E1 and data cost from those files.
+
+Things to know about this ride:
+
+- It ran in `ride` mode at the **Rider** privacy level, so no GPS route was sent. E3, E4 and E5 stay
+  empty, and the E4 and E5 charts are still the old SYNTHETIC ones.
+- Two aborted starts (19:40 and 19:41, one tap, no Stop) came from a different browser. They count in
+  E1 as one missed bump, and they make `trial_summary.csv` report 2 riders.
+- The raw ride is only in `data/bumpahead.db` on the laptop, with a copy in
+  `data/bumpahead_backup_2026-12-17.db`. Neither is in git (`*.db` is ignored), because the bump
+  positions show where the ride went. To carry it to another PC, copy the backup file by USB and
+  rename it to `data/bumpahead.db`.
+
+Next ride: choose the **Field-trial** level and `collect` mode with a pillion tapping MARK (the rider
+never touches the phone while moving). Then ride the same route in `ride` and `ride_control` modes,
+alternating, and run `.venv\Scripts\bumpahead eval` again.
+
 ## What is left (PLAN.md sections 8 and 9)
 
 1. **Real rides.** This is the biggest gap: E1, E3, E4, E5, data cost and the trial are all

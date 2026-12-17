@@ -1,9 +1,4 @@
 session_id,data_source,events,markers,tp,fp,fn,precision,recall,f1,match_window_s
-synthetic-ride-1,synthetic,6,6,5,1,1,0.8333,0.8333,0.8333,1.5
-synthetic-ride-2,synthetic,5,5,4,1,1,0.8,0.8,0.8,1.5
-synthetic-ride-3,synthetic,4,5,4,0,1,1.0,0.8,0.8889,1.5
-synthetic-ride-4,synthetic,4,5,4,0,1,1.0,0.8,0.8889,1.5
-synthetic-ride-5,synthetic,1,2,1,0,1,1.0,0.5,0.6667,1.5
-synthetic-ride-6,synthetic,4,5,4,0,1,1.0,0.8,0.8889,1.5
-synthetic-ride-7,synthetic,1,2,1,0,1,1.0,0.5,0.6667,1.5
-ALL,synthetic,25,30,23,2,7,0.92,0.7667,0.8364,1.5
+3a85e2bd-069a-47b1-9939-4ba8d7ec4b56,real,0,1,0,0,1,,0.0,,1.5
+3a57a5ce-31d0-4ee3-af84-b40a663385f7,real,92,82,53,39,29,0.5761,0.6463,0.6092,1.5
+ALL,real,92,83,53,39,30,0.5761,0.6386,0.6057,1.5
