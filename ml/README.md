@@ -33,12 +33,20 @@ Public data only (decisions D16, D17). Details and counts: `DATASET_CARD.md`.
 ## Results
 
 Trained on 16 Dec 2026 on the HP Omen (RTX 5050 Laptop GPU): YOLO11n in 88 min, YOLO26n in
-102 min (`ml/runs_index.csv`). YOLO26n is used (`weights/bumpahead_camera.pt`).
+102 min (`ml/runs_index.csv`). YOLO26n is used (`weights/bumpahead_camera.pt`), picked on India val pothole mAP50 (0.434 vs
+0.409); the two tie on the motorbike set (0.9052 vs 0.9048).
+
+`python ml/leakage_check.py` checks for near-duplicate images between train and held-out
+(pHash, Hamming distance 6 or less). It found 188 of 600 China_MotorBike held-out images (31.3 %)
+and 94 of 1,200 India val images (7.8 %) with a near-duplicate in train (`eval/results/e2_leakage.csv`),
+and writes the clean subsets scored below (D18).
 
 | Test set | Pothole mAP50 (N boxes) | Crack mAP50 (N boxes) |
 |---|---|---|
-| China_MotorBike held-out, 600 images | 0.905 (88) | 0.886 (1,375) |
-| RDD2022 India val, 1,200 images | 0.434 (498) | 0.514 (517) |
+| RDD2022 India val, 1,200 images (headline) | 0.434 (498) | 0.514 (517) |
+| RDD2022 India val, clean subset, 674 images | 0.353 (214) | 0.478 (259) |
+| China_MotorBike held-out, 600 images (optimistic upper bound, sequence leakage possible) | 0.905 (88) | 0.886 (1,375) |
+| China_MotorBike held-out, clean subset, 284 images | 0.872 (46) | 0.875 (631) |
 | MWPD all / night / rain (web photos, test only) | 0.061 (865) / 0.054 (33) / 0.076 (163) | no crack labels |
 
 Full tables, thresholds and intervals: `eval/results/e2_summary.md` and

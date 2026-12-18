@@ -63,6 +63,40 @@ def rebuild(db: Path = DbOpt) -> None:
     with session_scope(db) as s:
         counts = do_rebuild(s)
     typer.echo("Hazards: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    with session_scope(db) as s:
+        from bumpahead.segment import confirmed_hazards, current_segment
+
+        typer.echo(f"Confirmed hazards: {len(confirmed_hazards(s, None))}")
+        seg = current_segment(s)
+        if seg is not None:
+            typer.echo(f"Confirmed hazards inside A/B segment '{seg.name}': "
+                       f"{len(confirmed_hazards(s, seg))}")
+
+
+@app.command()
+def segment(
+    name: str = typer.Option(..., "--name", help="Name of the A/B segment, e.g. 'ride2-ab'."),
+    from_lat: float = typer.Option(..., "--from-lat", min=-90, max=90),
+    from_lon: float = typer.Option(..., "--from-lon", min=-180, max=180),
+    to_lat: float = typer.Option(..., "--to-lat", min=-90, max=90),
+    to_lon: float = typer.Option(..., "--to-lon", min=-180, max=180),
+    db: Path = DbOpt,
+) -> None:
+    """Store the A/B test segment. E5 then scores only confirmed hazards inside it (D19)."""
+    from bumpahead.db import init_db, session_scope
+    from bumpahead.segment import confirmed_hazards, length_m, save_segment
+
+    init_db(db)
+    with session_scope(db) as s:
+        seg = save_segment(s, name, from_lat, from_lon, to_lat, to_lon)
+        n, km = len(confirmed_hazards(s, seg)), length_m(seg) / 1000
+    typer.echo(f"Stored A/B segment '{name}': {km:.2f} km straight line, "
+               f"{n} confirmed hazards within {config.AB_SEGMENT_HALF_WIDTH_M:.0f} m of it.")
+    if not config.AB_SEGMENT_MIN_M <= km * 1000 <= config.AB_SEGMENT_MAX_M:
+        typer.echo("Warning: the Ride 2 protocol asks for a 1-2 km segment.")
+    if n < config.AB_MIN_HAZARDS:
+        typer.echo(f"Warning: the Ride 2 protocol asks for at least {config.AB_MIN_HAZARDS} "
+                   "confirmed hazards. Run `bumpahead rebuild` after the Collect run first.")
 
 
 @app.command("seed-demo")
@@ -175,10 +209,16 @@ def eval_cmd(
         typer.echo(f"Unknown evaluation {what!r}. Use all, {', '.join(run_eval.STEPS)}.",
                    err=True)
         raise typer.Exit(1)
-    summary = run_eval.run(db or config.DB_PATH, out, steps, synthetic)
+    by_vehicle = run_eval.run(db or config.DB_PATH, out, steps, synthetic)
+    for vehicle, summary in by_vehicle.items():
+        _echo_eval(vehicle, summary, out)
+
+
+def _echo_eval(vehicle: str, summary: dict, out: Path | None) -> None:
+    """Print one vehicle type's evaluation summary."""
     source = next(iter(summary.values()))["data_source"] if summary else "none"
-    typer.echo(f"Evaluations {', '.join(summary)} on {source.upper()} data -> "
-               f"{out or config.RESULTS_DIR}")
+    typer.echo(f"[{config.VEHICLE_LABELS[vehicle]}] Evaluations {', '.join(summary)} on "
+               f"{source.upper()} data -> {out or config.RESULTS_DIR}")
     if "e5" in summary:
         e5 = summary["e5"]
         def f(x: float | None) -> str:
@@ -194,7 +234,10 @@ def eval_cmd(
 @app.command("trial-summary")
 def trial_summary_cmd(out: Path = typer.Option(None, help="Output folder (default eval/results)."),
                       db: Path = DbOpt) -> None:
-    """Riders, sessions, km and hazards of the field trial -> eval/results/trial_summary.csv."""
+    """Riders, sessions, km and hazards of the field trial -> eval/results/trial_summary.csv.
+
+    All sessions and vehicle types together. `bumpahead eval trial` splits by vehicle type.
+    """
     from bumpahead.analysis import trial_summary
     from bumpahead.analysis.common import source_of
     from bumpahead.db import RideSession, init_db, session_scope

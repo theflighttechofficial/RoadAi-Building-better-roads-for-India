@@ -20,7 +20,7 @@ FILES = ["e1_bumps.csv", "e3_map.csv", "e4_warn.csv", "e5_ab.csv"]
 def synthetic_run(tmp_path_factory):
     out = tmp_path_factory.mktemp("results")
     summary = run_eval.run(None, out)
-    return out, summary
+    return out, summary["two_wheeler"]
 
 
 def test_every_csv_is_tagged_synthetic(synthetic_run):
@@ -51,7 +51,7 @@ def test_summaries_have_n(synthetic_run):
 
 def test_synthetic_run_is_repeatable(synthetic_run, tmp_path):
     _, first = synthetic_run
-    again = run_eval.run(None, tmp_path, steps=("e5",))
+    again = run_eval.run(None, tmp_path, steps=("e5",))["two_wheeler"]
     assert again["e5"] == first["e5"]
 
 
@@ -75,7 +75,7 @@ def test_real_rides_are_used_and_db_untouched(tmp_path):
         store.add_rows(s, "real-ride-0001", "markers", [{"t": 1796000010.0}])
     before = db.read_bytes()
     out = tmp_path / "out"
-    summary = run_eval.run(db, out, steps=("e1",))
+    summary = run_eval.run(db, out, steps=("e1",))["two_wheeler"]
     assert summary["e1"]["data_source"] == "real"
     assert summary["e1"]["rides"] == 1 and summary["e1"]["fn"] == 1
     assert db.read_bytes() == before
@@ -97,3 +97,35 @@ def test_cli_rejects_unknown_step(tmp_path):
     res = CliRunner().invoke(app, ["eval", "e9", "--out", str(tmp_path)])
     assert res.exit_code == 1
     shutil.rmtree(tmp_path, ignore_errors=True)
+
+
+def test_results_split_by_vehicle_type(tmp_path):
+    db = tmp_path / "live.db"
+    init_db(db)
+    with session_scope(db) as s:
+        store.upsert_session(s, {"id": "bike-ride-0001", "device_id": "d", "mode": "collect",
+                                 "started_at": 1796000000.0, "app_version": "0.2.0"})
+        store.add_rows(s, "bike-ride-0001", "markers", [{"t": 1796000010.0}])
+        store.upsert_session(s, {"id": "car-ride-00001", "device_id": "d", "mode": "collect",
+                                 "started_at": 1796001000.0, "app_version": "0.2.0",
+                                 "vehicle_type": "car"})
+        store.add_rows(s, "car-ride-00001", "markers",
+                       [{"t": 1796001010.0}, {"t": 1796001020.0}])
+    out = tmp_path / "out"
+    by_vehicle = run_eval.run(db, out, steps=("e1", "cost"))
+    assert set(by_vehicle) == {"two_wheeler", "car"}
+    assert by_vehicle["two_wheeler"]["e1"]["fn"] == 1
+    assert by_vehicle["car"]["e1"]["fn"] == 2
+    assert by_vehicle["car"]["e1"]["vehicle_label"] == "car proxy"
+    for name in ("e1_bumps.csv", "data_cost.csv"):
+        rows = list(csv.DictReader((out / name).open(encoding="utf-8")))
+        assert {r["vehicle_type"] for r in rows} == {"two_wheeler", "car"}, name
+    assert "car proxy" in (out / "summary.md").read_text(encoding="utf-8")
+
+
+def test_unknown_vehicle_type_is_rejected(tmp_path):
+    db = tmp_path / "v.db"
+    init_db(db)
+    with session_scope(db) as s, pytest.raises(ValueError):
+        store.upsert_session(s, {"id": "boat-ride-0001", "device_id": "d", "mode": "collect",
+                                 "started_at": 1796000000.0, "vehicle_type": "boat"})

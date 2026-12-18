@@ -1,0 +1,8 @@
+# Written by ml/leakage_check.py. Held-out images of rdd_cmb with no train image within
+# pHash Hamming distance 10 (decision D18).
+path: D:/RoadAi-Building-better-roads-for-India/ml/data
+train: rdd_cmb_clean.txt
+val: rdd_cmb_clean.txt
+names:
+  0: pothole
+  1: crack

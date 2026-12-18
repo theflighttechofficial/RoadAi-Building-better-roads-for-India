@@ -31,7 +31,7 @@ _KINDS: dict[str, type[SQLModel]] = {
 TRIAL_ONLY = {"track", "motion", "video"}
 _SESSION_FIELDS = ["id", "device_id", "mode", "lang", "raining", "started_at", "ended_at",
                    "app_version", "video_started_at", "trimmed", "consent", "consent_version",
-                   "distance_m"]
+                   "distance_m", "vehicle_type"]
 MODES = ("collect", "ride", "ride_control")
 
 
@@ -49,7 +49,8 @@ def check_consent(db: Session, session_id: str, kind: str) -> None:
 def upsert_session(db: Session, data: dict[str, Any]) -> RideSession:
     """Create a session, or return the existing one with the same id (idempotent).
 
-    The phone API always states the consent level (default "rider", see routes/sessions.py).
+    The phone API always states the consent level (API default "rider", see routes/sessions.py;
+    the phone preselects config.CONSENT_DEFAULT on its consent screen).
     Internal callers that leave it out (importers, demo data, tests) are the owner's own
     research path and get "trial".
     """
@@ -60,6 +61,8 @@ def upsert_session(db: Session, data: dict[str, Any]) -> RideSession:
         raise ValueError(f"consent must be one of {config.CONSENT_LEVELS}")
     if data.get("mode") == "collect" and data["consent"] != "trial":
         raise ValueError("collect mode needs the field-trial consent level")
+    if data.get("vehicle_type", "two_wheeler") not in config.VEHICLE_TYPES:
+        raise ValueError(f"vehicle_type must be one of {config.VEHICLE_TYPES}")
     existing = db.get(RideSession, data["id"])
     if existing is not None:
         if data.get("video_started_at") and not existing.video_started_at:

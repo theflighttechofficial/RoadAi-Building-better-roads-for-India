@@ -1,1 +1,1 @@
-pothole_id,data_source,lat,lon,depth_cm,found,hazard_id,distance_m,hazard_status,danger,sessions_hit
+pothole_id,vehicle_type,data_source,lat,lon,depth_cm,found,hazard_id,distance_m,hazard_status,danger,sessions_hit

@@ -54,7 +54,8 @@ def synthetic_numbers(tmp_path_factory):
             for k, v in row.items():
                 if k in MEASURED and v not in ("", None):
                     nums |= forms(float(v), k in RATIOS)
-    for block in summary.values():
+    blocks = [b for per_vehicle in summary.values() for b in per_vehicle.values()]
+    for block in blocks:
         for k, v in block.items():
             if isinstance(v, float) and k not in ("match_window_s", "match_m", "window_m",
                                                   "hard_jolt_peak"):

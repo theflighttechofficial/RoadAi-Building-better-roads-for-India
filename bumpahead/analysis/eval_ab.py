@@ -13,6 +13,9 @@ Also reported:
   confirmed hazard, per session and per hazard approached (e5_runs.csv);
 - heard rate: warnings the pillion marked HEARD / warnings played, with N. Not tapped counts
   as unknown, so the rate is a lower bound.
+
+Only confirmed hazards inside the newest A/B segment are scored (`bumpahead segment`, D19). With
+no segment stored, every confirmed hazard is scored.
 """
 
 from __future__ import annotations
@@ -27,8 +30,9 @@ from sqlmodel import Session, select
 from bumpahead import config
 from bumpahead.analysis.approach import collect, profile
 from bumpahead.analysis.common import bootstrap_ci, new_figure, ratio, write_csv
-from bumpahead.db import BumpEvent, Hazard, RideSession, WarningLog
+from bumpahead.db import AbSegment, BumpEvent, RideSession, WarningLog
 from bumpahead.geo import haversine_m
+from bumpahead.segment import confirmed_hazards, current_segment, inside
 
 COLUMNS = [
     "hazard_id",
@@ -82,9 +86,10 @@ def _paired(ride: dict[int, list[float]], ctrl: dict[int, list[float]]) -> list[
             if ride[h] and ctrl[h]]
 
 
-def hard_jolt_runs(db: Session, data: dict[str, Any], source: str) -> list[dict[str, Any]]:
+def hard_jolt_runs(db: Session, data: dict[str, Any], source: str,
+                   segment: AbSegment | None = None) -> list[dict[str, Any]]:
     """Per ride / ride_control session: hard jolts near confirmed hazards, warnings, HEARD taps."""
-    hazards = db.exec(select(Hazard).where(Hazard.status == "confirmed")).all()
+    hazards = confirmed_hazards(db, segment)
     rows = []
     for mode in ("ride", "ride_control"):
         approached: dict[str, set[int]] = defaultdict(set)
@@ -100,6 +105,9 @@ def hard_jolt_runs(db: Session, data: dict[str, Any], source: str) -> list[dict[
                        for h in hazards))
             warns = db.exec(select(WarningLog).where(WarningLog.session_id == s.id,
                                                      WarningLog.played == True)).all()  # noqa: E712
+            if segment is not None:  # by position: hazard ids change when hazards are rebuilt
+                warns = [w for w in warns if w.lat is not None and w.lon is not None
+                         and inside(segment, w.lat, w.lon)]
             n_app = len(approached.get(s.id, ()))
             if not n_app and not jolts and not warns:
                 continue
@@ -113,7 +121,8 @@ def hard_jolt_runs(db: Session, data: dict[str, Any], source: str) -> list[dict[
 
 def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
     """Write e5_ab.csv, e5_runs.csv and e5_approach.png. Returns the summary (effects, CI, N)."""
-    data = collect(db)
+    seg = current_segment(db)
+    data = collect(db, seg)
     ride, ctrl = drops(data["points"]["ride"]), drops(data["points"]["ride_control"])
     w_ride = window_speeds(data["points"]["ride"])
     w_ctrl = window_speeds(data["points"]["ride_control"])
@@ -144,11 +153,11 @@ def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
                          {h: [x for x, _ in v] for h, v in w_ctrl.items()})
     min_diffs = _paired({h: [m for _, m in v] for h, v in w_ride.items()},
                         {h: [m for _, m in v] for h, v in w_ctrl.items()})
-    runs = hard_jolt_runs(db, data, source)
+    runs = hard_jolt_runs(db, data, source, seg)
     write_csv(out_dir / "e5_runs.csv", RUN_COLUMNS, runs)
     ci = bootstrap_ci(diffs)
     ci_mean, ci_min = bootstrap_ci(mean_diffs), bootstrap_ci(min_diffs)
-    prof = profile(db)
+    prof = profile(db, segment=seg)
     if prof["n_ride"] and prof["n_ride_control"]:
         fig, ax = new_figure(
             source,
@@ -176,6 +185,8 @@ def run(db: Session, out_dir: Path, source: str) -> dict[str, Any]:
     heard = sum(r["heard"] for r in runs if r["mode"] == "ride")
     return {
         "data_source": source,
+        "segment": seg.name if seg else "",
+        "segment_hazards": data["hazards"],
         "window_m": config.APPROACH_WINDOW_M,
         "paired_hazards_50m": len(mean_diffs),
         "mean_speed_50m_difference_kmh": mean(mean_diffs) if mean_diffs else None,

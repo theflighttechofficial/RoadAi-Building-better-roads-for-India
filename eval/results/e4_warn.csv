@@ -1,1 +1,1 @@
-session_id,mode,data_source,hazard_id,closest_m,warned,warn_distance_m,speed_kmh,lead_s,d_warn_m,speed_band
+session_id,mode,vehicle_type,data_source,hazard_id,closest_m,warned,warn_distance_m,speed_kmh,lead_s,d_warn_m,speed_band

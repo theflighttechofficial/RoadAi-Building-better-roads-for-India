@@ -10,7 +10,12 @@ is stored on the phone with the consent text version (`CONSENT_VERSION` in
 [`bumpahead/config.py`](../bumpahead/config.py)). When the text changes, the version goes up and
 the phone asks again. Every ride records the level and version it was made under.
 
-| | **Rider** (default) | **Field-trial participant** (opt-in) |
+**During the December 2026 field trial** the consent screen preselects Field-trial, because
+E3–E5 and replay need tracks (D19). The rider still reads both levels and taps Continue, and can
+change the level at any time. A public release sets `CONSENT_DEFAULT = "rider"` in
+`bumpahead/config.py`.
+
+| | **Rider** (default for public use) | **Field-trial participant** (opt-in; preselected during the trial) |
 |---|---|---|
 | Who | Anyone using BumpAhead for warnings | People who joined a test ride (the owner's Ride 1 and Ride 2 use this level) |
 | Bump events (time, position, speed, heading, size of the jolt) | Yes | Yes |
@@ -64,7 +69,7 @@ Most duties (Rules 3, 5–16, 22 and 23) apply 18 months later, from 13 May 2027
 | DPDP duty | How BumpAhead meets it by design |
 |---|---|
 | Notice | First-run consent screen says what each level sends and how long it stays, in English and Tamil |
-| Consent | Rider level is the default; Field-trial is an explicit opt-in; the level and text version are stored with every ride |
+| Consent | Rider level is the default for public use (the Dec 2026 field trial preselects Field-trial, D19); the rider confirms the level on the consent screen; the level and text version are stored with every ride |
 | Purpose limitation | Data is used for hazard warnings, the city list and the evaluation only; the open feed carries confirmed hazards, not rides |
 | Data minimisation | Rider level sends no route, no raw motion and no video; clean passes are worked out on the phone; 200 m trim at ride start and end |
 | Retention and erasure | `bumpahead purge` (30 days by default) and "Delete my data" (by anonymous device id) |

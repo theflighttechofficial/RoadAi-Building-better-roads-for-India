@@ -77,6 +77,15 @@ The motorbike test set has 88 pothole boxes; MWPD night has 22 images (33 boxes)
 images (163 boxes). `e2_operating.csv` gives a 95 % Wilson interval for precision and recall, and every
 number in the README must carry its N.
 
+### B2b. Near-duplicate leakage between train and test. Found, labelled (D18)
+
+RDD2022 file numbers are not in driving order, so the 50-name blocks did not keep sequences apart.
+`ml/leakage_check.py` (pHash, Hamming distance 6 or less) finds a train near-duplicate for 31.3 %
+of China_MotorBike held-out images and 7.8 % of India val images (`e2_leakage.csv`). The
+motorbike result is labelled an optimistic upper bound everywhere, India val is the headline,
+and leakage-free subsets are scored as a second view. A sequence-aware re-split needs retraining
+and is left for after the deadline.
+
 ### B3. MWPD is web photos. Closed
 
 Stock-photo watermarks (Getty Images, Alamy), many countries, rotated copies. It tests "does the

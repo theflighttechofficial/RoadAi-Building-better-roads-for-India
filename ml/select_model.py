@@ -1,8 +1,10 @@
 """Pick the camera model the app uses, from E2 results, and copy it to bumpahead_camera.pt.
 
-Rule: highest pothole mAP50 on the split closest to a handlebar view that exists, in this order:
-rdd_cmb_val (camera on a motorbike), then rdd_india_val. Ties go to the smaller file. The choice
-and the reason go to ml/weights/bumpahead_camera.json, so the README can cite it.
+Rule: highest pothole mAP50 on the India validation split (rdd_india_val). Selection uses a
+validation split only, never a test set: the China_MotorBike held-out split and MWPD stay test
+sets, so the numbers reported on them are not used to pick (decision D18). Ties go to the shorter
+model name. The choice and the reason go to ml/weights/bumpahead_camera.json, so the README can
+cite it.
 
     python ml/select_model.py
 """
@@ -18,7 +20,7 @@ ML = Path(__file__).resolve().parent
 ROOT = ML.parent
 E2 = ROOT / "eval" / "results" / "e2_vision.csv"
 CAMERA = ML / "weights" / "bumpahead_camera.pt"
-PREFERENCE = ("rdd_cmb_val", "rdd_india_val")
+PREFERENCE = ("rdd_india_val",)
 
 
 def choose(rows: list[dict], available: set[str]) -> tuple[str, str, float] | None:

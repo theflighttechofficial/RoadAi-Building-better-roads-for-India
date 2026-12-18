@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 # --- Paths -----------------------------------------------------------------------------------
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -52,7 +52,17 @@ PRIVACY_TRIM_M = 200.0  # chosen: drop track points within 200 m of session star
 # Consent levels (ADDENDUM_C change 6, docs/privacy.md). Bump the version whenever the consent
 # text changes, so phones ask again.
 CONSENT_LEVELS = ["rider", "trial"]
-CONSENT_VERSION = "1"
+CONSENT_VERSION = "2"  # 2 (18 Dec 2026): Field-trial preselected, "recommended" label removed
+# chosen (D19): level preselected on the consent screen. "trial" during the Dec 2026 field
+# trial, because E3-E5 and replay need tracks (Ride 1 used "rider" and has none). The rider still
+# taps Continue on the screen that explains both levels. Set to "rider" for a public release.
+CONSENT_DEFAULT = "trial"
+# chosen (D18 follow-up, 18 Dec 2026): the vehicle the phone rides on, picked on the ride start
+# screen. Every evaluation result is split by it. The bump thresholds were set for two-wheelers
+# (handlebar mount); a car damps jolts, so a car session is a proxy, never a two-wheeler result.
+VEHICLE_TYPES = ["two_wheeler", "car", "bicycle"]
+# Label used in results and docs for each vehicle type.
+VEHICLE_LABELS = {"two_wheeler": "two-wheeler", "car": "car proxy", "bicycle": "bicycle"}
 # chosen: `bumpahead purge` default. Raw tracks, motion and video older than this are deleted.
 RETENTION_DAYS = 30
 
@@ -148,6 +158,13 @@ FALSE_WARN_RADIUS_M = 15.0  # chosen: E4 a warning with no logged pothole within
 APPROACH_WINDOW_M = 50.0  # chosen: E5 approach speed measured over the 50 m before a hazard
 HARD_JOLT_PEAK = 12.0  # calibrate: E5 a bump event with peak >= this (m/s^2) is a hard jolt
 HARD_JOLT_RADIUS_M = 15.0  # ADDENDUM_C: hard jolts counted within 15 m of a confirmed hazard
+# chosen (D19): E5 scores only hazards inside the stored A/B segment (`bumpahead segment`): within
+# this many metres of the straight line between its two ends. Wide enough for both carriageways
+# and GPS error; narrow enough to leave out parallel streets.
+AB_SEGMENT_HALF_WIDTH_M = 50.0
+# Ride 2 protocol (D19, docs/ride-day.md): a 1-2 km A/B segment with at least 4 confirmed hazards.
+AB_SEGMENT_MIN_M, AB_SEGMENT_MAX_M = 1000.0, 2000.0
+AB_MIN_HAZARDS = 4
 # Mobile data price for the rupee cost per km (eval_data_cost). Source: docs/evidence.md row E6,
 # TRAI press release No. 127 of 2026: average revenue per GB of wireless data was Rs 8.97 in
 # 2024-25 (the earlier 9.11 was not found in any source). verified: no -- the owner checks it.
@@ -189,6 +206,8 @@ _PUBLIC = [
     "CLEAN_PASS_NO_BUMP_M",
     "CONSENT_LEVELS",
     "CONSENT_VERSION",
+    "CONSENT_DEFAULT",
+    "VEHICLE_TYPES",
     "MARKER_TYPES",
     "CITY_WHATSAPP",
     "CITY_X_HANDLE",

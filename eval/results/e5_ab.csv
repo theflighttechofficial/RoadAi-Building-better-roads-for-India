@@ -1,1 +1,1 @@
-hazard_id,data_source,ride_sessions,control_sessions,ride_drop_kmh,control_drop_kmh,difference_kmh,ride_mean50_kmh,control_mean50_kmh,ride_min50_kmh,control_min50_kmh
+hazard_id,vehicle_type,data_source,ride_sessions,control_sessions,ride_drop_kmh,control_drop_kmh,difference_kmh,ride_mean50_kmh,control_mean50_kmh,ride_min50_kmh,control_min50_kmh

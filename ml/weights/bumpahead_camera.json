@@ -1,6 +1,6 @@
 {
   "model": "bumpahead_yolo26n",
-  "chosen_by": "highest pothole mAP50 on rdd_cmb_val",
-  "pothole_map50": 0.9052,
+  "chosen_by": "highest pothole mAP50 on rdd_india_val",
+  "pothole_map50": 0.4341,
   "source": "eval/results/e2_vision.csv"
 }

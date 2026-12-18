@@ -47,8 +47,11 @@ say "designed to feed".
   camera labels. Tested: TODO(result) riders, TODO(result) km, TODO(result) phone models.
 - Table: E1 precision and recall (with per-type recall), E3 found share and position error, E4 lead
   time and false warnings per km, E5 hard jolts and heard rate. All TODO(result).
-- Visuals: `docs/screenshots/ride-375.png`, `map-1440.png`; `eval/results/e5_approach.png` from a
-  real run only.
+- E2 row: India val 0.434 is the headline; the motorbike 0.905 carries the leakage label (31% of
+  its test images have a near-duplicate in training; 0.872 without them, `e2_leakage.csv`, D18).
+- Side panel "At night": camera 0 of 33 potholes (MWPD web photos) next to the motion sensor 13 of
+  15 (Ride 1, real, after dark), with "different datasets, not a paired comparison".
+- Visuals: `eval/results/e5_approach.png` from a real run only.
 
 ## 6. Road safety impact and how a pilot measures it
 

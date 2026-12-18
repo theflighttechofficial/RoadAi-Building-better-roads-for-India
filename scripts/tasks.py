@@ -7,6 +7,7 @@ Standard library only, so it runs before anything is installed:
     python scripts/tasks.py demo      # sample data + server at http://localhost:8000
     python scripts/tasks.py rebuild   # recompute hazards from stored rides
     python scripts/tasks.py eval      # regenerate eval/results/
+    python scripts/tasks.py rehearsal # Ride 2 flow end to end on SYNTHETIC data
     python scripts/tasks.py zip       # submission ZIP in dist/
     python scripts/tasks.py clean     # remove caches and build output
 
@@ -82,6 +83,10 @@ def eval_() -> None:
     run(py(), "-m", "bumpahead.cli", "eval", "all")
 
 
+def rehearsal() -> None:
+    run(py(), str(ROOT / "scripts" / "rehearsal.py"))
+
+
 def zip_() -> None:
     run(py(), str(ROOT / "scripts" / "package_zip.py"))
 
@@ -98,7 +103,7 @@ def clean() -> None:
 
 
 TASKS = {"setup": setup, "test": test, "demo": demo, "rebuild": rebuild,
-         "eval": eval_, "zip": zip_, "clean": clean}
+         "eval": eval_, "rehearsal": rehearsal, "zip": zip_, "clean": clean}
 
 
 def main(argv: list[str]) -> None:

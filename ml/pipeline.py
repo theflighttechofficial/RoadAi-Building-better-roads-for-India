@@ -245,6 +245,20 @@ def report() -> Path:
             ],
         ),
         (
+            "e2_leakage.csv",
+            [
+                "dataset",
+                "train_images",
+                "heldout_images",
+                "heldout_with_near_duplicate",
+                "share",
+                "max_hamming",
+                "leakage",
+                "clean_images",
+                "clean_dist",
+            ],
+        ),
+        (
             "e2_latency.csv",
             ["model", "cpu", "imgsz", "runs", "onnx_median_ms", "predict_median_ms", "measured_at"],
         ),

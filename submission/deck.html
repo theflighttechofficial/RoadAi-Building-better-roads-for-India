@@ -168,22 +168,28 @@ img.shot { max-width: 100%; max-height: 4.6in; border: 1px solid #DDD; border-ra
         <tr><th>Test</th><th>Result</th></tr>
         <tr><td>E1 detection, Ride 1</td><td>92 jolts, 83 marks, 53 matched. Recall: pothole
           0.867, speed breaker 0.714, other 0.532. Precision 0.576.</td></tr>
-        <tr><td>E2 camera, public data</td><td>Pothole mAP50 0.905 on the held-out motorbike test set
-          (88 potholes); 0.434 on Indian dashcam images. Fails on web photos at night.</td></tr>
+        <tr><td>E2 camera, public data</td><td>Pothole mAP50 0.434 on Indian dashcam images (498
+          potholes). Motorbike set 0.905 is an optimistic upper bound: 31% of its test images have a
+          near-duplicate in training (pHash check); 0.872 on the 284 images without one.</td></tr>
         <tr><td>Data cost</td><td>5.25 kB per km; ₹0.047 per 1,000 km</td></tr>
         <tr><td>E3 map, E4 lead time, E5 A/B</td><td class="todo">TODO(result): need repeat rides
           with the route recorded</td></tr>
       </table>
-      <p class="small" style="margin-top:0.12in">N = 1 real ride (5.9 km). Camera: YOLO26n, 11.4 ms
-        per image on a laptop CPU.</p>
+      <p class="small" style="margin-top:0.12in">N = 1 real ride (5.9 km) on a two-wheeler. Car rides
+        are reported apart and labelled "car proxy". Camera: YOLO26n, 11.4 ms per image on a laptop
+        CPU.</p>
     </div>
-    <div style="flex:0.6">
-      <img class="shot" src="../docs/screenshots/ride-375.png" alt="Ride screen">
-      <p class="caption">Ride screen (demo data)</p>
+    <div style="flex:0.75">
+      <h2>At night</h2>
+      <div class="stat"><p class="big">0 / 33</p><p>potholes found by the camera at night
+        (MWPD web photos, 22 images)</p></div>
+      <div class="stat"><p class="big">13 / 15</p><p>marked potholes recalled by the motion
+        sensor at night (Ride 1, real, after dark)</p></div>
+      <p class="small">Different datasets, not a paired comparison.</p>
     </div>
   </div>
-  <p class="src">eval/results/e1_bumps.csv, e1_by_type.csv, e2_vision.csv, e2_latency.csv,
-    data_cost.csv; TRAI ₹8.97 per GB (evidence.md E6).</p>
+  <p class="src">eval/results/e1_bumps.csv, e1_by_type.csv, e2_vision.csv, e2_operating.csv,
+    e2_leakage.csv, e2_latency.csv, data_cost.csv; TRAI ₹8.97 per GB (evidence.md E6).</p>
   <span class="num">5</span>
 </section>
 

@@ -65,9 +65,10 @@ visits a road now and then. Riders cross it every day, at near-zero marginal cos
 
 - **Detection (E1), Ride 1:** 92 jolts, 83 marks, 53 matched within 1.5 s. Precision 0.576, recall
   0.639. Recall by type: pothole 0.867, speed breaker 0.714, other bumps 0.532.
-- **Camera model (E2), public data:** trained on RDD2022 India and China_MotorBike. On the held-out
-  motorbike test set, pothole mAP50 0.905 (88 potholes). On Indian dashcam images 0.434; on web
-  photos at night and in rain it fails (0 of 33 and 4 of 163 found). The camera is optional.
+- **Camera model (E2), public data:** trained on RDD2022 India and China_MotorBike. On Indian dashcam
+  images (RDD2022 India val), pothole mAP50 0.434 (498 potholes). On a motorbike set 0.905, an
+  optimistic upper bound: 31 % of its test images have a near-duplicate in training. On web photos
+  at night and in rain it fails (0 of 33 and 4 of 163 found). The camera is optional.
 - **Data cost:** 5.25 kB per km at the default privacy level, ₹0.047 per 1,000 km (TRAI, ₹8.97 per
   GB in 2024-25).
 - **Still to measure:** map accuracy against potholes logged on foot (E3), warning lead time (E4),

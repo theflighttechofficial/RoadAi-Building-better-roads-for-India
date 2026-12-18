@@ -6,7 +6,7 @@ ifeq ($(OS),Windows_NT)
     PY := python
 endif
 
-.PHONY: setup demo test rebuild eval zip clean
+.PHONY: setup demo test rebuild eval rehearsal zip clean
 
-setup demo test rebuild eval zip clean:
+setup demo test rebuild eval rehearsal zip clean:
 	$(PY) scripts/tasks.py $@

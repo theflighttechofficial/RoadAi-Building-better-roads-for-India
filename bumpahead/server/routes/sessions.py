@@ -61,6 +61,7 @@ class SessionIn(BaseModel):
     video_started_at: float | None = None
     consent: str = Field(default="rider", pattern=r"^(rider|trial)$")
     consent_version: str = Field(default="", max_length=16)
+    vehicle_type: str = Field(default="two_wheeler", pattern=r"^(two_wheeler|car|bicycle)$")
 
     @field_validator("started_at")
     @classmethod
@@ -179,6 +180,7 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     rows = db.exec(select(RideSession).order_by(order)).all()
     return [{
         "id": s.id, "mode": s.mode, "lang": s.lang, "raining": s.raining, "consent": s.consent,
+        "vehicle_type": s.vehicle_type,
         "started_at": s.started_at, "ended_at": s.ended_at, "app_version": s.app_version,
         "synthetic": s.app_version.startswith("synthetic"),
         "track_points": track.get(s.id, 0), "events": events.get(s.id, 0),

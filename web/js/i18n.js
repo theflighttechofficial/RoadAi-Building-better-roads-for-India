@@ -91,14 +91,18 @@ const STRINGS = {
     "ride.title": "Ride",
     "ride.intro": "Set everything here before you ride. Never touch the phone while moving.",
     "ride.check.title": "Before you ride",
-    "ride.check.mount": "Phone is firmly on a handlebar mount",
+    "ride.check.mount": "Phone is firmly mounted (handlebar, or dashboard in a car)",
     "ride.check.volume": "Volume is up (or earphone in)",
-    "ride.check.helmet": "Helmet on. Pillion knows the three marker buttons",
+    "ride.check.helmet": "Helmet on (two-wheeler). Pillion or passenger knows the three marker buttons",
     "ride.check.secure": "Secure connection (HTTPS)",
     "ride.check.motion": "Motion sensor available",
     "ride.check.online": "Online (rides still record offline)",
     "ride.check.test": "Test voice",
     "ride.mode": "Mode",
+    "ride.vehicle": "Vehicle",
+    "ride.vehicle.two_wheeler": "Two-wheeler",
+    "ride.vehicle.car": "Car (test only: results kept apart as a car proxy)",
+    "ride.vehicle.bicycle": "Bicycle",
     "ride.mode.ride": "Ride: sense and warn",
     "ride.mode.collect": "Collect: sense only (data rides)",
     "ride.mode.control": "Control: warnings logged, not played (A/B test)",
@@ -107,7 +111,7 @@ const STRINGS = {
     "ride.raining": "Raining now",
     "ride.camera": "Record video (collect mode, rear camera)",
     "ride.start": "Start ride",
-    "ride.start.blocked": "Tick the three checks above to start.",
+    "ride.start.blocked": "Tick the three checks above and choose the vehicle to start.",
     "ride.pending": "{n} items from earlier rides waiting to send.",
     "ride.status.safe": "Riding safely",
     "ride.status.collect": "Collecting",
@@ -115,7 +119,7 @@ const STRINGS = {
     "ride.status.nogps": "Waiting for GPS",
     "ride.status.offline": "Offline: saving on the phone",
     "ride.mark": "MARK",
-    "ride.mark.hint": "Pillion: tap at each hazard",
+    "ride.mark.hint": "Pillion or passenger: tap at each hazard",
     "ride.stat.gps": "GPS ±",
     "ride.stat.speed": "km/h",
     "ride.stat.bumps": "Bumps",
@@ -140,9 +144,9 @@ const STRINGS = {
     "ride.err.generic": "Could not start: {msg}",
     "consent.title": "Choose what this phone shares",
     "consent.intro": "BumpAhead never asks for a name, phone number or account. This phone gets a random id that only it knows.",
-    "consent.rider.title": "Rider (recommended)",
+    "consent.rider.title": "Rider",
     "consent.rider.body": "Sends only jolts with their place, hazards you passed without a jolt, and warnings. No route, no raw motion, no video.",
-    "consent.trial.title": "Field-trial participant",
+    "consent.trial.title": "Field-trial participant (test rides)",
     "consent.trial.body": "Also sends your route (one point a second, first and last 200 m removed), raw motion and, if you switch it on, video. Used only to test BumpAhead. Choose this only if you joined a test ride.",
     "consent.keep": "Raw routes, motion and video are deleted after {days} days. Hazards stay. You can delete everything this phone sent at any time from the Ride page.",
     "consent.continue": "Continue",
@@ -161,7 +165,7 @@ const STRINGS = {
     "ride.mark.other": "OTHER",
     "ride.mark.other.hint": "Manhole, joint, rough patch",
     "ride.heard": "HEARD",
-    "ride.heard.hint": "Pillion: tap if the rider heard the warning",
+    "ride.heard.hint": "Pillion or passenger: tap if the rider or driver heard the warning",
 
     // Warnings (banner and full-screen flash)
     "warn.pothole": "Pothole ahead",
@@ -323,14 +327,18 @@ const STRINGS = {
     "ride.title": "பயணம்", // TODO(ta-review)
     "ride.intro": "பயணத்திற்கு முன் இங்கே எல்லாவற்றையும் அமையுங்கள். ஓட்டும்போது போனைத் தொடாதீர்கள்.", // TODO(ta-review)
     "ride.check.title": "பயணத்திற்கு முன்", // TODO(ta-review)
-    "ride.check.mount": "போன் ஹேண்டில்பார் மவுண்டில் உறுதியாக உள்ளது", // TODO(ta-review)
+    "ride.check.mount": "போன் உறுதியாகப் பொருத்தப்பட்டுள்ளது (ஹேண்டில்பார், அல்லது காரில் டேஷ்போர்டு)", // TODO(ta-review)
     "ride.check.volume": "ஒலி அதிகம் (அல்லது இயர்போன்)", // TODO(ta-review)
-    "ride.check.helmet": "ஹெல்மெட் அணிந்துள்ளேன். பின்னிருப்பவருக்கு மூன்று குறிப் பொத்தான்களும் தெரியும்", // TODO(ta-review)
+    "ride.check.helmet": "ஹெல்மெட் அணிந்துள்ளேன் (இருசக்கர வாகனம்). பின்னிருப்பவர் அல்லது பயணிக்கு மூன்று குறிப் பொத்தான்களும் தெரியும்", // TODO(ta-review)
     "ride.check.secure": "பாதுகாப்பான இணைப்பு (HTTPS)", // TODO(ta-review)
     "ride.check.motion": "இயக்க உணரி உள்ளது", // TODO(ta-review)
     "ride.check.online": "இணையம் உள்ளது (இல்லாவிட்டாலும் பதிவாகும்)", // TODO(ta-review)
     "ride.check.test": "குரல் சோதனை", // TODO(ta-review)
     "ride.mode": "முறை", // TODO(ta-review)
+    "ride.vehicle": "வாகனம்", // TODO(ta-review)
+    "ride.vehicle.two_wheeler": "இருசக்கர வாகனம்", // TODO(ta-review)
+    "ride.vehicle.car": "கார் (சோதனை மட்டும்: முடிவுகள் தனியாக, கார் மாற்றாக)", // TODO(ta-review)
+    "ride.vehicle.bicycle": "மிதிவண்டி", // TODO(ta-review)
     "ride.mode.ride": "பயணம்: உணர்ந்து எச்சரி", // TODO(ta-review)
     "ride.mode.collect": "சேகரிப்பு: உணர மட்டும் (தரவுப் பயணம்)", // TODO(ta-review)
     "ride.mode.control": "கட்டுப்பாடு: எச்சரிக்கை பதிவு மட்டும், ஒலி இல்லை (A/B சோதனை)", // TODO(ta-review)
@@ -339,7 +347,7 @@ const STRINGS = {
     "ride.raining": "இப்போது மழை", // TODO(ta-review)
     "ride.camera": "வீடியோ பதிவு (சேகரிப்பு முறை, பின் கேமரா)", // TODO(ta-review)
     "ride.start": "பயணம் தொடங்கு", // TODO(ta-review)
-    "ride.start.blocked": "தொடங்க மேலே உள்ள மூன்றையும் டிக் செய்யுங்கள்.", // TODO(ta-review)
+    "ride.start.blocked": "தொடங்க மேலே உள்ள மூன்றையும் டிக் செய்து வாகனத்தைத் தேர்ந்தெடுங்கள்.", // TODO(ta-review)
     "ride.pending": "முந்தைய பயணங்களின் {n} உருப்படிகள் அனுப்பக் காத்திருக்கின்றன.", // TODO(ta-review)
     "ride.status.safe": "பாதுகாப்பான பயணம்", // TODO(ta-review)
     "ride.status.collect": "சேகரிக்கிறது", // TODO(ta-review)
@@ -347,7 +355,7 @@ const STRINGS = {
     "ride.status.nogps": "GPS-க்குக் காத்திருக்கிறது", // TODO(ta-review)
     "ride.status.offline": "இணையம் இல்லை: போனில் சேமிக்கிறது", // TODO(ta-review)
     "ride.mark": "MARK",
-    "ride.mark.hint": "பின்னிருப்பவர்: ஒவ்வொரு ஆபத்திலும் தட்டுங்கள்", // TODO(ta-review)
+    "ride.mark.hint": "பின்னிருப்பவர் அல்லது பயணி: ஒவ்வொரு ஆபத்திலும் தட்டுங்கள்", // TODO(ta-review)
     "ride.stat.gps": "GPS",
     "ride.stat.speed": "கி.மீ/மணி", // TODO(ta-review)
     "ride.stat.bumps": "அதிர்வுகள்", // TODO(ta-review)
@@ -372,9 +380,9 @@ const STRINGS = {
     "ride.err.generic": "தொடங்க முடியவில்லை: {msg}", // TODO(ta-review)
     "consent.title": "இந்த போன் எதைப் பகிரும் என்பதைத் தேர்வுசெய்யுங்கள்", // TODO(ta-review)
     "consent.intro": "BumpAhead பெயர், போன் எண் அல்லது கணக்கு எதையும் கேட்பதில்லை. இந்த போனுக்கு அதற்கு மட்டுமே தெரிந்த ஒரு சீரற்ற அடையாள எண் உண்டு.", // TODO(ta-review)
-    "consent.rider.title": "ஓட்டுநர் (பரிந்துரை)", // TODO(ta-review)
+    "consent.rider.title": "ஓட்டுநர்", // TODO(ta-review)
     "consent.rider.body": "அதிர்வுகளும் அவற்றின் இடமும், அதிர்வின்றி கடந்த ஆபத்துகளும், எச்சரிக்கைகளும் மட்டுமே அனுப்பப்படும். பாதை, மூல இயக்கத் தரவு, வீடியோ எதுவும் இல்லை.", // TODO(ta-review)
-    "consent.trial.title": "கள சோதனைப் பங்கேற்பாளர்", // TODO(ta-review)
+    "consent.trial.title": "கள சோதனைப் பங்கேற்பாளர் (சோதனைப் பயணங்கள்)", // TODO(ta-review)
     "consent.trial.body": "உங்கள் பாதையும் (நொடிக்கு ஒரு புள்ளி, தொடக்க மற்றும் இறுதி 200 மீ நீக்கப்படும்), மூல இயக்கத் தரவும், நீங்கள் இயக்கினால் வீடியோவும் அனுப்பப்படும். BumpAhead-ஐச் சோதிக்க மட்டுமே. சோதனைப் பயணத்தில் சேர்ந்திருந்தால் மட்டும் இதைத் தேர்வுசெய்யுங்கள்.", // TODO(ta-review)
     "consent.keep": "மூலப் பாதை, இயக்கத் தரவு, வீடியோ {days} நாட்களுக்குப் பின் நீக்கப்படும். ஆபத்துகள் இருக்கும். இந்த போன் அனுப்பிய அனைத்தையும் பயணப் பக்கத்திலிருந்து எப்போது வேண்டுமானாலும் நீக்கலாம்.", // TODO(ta-review)
     "consent.continue": "தொடர்க", // TODO(ta-review)
@@ -393,7 +401,7 @@ const STRINGS = {
     "ride.mark.other": "மற்றவை", // TODO(ta-review)
     "ride.mark.other.hint": "மேன்ஹோல், இணைப்பு, கரடுமுரடான பகுதி", // TODO(ta-review)
     "ride.heard": "கேட்டது", // TODO(ta-review)
-    "ride.heard.hint": "பின்னிருப்பவர்: ஓட்டுநர் எச்சரிக்கையைக் கேட்டிருந்தால் தட்டுங்கள்", // TODO(ta-review)
+    "ride.heard.hint": "பின்னிருப்பவர் அல்லது பயணி: ஓட்டுநர் எச்சரிக்கையைக் கேட்டிருந்தால் தட்டுங்கள்", // TODO(ta-review)
 
     "warn.pothole": "முன்னால் குழி", // TODO(ta-review)
     "warn.speedbreaker": "முன்னால் வேகத்தடை", // TODO(ta-review)

@@ -2,8 +2,8 @@
 
 ## Privacy: collect the least that works
 
-The full privacy design is in [privacy.md](privacy.md): two consent levels (Rider by default,
-Field-trial by opt-in), what each sends, retention (`bumpahead purge`), "Delete my data", and a
+The full privacy design is in [privacy.md](privacy.md): two consent levels (Rider by default for public use,
+Field-trial by opt-in and preselected during the Dec 2026 field trial, D19), what each sends, retention (`bumpahead purge`), "Delete my data", and a
 table against the DPDP Act 2023. In short:
 
 | Data | Rider level (default) | Field-trial level |

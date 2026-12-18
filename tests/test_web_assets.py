@@ -86,7 +86,13 @@ def test_ride_never_uploads_track_or_motion_at_rider_level():
     html = (WEB / "ride.html").read_text(encoding="utf-8")
     assert 'if (kind === "track" && !trial())' in html
     assert "ride.motion.length && trial()" in html
-    assert 'name="consent" value="rider" checked' in html  # Rider is the default choice
+    # D19: the consent screen preselects config.CONSENT_DEFAULT ("trial" during the field trial);
+    # the rider still confirms on the screen, and the upload guards above still apply.
+    assert 'name="consent" value="trial" checked' in html
+    assert "cfg.CONSENT_DEFAULT" in html
+    from bumpahead import config
+
+    assert config.CONSENT_DEFAULT in config.CONSENT_LEVELS
 
 
 def test_manifest_icons_exist():

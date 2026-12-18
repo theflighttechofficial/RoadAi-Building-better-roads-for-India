@@ -1,4 +1,4 @@
-session_id,data_source,events,markers,tp,fp,fn,precision,recall,f1,match_window_s
-3a85e2bd-069a-47b1-9939-4ba8d7ec4b56,real,0,1,0,0,1,,0.0,,1.5
-3a57a5ce-31d0-4ee3-af84-b40a663385f7,real,92,82,53,39,29,0.5761,0.6463,0.6092,1.5
-ALL,real,92,83,53,39,30,0.5761,0.6386,0.6057,1.5
+session_id,vehicle_type,data_source,events,markers,tp,fp,fn,precision,recall,f1,match_window_s
+3a85e2bd-069a-47b1-9939-4ba8d7ec4b56,two_wheeler,real,0,1,0,0,1,,0.0,,1.5
+3a57a5ce-31d0-4ee3-af84-b40a663385f7,two_wheeler,real,92,82,53,39,29,0.5761,0.6463,0.6092,1.5
+ALL,two_wheeler,real,92,83,53,39,30,0.5761,0.6386,0.6057,1.5

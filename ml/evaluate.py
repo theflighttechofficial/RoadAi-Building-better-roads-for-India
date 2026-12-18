@@ -4,6 +4,8 @@ Splits (each one that has been prepared):
 - rdd_india_val: RDD2022 India validation blocks (car windshield view).
 - rdd_cmb_val: RDD2022 China_MotorBike held-out blocks (camera on a motorbike: the closest public
   match to a handlebar view).
+- rdd_*_clean: the same held-out images minus those with a near-duplicate in train
+  (ml/leakage_check.py, decision D18). These are the leakage-free numbers.
 - mwpd_*: MWPD v2, never trained on: all images, the automatic dark guess, and the human-tagged
   night / twilight / day / rain subsets once ml/data/mwpd_conditions.csv is filled. MWPD has
   pothole boxes only, so only the pothole row is reported for it.
@@ -53,6 +55,8 @@ COLUMNS = [
 SPLIT_FILES = {
     "rdd_india_val": "rdd_india.yaml",
     "rdd_cmb_val": "rdd_cmb.yaml",
+    "rdd_india_clean": "rdd_india_clean.yaml",
+    "rdd_cmb_clean": "rdd_cmb_clean.yaml",
     "mwpd_all": "mwpd_all.yaml",
     "mwpd_dark_auto": "mwpd_dark_auto.yaml",
     "mwpd_day": "mwpd_day.yaml",

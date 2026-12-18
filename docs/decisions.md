@@ -201,5 +201,73 @@ D16 left the camera model with car-windshield data only. Two public sets close t
   (`ml/operating_point.py`). `bumpahead verify` applies them from `eval/results/e2_thresholds.json`.
 - **Model choice:** the trained model with the higher pothole mAP50 on the motorbike test set
   becomes `ml/weights/bumpahead_camera.pt` (`ml/select_model.py`), the new `verify` default.
+  Superseded by D18: the choice is now made on India val, never on a test set.
 - **One command:** `ml/pipeline.py` runs checks, data preparation, both trainings, evaluation,
   thresholds, model choice, ONNX export with CPU timing, and a generated summary.
+
+## D18 — Near-duplicate leakage in the camera test sets; model picked on India val (2026-12-18)
+
+**Check.** `ml/leakage_check.py` computes a 64-bit perceptual hash (pHash, the imagehash method)
+for every train and held-out image and counts held-out images with a train image at Hamming
+distance 6 or less. Results in `eval/results/e2_leakage.csv` and every pair in
+`e2_leakage_pairs.csv`:
+
+- RDD2022 China_MotorBike: 188 of 600 held-out images (31.3 %) have a near-duplicate in train.
+  Pairs checked by eye are the same scene, often the next frame. RDD2022 file numbers are not in
+  driving order, so the 50-name blocks of D17 did not keep sequences apart.
+- RDD2022 India val: 94 of 1,200 (7.8 %). Pairs at distance 4 are the same scene; some at
+  distance 6 are different scenes, so 7.8 % is an upper bound.
+
+Both are over the 2 % limit set for this check.
+
+**Decision.** No re-split and no retraining before the 19 Dec deadline: a sequence-aware
+re-split (hash chaining) needs both models retrained, about 3.5 hours of GPU time, and the
+owner's time goes to the car ride and the video. Instead:
+
+1. The China_MotorBike held-out result (pothole mAP50 0.905, N = 88 boxes) is labelled
+   everywhere as an *optimistic upper bound, sequence leakage possible*. The 60 of 88 found at the
+   operating point carries the same label.
+2. The headline camera number is RDD2022 India val, pothole mAP50 0.434 (N = 498 boxes).
+3. A "clean" subset of each held-out split keeps only images with no train image within Hamming
+   distance 10, a margin over 6: China_MotorBike 284 images (46 pothole boxes), India 674 images
+   (214 pothole boxes). `ml/evaluate.py` scores them as `rdd_cmb_clean` and `rdd_india_clean`.
+   Removing near-duplicates may also remove hard cases, so the clean number is not a lower
+   bound either; it is a second view.
+4. **Model choice moves to a validation split.** `ml/select_model.py` now picks on pothole mAP50
+   on RDD2022 India val only, not on a test set. YOLO26n is kept: 0.434 vs 0.409 for YOLO11n. On
+   the motorbike set the two tie (0.9052 vs 0.9048). On the clean India subset YOLO11n is slightly
+   ahead (0.361 vs 0.353), so the pick is close; both models are kept in `ml/weights/`.
+
+**If time allows after submission:** re-split China_MotorBike and India by hash chains
+(union-find over pairs within distance 10), retrain both models, and replace the upper bound.
+
+## D19 — Ride 1 has no track; thresholds frozen until Ride 2; Ride 2 protocol (2026-12-18)
+
+**Ride 1 had no track.** Ride 1 (17 Dec) was recorded at the Rider privacy level by mistake. It
+holds jolts, marker taps and warnings, but no GPS track and no raw motion. E1, data cost and the
+trial summary are reported from it. E3, E4, E5 and replay are not possible for it, and
+`docs/evaluation.md` says so.
+
+**Thresholds frozen.** The bump thresholds in `bumpahead/config.py` stay as they are until Ride 2.
+Ride 1 has no raw motion, so a new threshold could not be re-scored on it; changing them now
+would be a guess, and Ride 2 would no longer test the setting that Ride 1 measured.
+
+**Field-trial preselected.** The consent screen now preselects Field-trial
+(`CONSENT_DEFAULT = "trial"`, consent text version 2, so every phone is asked again). The rider
+still reads both levels and taps Continue. A public release sets it back to "rider".
+`docs/privacy.md` says so.
+
+**Vehicle has no default.** The ride cannot start until the vehicle is picked (the phone
+remembers the last one). A car ride stored as a two-wheeler would mix into the two-wheeler
+results.
+
+**Ride 2 protocol** (`docs/ride-day.md`):
+
+1. Confirmation run: the full route in Collect mode, then `bumpahead rebuild`, which prints the
+   number of confirmed hazards.
+2. A/B run: a 1-2 km segment with at least 4 confirmed hazards, stored with
+   `bumpahead segment --name ... --from-lat ... --from-lon ... --to-lat ... --to-lon ...`.
+   Alternate Ride and Control runs, 3 of each. The passenger taps HEARD.
+3. E5 scores only the confirmed hazards inside the newest stored segment (within
+   `AB_SEGMENT_HALF_WIDTH_M` = 50 m of the line between its ends). With no segment, it scores all
+   confirmed hazards, as before.

@@ -15,8 +15,9 @@ from sqlmodel import Session, select
 
 from bumpahead import config
 from bumpahead.analysis.calibrate import data_source
-from bumpahead.db import Hazard, RideSession, TrackPoint
+from bumpahead.db import AbSegment, Hazard, RideSession, TrackPoint
 from bumpahead.geo import bearing_deg, haversine_m, heading_diff
+from bumpahead.segment import confirmed_hazards
 
 MODES = ("ride", "ride_control")
 
@@ -42,9 +43,12 @@ def approach_points(track: list[TrackPoint], hazards: list[Hazard],
     return out
 
 
-def collect(db: Session) -> dict[str, Any]:
-    """Approach points for every ride and ride_control session over confirmed hazards."""
-    hazards = db.exec(select(Hazard).where(Hazard.status == "confirmed")).all()
+def collect(db: Session, segment: AbSegment | None = None) -> dict[str, Any]:
+    """Approach points for every ride and ride_control session over confirmed hazards.
+
+    With a segment, only the confirmed hazards inside it count (D19).
+    """
+    hazards = confirmed_hazards(db, segment)
     sessions = db.exec(select(RideSession).where(RideSession.mode.in_(MODES))).all()  # type: ignore[attr-defined]
     points: dict[str, list[tuple[str, int, float, float]]] = {m: [] for m in MODES}
     sources = set()
@@ -59,9 +63,10 @@ def collect(db: Session) -> dict[str, Any]:
     return {"points": points, "data_source": src, "hazards": len(hazards)}
 
 
-def profile(db: Session, bin_m: float = config.APPROACH_BIN_M) -> dict[str, Any]:
+def profile(db: Session, bin_m: float = config.APPROACH_BIN_M,
+            segment: AbSegment | None = None) -> dict[str, Any]:
     """Mean speed (km/h) per distance bin before the hazard, for each mode."""
-    data = collect(db)
+    data = collect(db, segment)
     nbins = int(config.APPROACH_MAX_M // bin_m)
     edges = [round(i * bin_m, 1) for i in range(nbins + 1)]
     out: dict[str, Any] = {"bin_m": bin_m, "bins": edges[:-1],

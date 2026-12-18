@@ -103,9 +103,9 @@
     </header>
     <h1 id="consent-title" data-i18n="consent.title">Choose what this phone shares</h1>
     <p data-i18n="consent.intro">BumpAhead never asks for a name, phone number or account.</p>
-    <label class="consent-opt"><input type="radio" name="consent" value="rider" checked>
+    <label class="consent-opt"><input type="radio" name="consent" value="rider">
       <span><b data-i18n="consent.rider.title">Rider (recommended)</b><span data-i18n="consent.rider.body"></span></span></label>
-    <label class="consent-opt"><input type="radio" name="consent" value="trial">
+    <label class="consent-opt"><input type="radio" name="consent" value="trial" checked>
       <span><b data-i18n="consent.trial.title">Field-trial participant</b><span data-i18n="consent.trial.body"></span></span></label>
     <p class="muted" id="consent-keep"></p>
     <button id="consent-go" class="btn btn-huge" data-i18n="consent.continue">Continue</button>
@@ -147,6 +147,12 @@
         <label class="opt"><input type="radio" name="mode" value="ride" checked> <span data-i18n="ride.mode.ride">Ride: sense and warn</span></label>
         <label class="opt"><input type="radio" name="mode" value="collect"> <span data-i18n="ride.mode.collect">Collect: sense only (data rides)</span></label>
         <label class="opt"><input type="radio" name="mode" value="ride_control"> <span data-i18n="ride.mode.control">Control: warnings logged, not played (A/B test)</span></label>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="ride.vehicle">Vehicle</legend>
+        <label class="opt"><input type="radio" name="vehicle" value="two_wheeler"> <span data-i18n="ride.vehicle.two_wheeler">Two-wheeler</span></label>
+        <label class="opt"><input type="radio" name="vehicle" value="car"> <span data-i18n="ride.vehicle.car">Car (test only: results kept apart as a car proxy)</span></label>
+        <label class="opt"><input type="radio" name="vehicle" value="bicycle"> <span data-i18n="ride.vehicle.bicycle">Bicycle</span></label>
       </fieldset>
       <fieldset>
         <legend data-i18n="ride.voice">Voice</legend>
@@ -238,14 +244,15 @@ import { t } from "./js/i18n.js";
 import { icon, mountI18n } from "./js/ui.js";
 
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.4.0";
 const CONSENT_KEY = "bumpahead.consent";
+const VEHICLE_KEY = "bumpahead.vehicle";   // last vehicle picked, so a car test day needs one tap
 // Used only before the server's config has ever been loaded on this phone.
-const FALLBACK = { CONSENT_VERSION: "1", RETENTION_DAYS: 30, HEARD_WINDOW_S: 10 };
+const FALLBACK = { CONSENT_VERSION: "2", CONSENT_DEFAULT: "trial", RETENTION_DAYS: 30, HEARD_WINDOW_S: 10 };
 
 // --- Ride state (the only global state in the web app) -----------------------------------
 const ride = {
-  cfg: null, id: null, mode: "ride", voice: "ta", raining: false, consent: null,
+  cfg: null, id: null, mode: "ride", voice: "ta", raining: false, consent: null, vehicle: "two_wheeler",
   detector: null, warner: null, passer: null, sensors: null, lock: new ScreenLock(), statusTimer: null,
   lastFix: null, lastFixAt: 0, lastTrackT: -Infinity, distanceM: 0,
   buf: { track: [], events: [], markers: [], warnings: [], clean_passes: [] },   // waiting for the next upload
@@ -460,6 +467,8 @@ async function start() {
     if (ride.mode === "collect" && !trial()) ride.mode = "ride";
     ride.voice = pick("voice");
     ride.raining = $("raining").checked;
+    ride.vehicle = pick("vehicle");
+    localStorage.setItem(VEHICLE_KEY, ride.vehicle);
     ride.id = crypto.randomUUID();
     ride.detector = new BumpDetector(ride.cfg);
     if (ride.mode !== "collect") {
@@ -487,6 +496,7 @@ async function start() {
       id: ride.id, device_id: deviceId(), mode: ride.mode, lang: ride.voice, raining: ride.raining,
       started_at: Date.now() / 1000, app_version: APP_VERSION, video_started_at: videoStartedAt,
       consent: ride.consent.level, consent_version: ride.consent.version,
+      vehicle_type: ride.vehicle,
     };
     await enqueue(ride.id, "session", ride.session);
 
@@ -602,10 +612,12 @@ function showScreen(id) {
   for (const sc of document.querySelectorAll(".screen")) sc.classList.toggle("on", sc.id === id);
 }
 
-function askConsent(version, days) {
+function askConsent(version, days, preselect) {
   $("consent-keep").textContent = t("consent.keep", { days });
   $("consent-version").textContent = t("consent.version", { v: version });
-  if (ride.consent) document.querySelector(`input[name=consent][value=${ride.consent.level}]`).checked = true;
+  const level = ride.consent ? ride.consent.level : preselect;
+  const opt = document.querySelector(`input[name=consent][value="${level}"]`);
+  if (opt) opt.checked = true;
   showScreen("consent");
   $("consent-go").onclick = () => {
     ride.consent = { level: pick("consent"), version, at: Date.now() / 1000 };
@@ -619,13 +631,14 @@ async function bootConsent() {
   const cfg = await getConfig().catch(() => FALLBACK);
   const version = cfg.CONSENT_VERSION || FALLBACK.CONSENT_VERSION;
   const days = cfg.RETENTION_DAYS || FALLBACK.RETENTION_DAYS;
+  const preselect = cfg.CONSENT_DEFAULT || FALLBACK.CONSENT_DEFAULT;
   ride.consent = loadConsent(version);
-  $("level-change").onclick = () => askConsent(version, days);
+  $("level-change").onclick = () => askConsent(version, days, preselect);
   if (ride.consent) {
     showLevel();
     showScreen("setup");
   } else {
-    askConsent(version, days);
+    askConsent(version, days, preselect);
   }
 }
 
@@ -645,11 +658,13 @@ function checklist() {
   autoCheck("chk-secure", window.isSecureContext);
   autoCheck("chk-motion", "DeviceMotionEvent" in window);
   autoCheck("chk-online", navigator.onLine);
-  const ready = [...document.querySelectorAll(".must")].every((c) => c.checked);
+  // The vehicle has no default: a car ride saved as a two-wheeler would pollute E1-E5.
+  const vehicle = document.querySelector("input[name=vehicle]:checked");
+  const ready = [...document.querySelectorAll(".must")].every((c) => c.checked) && !!vehicle;
   $("start").disabled = !ready;
   $("start-hint").hidden = ready;
 }
-document.querySelectorAll(".must").forEach((c) => c.addEventListener("change", checklist));
+document.querySelectorAll(".must, input[name=vehicle]").forEach((c) => c.addEventListener("change", checklist));
 addEventListener("online", checklist);
 addEventListener("offline", checklist);
 
@@ -664,6 +679,8 @@ $("stop").addEventListener("click", stop);
 $("send-now").addEventListener("click", async () => { await flush(); await updateUploadNote(); });
 
 mountI18n();
+const lastVehicle = document.querySelector(`input[name=vehicle][value="${localStorage.getItem(VEHICLE_KEY)}"]`);
+if (lastVehicle) lastVehicle.checked = true;
 checklist();
 bootConsent();
 addEventListener("langchange", () => { if (ride.consent) showLevel(); });

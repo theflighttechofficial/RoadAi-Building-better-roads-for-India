@@ -7,7 +7,7 @@
 //
 // VERSION must equal APP_VERSION in bumpahead/config.py (a test checks this).
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const SHELL_CACHE = `bumpahead-shell-${VERSION}`;
 const API_CACHE = `bumpahead-api-${VERSION}`;
 const SHELL = [

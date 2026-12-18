@@ -1,1 +1,1 @@
-session_id,mode,data_source,hazards_approached,hard_jolts,hard_jolts_per_hazard,warnings_played,heard
+session_id,mode,vehicle_type,data_source,hazards_approached,hard_jolts,hard_jolts_per_hazard,warnings_played,heard

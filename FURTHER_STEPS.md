@@ -195,9 +195,21 @@ alternating, and run `.venv\Scripts\bumpahead eval` again.
 
 ## Tomorrow (18–19 Dec), in order. Deadline: 19 Dec, 8 PM
 
-1. **Ride 2** (most important). Field-trial level, `collect` mode, a pillion taps MARK, same route as
-   Ride 1. Then `ride` and `ride_control` runs on the same route, alternating, at least 2 each. Then
-   `.venv\Scripts\bumpahead eval`. Ask Claude to fill E3–E5 and update E1 from the new files.
+0. **Tonight, before Ride 2:** `py scripts\tasks.py rehearsal` (synthetic end-to-end check, a few
+   seconds; must print ALL PASS). On the phone, check the consent screen now preselects
+   Field-trial (it asks again: consent version 2) and pick the vehicle.
+1. **Ride 2** (most important). Follow "Ride 2 protocol" in `docs/ride-day.md` (D19): a Collect
+   confirmation run, `bumpahead rebuild`, then `bumpahead segment ...` on a 1–2 km stretch with at
+   least 4 confirmed hazards, then Ride and Control runs alternating, 3 each, passenger taps HEARD.
+   Do not change the bump thresholds before Ride 2.
+1b. **After Ride 2, in order:**
+   - `.venv\Scripts\bumpahead eval` (all).
+   - `python scripts/make_sample.py --list`, then `--session <a Ride 2 id> --start ... --duration ...`
+     to replace the SYNTHETIC judges sample with a real one.
+   - Ask Claude to update README, idea and deck numbers, only from `eval/results/`, and re-export
+     the PDFs.
+   - `py scripts\tasks.py zip`, then the fresh-unzip test to completion (unzip to a new folder,
+     `py scripts\tasks.py setup`, `test`, `demo`).
 2. **Film while riding** (pillion or a fixed camera, never the rider): the shots marked
    TODO(footage) in `submission/video_script.md`. Record the laptop shots (map, replay, feed).
    Edit to 2:00 or less.

@@ -159,7 +159,7 @@ def test_choose_threshold_meets_precision():
     assert not never["met_target"] and never["conf"] == 0.5
 
 
-def test_select_model_prefers_motorbike_split():
+def test_select_model_uses_india_val_only():
     choose = load("select_model").choose
     rows = [
         {"model": "bumpahead_yolo11n", "split": "rdd_india_val", "class": "pothole",
@@ -172,8 +172,8 @@ def test_select_model_prefers_motorbike_split():
          "map50": "0.9"},
     ]
     avail = {"bumpahead_yolo11n", "bumpahead_yolo26n"}
-    assert choose(rows, avail) == ("bumpahead_yolo26n", "rdd_cmb_val", 0.4)
-    assert choose(rows[:2], avail) == ("bumpahead_yolo11n", "rdd_india_val", 0.6)
+    assert choose(rows, avail) == ("bumpahead_yolo11n", "rdd_india_val", 0.6)
+    assert choose(rows[2:], avail) is None  # test-set rows alone never pick a model
     assert choose([], avail) is None
 
 

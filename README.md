@@ -119,7 +119,7 @@ handle are empty until verified on GCC's official site (TODO(owner)).
 
 ### Privacy by design
 
-Two consent levels, chosen on the phone's first-run screen. **Rider** (the default) sends only
+Two consent levels, chosen on the phone's first-run screen. **Rider** (the default for public use; the Dec 2026 field trial preselects Field-trial, D19) sends only
 jolts, clean passes, marker taps and warnings: no route, no raw motion, no video. The phone works
 out clean passes itself. **Field-trial participant** (opt-in, for test rides) also sends the 1 Hz
 track (200 m trimmed at each end), raw motion and optional video. Raw data is purged after 30 days
@@ -178,7 +178,7 @@ labelled SYNTHETIC rides (`bumpahead seed-demo`), so the map, list and replay ca
 | RDD2022, India subset: 9,665 images, 7,706 labelled (Arya et al., 2022) | Camera model training and validation | CC BY-SA 4.0 |
 | RDD2022, China_MotorBike subset: 1,977 labelled images (same release) | Camera training (70 %) and motorbike-view test (30 %) | CC BY-SA 4.0 |
 | MWPD v2 (Parvin, Munsy, Nur, 2025) | Night and rain test only, never trained on | CC BY 4.0 |
-| Ultralytics YOLO11n and YOLO26n | Camera model (the better one on the motorbike test set is used) | AGPL-3.0 |
+| Ultralytics YOLO11n and YOLO26n | Camera model (the better one on India val is used) | AGPL-3.0 |
 | OpenStreetMap | Map tiles and the demo road shape | ODbL |
 
 Hardware per rider:
@@ -197,12 +197,16 @@ TRAI's ₹8.97 per GB (evidence.md E6), that is ₹0.047 per 1,000 km of riding.
 ## 6. Results
 
 All numbers come from `eval/results/` (`make eval`). Protocols: [docs/evaluation.md](docs/evaluation.md).
+Every result is split by the vehicle chosen on the ride start screen (`vehicle_type` column).
+The numbers below are two-wheeler rides. A ride with the phone on a car dashboard is reported
+separately and always labelled **car proxy**: the thresholds are set for a handlebar mount and a
+car damps jolts, so a car result is not a two-wheeler result.
 
 | ID | Question | Result |
 |---|---|---|
 | E5 | **Do warned riders slow down more?** (headline) | Last 50 m before a hazard, warnings on vs off: mean speed TODO(result) km/h lower, minimum speed TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards. Hard jolts per hazard TODO(result) on vs TODO(result) off. Heard rate TODO(result) of N TODO(result) warnings |
 | E1 | Does the phone find the jolts the pillion marks? | **Ride 1** (5.9 km, Chennai, after dark, dry, 17 Dec 2026): 92 jolts detected, 83 MARK taps, 53 matched within 1.5 s. Precision 0.576, recall 0.639, F1 0.606. Recall by marked type: **pothole 13 of 15 (0.867)**, speed breaker 15 of 21 (0.714), other 25 of 47 (0.532). N = 1 ride plus 2 aborted starts (one tap, no jolts, counted as a miss). Day rides: TODO(result). Source: `e1_bumps.csv`, `e1_by_type.csv` |
-| E2 | Does the camera model label potholes and cracks? | Chosen model: YOLO26n (`bumpahead_camera.pt`), picked over YOLO11n by pothole mAP50 on the motorbike test set (0.9052 vs 0.9048, in effect a tie). **Held-out motorbike test set** (RDD2022 China_MotorBike, 600 images): pothole mAP50 0.905 (N = 88 boxes), crack 0.886 (N = 1,375). At the chosen threshold: pothole precision 0.938, recall 0.682 (95 % CI 0.579–0.770). **RDD2022 India val** (1,200 images, car windshield view): pothole mAP50 0.434 (N = 498), crack 0.514 (N = 517); at precision 0.8, it finds 72 of 498 potholes. **MWPD web photos** (test only, never trained on): pothole mAP50 0.061 (357 images, 865 boxes); night 0.054 (22 images, 33 boxes); rain 0.076 (37 images, 163 boxes). CPU time: 11.4 ms per 640 px image (ONNX Runtime, Intel i7-14650HX). Previous baseline: not scored (the Road-AI weights were not on the training machine). Own Chennai handlebar frames: not tested (no footage, D16). Sources: `e2_vision.csv`, `e2_operating.csv`, `e2_latency.csv` |
+| E2 | Does the camera model label potholes and cracks? | Chosen model: YOLO26n (`bumpahead_camera.pt`), picked on RDD2022 India val pothole mAP50 (0.434 vs 0.409 for YOLO11n); the two tie on the motorbike set (0.9052 vs 0.9048). **RDD2022 India val** (1,200 images, car windshield view): pothole mAP50 0.434 (N = 498 boxes), crack 0.514 (N = 517); at precision 0.8, it finds 72 of 498 potholes. Leakage-free subset (674 images): pothole 0.353 (N = 214). **Held-out motorbike test set** (RDD2022 China_MotorBike, 600 images), *optimistic upper bound, sequence leakage possible*: 188 of 600 held-out images (31.3 %) have a near-duplicate in train (`e2_leakage.csv`, D18). Pothole mAP50 0.905 (N = 88), crack 0.886 (N = 1,375); at the chosen threshold, pothole precision 0.938, recall 0.682 (95 % CI 0.579–0.770). Leakage-free subset (284 images): pothole 0.872 (N = 46). **MWPD web photos** (test only, never trained on): pothole mAP50 0.061 (357 images, 865 boxes); night 0.054 (22 images, 33 boxes); rain 0.076 (37 images, 163 boxes). CPU time: 11.4 ms per 640 px image (ONNX Runtime, Intel i7-14650HX). Previous baseline: not scored (the Road-AI weights were not on the training machine). Own Chennai handlebar frames: not tested (no footage, D16). Sources: `e2_vision.csv`, `e2_operating.csv`, `e2_latency.csv`, `e2_leakage.csv` |
 | E3 | Does the map match potholes measured on foot? | Found TODO(result) of N logged potholes; median position error TODO(result) m |
 | E4 | Do warnings come early enough? | Median lead time TODO(result) s at 30 / 40 / 50 km/h; false warnings per km TODO(result) |
 | Trial | Who rode? | So far: 1 ride, 5.88 km (3 sessions from 2 browser installs, 2 of them aborted starts). 76 candidate hazards, 0 confirmed: confirmation needs a second ride over the same spots. TODO(result) after more rides (`trial_summary.csv`) |
@@ -224,8 +228,9 @@ Known limits, with numbers where the rides so far give them:
 - **First rider gets no warning:** a hazard needs two rides (or a confident camera label) to confirm.
 - **Rain:** not tested yet. Ride 1 was dry (the rider set "raining: no").
 - **Camera on Indian roads:** at the threshold that keeps precision at 0.8, the camera model finds
-  72 of 498 potholes in RDD2022 India val (car windshield view). It works much better on the
-  motorbike test set (60 of 88). The camera only adds a label; the motion sensor finds the hazard.
+  72 of 498 potholes in RDD2022 India val (car windshield view). It finds 60 of 88 on the
+  motorbike test set, but that set shares near-duplicate scenes with training (31 % of images), so
+  60 of 88 is an optimistic upper bound. The camera only adds a label; the motion sensor finds the hazard.
 - **Night and rain camera labels:** the camera model fails on MWPD web photos. At the chosen
   threshold it finds 0 of 33 night potholes (22 images), 4 of 163 rain potholes (37 images) and
   18 of 819 daylight potholes. These are news and stock photos from other countries, not handlebar

@@ -21,7 +21,9 @@ Add an entry in the same commit that adds the item.
 | [Ruff](https://docs.astral.sh/ruff/) | Linting (dev) | MIT |
 | [Matplotlib](https://matplotlib.org/) | Eval charts in `eval/results/` (`.[eval]` extra) | Matplotlib licence (PSF-based, BSD-compatible) |
 | [Shapely](https://shapely.readthedocs.io/) | Optional ward grouping from a boundary file (`bumpahead/areas.py`, `.[wards]` extra) | BSD-3-Clause |
-| [Pillow](https://python-pillow.org/) | Draws the PWA icons (`scripts/make_icons.py`, dev only) | MIT-CMU (HPND) |
+| [Pillow](https://python-pillow.org/) | Draws the PWA icons (`scripts/make_icons.py`, dev only); reads images for `ml/leakage_check.py` | MIT-CMU (HPND) |
+| [SciPy](https://scipy.org/) | DCT for the perceptual hash in `ml/leakage_check.py` (installed with Ultralytics' dependencies) | BSD-3-Clause |
+| Perceptual hash (pHash) method, as in [imagehash](https://github.com/JohannesBuchner/imagehash) by Johannes Buchner | Method only, re-implemented in `ml/leakage_check.py`; no code copied, not a dependency | BSD-2-Clause |
 | [Playwright for Python](https://playwright.dev/python/) | Optional page screenshots (`scripts/screenshots.py`, not installed by default) | Apache-2.0 |
 
 ## Voice clips
@@ -45,7 +47,7 @@ Add an entry in the same commit that adds the item.
 | Model / library | Use | Licence |
 |---|---|---|
 | [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO11n (`yolo11n.pt`, COCO-pretrained) | Base model for the camera layer (`ml/train.py`, `bumpahead/verify.py`); installed with `.[ml]` | AGPL-3.0 |
-| [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26n (`yolo26n.pt`, COCO-pretrained) | Second base model for the camera layer (R2, `ml/pipeline.py`); the better of R1 and R2 on the motorbike test set is used | AGPL-3.0 |
+| [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26n (`yolo26n.pt`, COCO-pretrained) | Second base model for the camera layer (R2, `ml/pipeline.py`); the better of R1 and R2 on India val pothole mAP50 is used | AGPL-3.0 |
 | [PyTorch](https://pytorch.org/) (CUDA 12.8 build) | Training backend, GPU machine only | BSD-3-Clause |
 | [OpenCV](https://opencv.org/) (`opencv-python-headless`) | Reading video frames | Apache-2.0 |
 | [ONNX](https://onnx.ai/) and [ONNX Runtime](https://onnxruntime.ai/) | Model export and CPU timing (`ml/export.py`) | Apache-2.0 / MIT |

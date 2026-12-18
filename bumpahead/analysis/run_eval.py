@@ -4,6 +4,12 @@ Data: the main database when it holds real rides (only real rides are used). Wit
 the evaluation runs on a throw-away SYNTHETIC database (the demo seed plus made-up MARK taps and
 a made-up field log). That run only checks the code end to end: every CSV row says
 data_source=synthetic, every chart carries a SYNTHETIC watermark, and docs must not quote it.
+
+Results are split by vehicle type (two_wheeler, car, bicycle; config.VEHICLE_TYPES). Each vehicle
+type is evaluated on its own copy of the database that holds only its sessions, with the hazard
+map rebuilt from them, so a car ride never counts towards a two-wheeler hazard or result. Every
+CSV row carries a vehicle_type column. Charts of a vehicle other than two_wheeler get the vehicle
+type in their file name (e4_lead_time_car.png). Car results are labelled "car proxy".
 """
 
 from __future__ import annotations
@@ -55,6 +61,20 @@ def has_real_rides(db: Session) -> bool:
             if db.exec(select(model.id).where(model.session_id == s.id).limit(1)).first():
                 return True
     return False
+
+
+def vehicle_types(db: Session) -> list[str]:
+    """Vehicle types that have sessions, in config.VEHICLE_TYPES order."""
+    have = {s.vehicle_type or "two_wheeler" for s in db.exec(select(RideSession)).all()}
+    return [v for v in config.VEHICLE_TYPES if v in have]
+
+
+def keep_vehicle(db: Session, vehicle: str) -> None:
+    """Keep only this vehicle type's sessions in this (copied) database, then rebuild hazards."""
+    for s in db.exec(select(RideSession)).all():
+        if (s.vehicle_type or "two_wheeler") != vehicle:
+            store.delete_session(db, s.id)
+    rebuild(db)
 
 
 def drop_synthetic(db: Session) -> None:
@@ -129,7 +149,10 @@ def run(
     synthetic: bool = False,
     field_log: Path = FIELD_LOG,
 ) -> dict[str, Any]:
-    """Pick real or synthetic data, run the steps, write summary.md. Returns all summaries."""
+    """Pick real or synthetic data, run the steps per vehicle type, write summary.md.
+
+    Returns {vehicle_type: {step: summary}}.
+    """
     out_dir = out_dir or config.RESULTS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     real = False
@@ -144,15 +167,75 @@ def run(
             init_db(work)
             with session_scope(work) as s:
                 drop_synthetic(s)
-                summary = evaluate(s, out_dir, "real", field_log, steps)
+            source = "real"
         else:
             init_db(work)
-            log = Path(tmp) / "field_log.csv"
+            field_log = Path(tmp) / "field_log.csv"
             with session_scope(work) as s:
-                build_synthetic(s, log)
-                summary = evaluate(s, out_dir, "synthetic", log, steps)
-    write_summary(out_dir, summary, "real" if real else "synthetic")
+                build_synthetic(s, field_log)
+            source = "synthetic"
+        summary = evaluate_by_vehicle(work, Path(tmp), out_dir, source, field_log, steps)
+    write_summary(out_dir, summary, source)
     return summary
+
+
+def evaluate_by_vehicle(
+    work: Path,
+    tmp: Path,
+    out_dir: Path,
+    source: str,
+    field_log: Path,
+    steps: tuple[str, ...],
+) -> dict[str, dict[str, Any]]:
+    """Run the steps once per vehicle type and merge the outputs into out_dir."""
+    with session_scope(work) as s:
+        vehicles = vehicle_types(s) or ["two_wheeler"]
+    summary: dict[str, dict[str, Any]] = {}
+    parts: dict[str, Path] = {}
+    for vehicle in vehicles:
+        db_v, out_v = tmp / f"eval_{vehicle}.db", tmp / f"out_{vehicle}"
+        out_v.mkdir()
+        copy_db(work, db_v)
+        with session_scope(db_v) as s:
+            keep_vehicle(s, vehicle)
+            block = evaluate(s, out_v, source, field_log, steps)
+        for step in block.values():
+            step["vehicle_type"] = vehicle
+            step["vehicle_label"] = config.VEHICLE_LABELS[vehicle]
+        summary[vehicle] = block
+        parts[vehicle] = out_v
+    merge_outputs(parts, out_dir)
+    return summary
+
+
+def merge_outputs(parts: dict[str, Path], out_dir: Path) -> None:
+    """CSVs: rows of every vehicle type in one file with a vehicle_type column. Other files
+    (charts): copied, with _<vehicle> added to the name for vehicles other than two_wheeler."""
+    import shutil
+
+    names = sorted({f.name for d in parts.values() for f in d.iterdir()})
+    for name in names:
+        src = [(v, d / name) for v, d in parts.items() if (d / name).exists()]
+        if not name.endswith(".csv"):
+            for v, f in src:
+                dst = name if v == "two_wheeler" else f"{f.stem}_{v}{f.suffix}"
+                shutil.copy2(f, out_dir / dst)
+            continue
+        columns: list[str] = []
+        rows: list[dict[str, Any]] = []
+        for v, f in src:
+            with f.open(encoding="utf-8") as fh:
+                reader = csv.DictReader(fh)
+                for c in reader.fieldnames or []:
+                    if c not in columns:
+                        columns.append(c)
+                rows += [{**row, "vehicle_type": v} for row in reader]
+        at = columns.index("data_source") if "data_source" in columns else len(columns)
+        columns.insert(at, "vehicle_type")
+        with (out_dir / name).open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=columns)
+            w.writeheader()
+            w.writerows(rows)
 
 
 def write_summary(out_dir: Path, summary: dict[str, Any], source: str) -> Path:
@@ -180,15 +263,25 @@ def write_summary(out_dir: Path, summary: dict[str, Any], source: str) -> Path:
         "cost": "Data cost per km, Rider vs Field-trial level (data_cost.csv)",
         "trial": "Field-trial summary (trial_summary.csv)",
     }
-    for key, block in summary.items():
-        lines += [
-            f"## {names[key]}",
-            "",
-            "```json",
-            json.dumps(_rounded(block), indent=2, default=str),
-            "```",
-            "",
-        ]
+    for vehicle, blocks in summary.items():
+        label = config.VEHICLE_LABELS[vehicle]
+        lines += [f"# Vehicle: {label}", ""]
+        if vehicle == "car":
+            lines += [
+                "> **Car proxy.** The phone was in a car. Bump thresholds are set for a",
+                "> two-wheeler handlebar mount, and a car damps jolts, so these are not",
+                "> two-wheeler results.",
+                "",
+            ]
+        for key, block in blocks.items():
+            lines += [
+                f"## {names[key]} [{label}]",
+                "",
+                "```json",
+                json.dumps(_rounded(block), indent=2, default=str),
+                "```",
+                "",
+            ]
     e2 = out_dir / "e2_vision.csv"
     lines += [
         "## E2 camera model (e2_vision.csv)",

@@ -4,6 +4,8 @@
 from this repository. The A/B result appears inside the first 20 seconds. Real footage only comes
 from Ride 1 and later rides; until then, shots are marked TODO(footage). Numbers on screen come from
 `eval/results/` or `verified: yes` rows of `docs/evidence.md`, else TODO(result) / TODO(cite).
+Any footage or number from a car ride (phone on the dashboard) carries an on-screen "car proxy"
+label and is never presented as a two-wheeler result.
 
 ## 0:00–0:20 Problem and headline (20 s)
 
@@ -29,7 +31,7 @@ from Ride 1 and later rides; until then, shots are marked TODO(footage). Numbers
 
 | Time | Picture | Words |
 | --- | --- | --- |
-| 1:30 | Text card: E1 by type and the camera result | "It caught 15 of 21 speed breakers. The optional camera model labels potholes; on a held-out motorbike test set it scores 0.905 mAP50." If the A/B rides are done: "Riders heard TODO(result) of the warnings." |
+| 1:30 | Text card: E1 by type and the camera result | "It caught 15 of 21 speed breakers. The optional camera model labels potholes; on Indian dashcam images it scores 0.434 mAP50." If the A/B rides are done: "Riders heard TODO(result) of the warnings." |
 | 1:40 | Text card: measured data per km, phone and mount | "It sends about 5 kilobytes per kilometre. The rider needs only a phone and a handlebar mount." |
 | 1:48 | Text card: pilot ask | "We want a 4-week pilot in one GCC zone with about 50 riders." |
 | 1:56 | Logo, tagline, github.com/theflighttechofficial/RoadAi-Building-better-roads-for-India | "BumpAhead. Riders warn riders, and the city hears it." |

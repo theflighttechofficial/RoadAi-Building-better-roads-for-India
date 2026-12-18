@@ -39,6 +39,25 @@ class RideSession(SQLModel, table=True):
     consent: str = Field(default="rider", sa_column_kwargs={"server_default": "trial"})
     consent_version: str = ""
     distance_m: float | None = None  # ride length measured on the phone, sent at finish
+    # two_wheeler | car | bicycle (config.VEHICLE_TYPES), chosen on the ride start screen. Rides
+    # made before the picker existed were all on a two-wheeler, hence the server default.
+    vehicle_type: str = Field(
+        default="two_wheeler", sa_column_kwargs={"server_default": "two_wheeler"}
+    )
+
+
+class AbSegment(SQLModel, table=True):
+    """The road stretch of an A/B test (`bumpahead segment`, D19). E5 uses the newest one."""
+
+    __tablename__ = "ab_segment"
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(index=True)
+    from_lat: float
+    from_lon: float
+    to_lat: float
+    to_lon: float
+    created_at: float  # unix seconds
 
 
 class TrackPoint(SQLModel, table=True):
