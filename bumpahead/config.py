@@ -125,7 +125,7 @@ CAMERA_CLASSES = ["pothole", "crack"]
 
 # --- Open feed and city outputs (ADDENDUM_C changes 3 and 4) ---------------------------------
 FEED_SCHEMA_VERSION = "1"
-FEED_LICENCE = ""  # ASK owner: suggested "CC BY 4.0"; empty until decided
+FEED_LICENCE = "CC BY 4.0"  # chosen 19 Dec 2026, owner delegated (D21): reuse with credit
 WARD_BOUNDARIES = DATA_DIR / "boundaries" / "gcc_wards.geojson"  # optional, owner supplies
 GRID_CELL_M = 1000.0  # chosen: fix-first list groups by 1 km cells when no ward file exists
 # Greater Chennai Corporation contact for "Send to the city". Empty until the owner checks them

@@ -58,12 +58,13 @@ Everyone on a BumpAhead test ride follows these. The owner checks them before ea
 
 ## Legal and device notes
 
-- **Phone use while riding.** Since 1 Oct 2020 a hand-held device may be used while driving only
-  for route navigation, in a way that does not disturb the driver's concentration (GSR 586(E),
-  amending the Motor Vehicles (Driving) Regulations 2017; [evidence.md](evidence.md) E11). How this
-  applies to a handlebar-mounted phone on a two-wheeler is not spelt out, so treat it as a grey area.
+- **Phone use while riding.** Since 1 Oct 2020 a device may be used while driving "solely for
+  route navigation by fixing the device on the dashboard of the vehicle" without disturbing the
+  driver's concentration (Motor Vehicles (Driving) (Amendment) Regulations 2020;
+  [evidence.md](evidence.md) E11). A two-wheeler has no dashboard, and the rule does not say how it
+  applies to a handlebar-mounted phone, so treat it as a grey area.
   BumpAhead is built so the rider never touches or reads the phone while moving: voice only, and the
   pillion handles every button.
 - **Android is recommended for collecting data.** Apple warns that high-amplitude vibration from
-  motorcycle engines can damage the camera stabilisation of iPhones. Use a vibration-damping mount
+  motorcycle engines can degrade iPhone cameras and might degrade their image stabilisation. Use a vibration-damping mount
   and keep the camera optional (Apple Support HT212803; [evidence.md](evidence.md) E12).

@@ -42,17 +42,18 @@ citizen reporting such as the BIMSTEC 2026 "RoadWatch" problem. What is new:
 2. **Automatic expiry:** riders passing without a jolt retire repaired hazards; nobody reports fixes.
 3. **Direction-aware warnings timed to speed:** no warnings for the other carriageway.
 4. **Ranked by danger to riders**, not by repair cost.
-5. **Measured behaviour change:** approach speed with warnings on and off, from real rides.
+5. **Built to measure behaviour change:** approach speed with warnings on and off, scored by the
+   same code on real rides (to be run in the pilot).
 6. **Open feed for existing systems** instead of another silo.
 7. **Privacy by design:** the default level sends no route at all; the phone works out clean passes.
 
 ## 6. Road safety impact
 
-**First real ride (5.9 km, Chennai, after dark, 17 Dec 2026):** the phone caught **13 of 15**
-potholes the rider marked, and 15 of 21 speed breakers, at 5.25 kB of data per km.
+**First two real rides (10.41 km, Chennai, after dark, 17 and 19 Dec 2026):** the phone caught
+**14 of 20** potholes and **48 of 59** speed breakers the pillion marked, at 5.25 kB of data per km.
 
-**Headline still to measure (E5, warnings on vs off, last 50 m before a hazard):** mean speed
-TODO(result) km/h lower, N TODO(result) hazards.
+**Not yet measured:** whether warned riders slow down (E5, warnings on vs off, last 50 m before a
+hazard). It needs repeat rides over confirmed hazards, so it is the pilot's first measurement.
 
 We are honest about the crash case. Potholes are a small recorded cause of road deaths: 2,385 of
 1,77,175 in 2024 (1.3 %), but 2.6 % in million-plus cities like Chennai, and two-wheeler riders are
@@ -63,20 +64,21 @@ visits a road now and then. Riders cross it every day, at near-zero marginal cos
 
 ## 7. Evidence
 
-- **Detection (E1), Ride 1:** 92 jolts, 83 marks, 53 matched within 1.5 s. Precision 0.576, recall
-  0.639. Recall by type: pothole 0.867, speed breaker 0.714, other bumps 0.532.
+- **Detection (E1), 2 rides:** 171 jolts, 161 marks, 103 matched within 1.5 s. Precision 0.602,
+  recall 0.640. Recall by type: pothole 0.700, speed breaker 0.814, other bumps 0.500.
 - **Camera model (E2), public data:** trained on RDD2022 India and China_MotorBike. On Indian dashcam
   images (RDD2022 India val), pothole mAP50 0.434 (498 potholes). On a motorbike set 0.905, an
   optimistic upper bound: 31 % of its test images have a near-duplicate in training. On web photos
   at night and in rain it fails (0 of 33 and 4 of 163 found). The camera is optional.
 - **Data cost:** 5.25 kB per km at the default privacy level, ₹0.047 per 1,000 km (TRAI, ₹8.97 per
-  GB in 2024-25).
-- **Still to measure:** map accuracy against potholes logged on foot (E3), warning lead time (E4),
-  and the A/B approach speed (E5). Outside figures and links: `docs/evidence.md`.
+  GB in 2024-25). The field-trial level, with track and raw motion, uses 393.80 kB per km.
+- **Not tested:** map accuracy against potholes logged on foot (E3), warning lead time on real
+  rides (E4) and the A/B approach speed (E5): no hazard was confirmed by two rides yet. Outside
+  figures and links: `docs/evidence.md`.
 
 ## 8. Feasibility
 
-- **Rider:** own phone and a handlebar mount (TODO(cost)). Web app, no store install, works offline.
+- **Rider:** own phone and a rigid handlebar mount. Web app, no store install, works offline.
 - **Pilot:** one GCC zone (suggested: Kodambakkam), about 50 delivery or student riders, 4 weeks.
   Measures: hazards found, share confirmed by a second rider, share matching GCC's own list, days
   to repair, approach speed, heard rate.

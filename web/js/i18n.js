@@ -85,7 +85,7 @@ const STRINGS = {
     "home.fix.sub": "The most dangerous hazards for two-wheelers right now.",
     "home.fix.none": "No hazards yet. Record rides, or run bumpahead seed-demo.",
     "home.footer.event": "Road Safety Hackathon 2027 · CoERS, IIT Madras",
-    "home.footer.source": "Source code (GitHub link added at submission)",
+    "home.footer.source": "Source code on GitHub",
 
     // Ride screen
     "ride.title": "Ride",
@@ -322,7 +322,7 @@ const STRINGS = {
     "home.fix.sub": "இப்போது இருசக்கர வாகனங்களுக்கு மிக ஆபத்தானவை.", // TODO(ta-review)
     "home.fix.none": "இன்னும் ஆபத்துகள் இல்லை. பயணங்களைப் பதிவுசெய்யுங்கள் அல்லது bumpahead seed-demo இயக்குங்கள்.", // TODO(ta-review)
     "home.footer.event": "சாலைப் பாதுகாப்பு ஹேக்கத்தான் 2027 · CoERS, IIT மெட்ராஸ்", // TODO(ta-review)
-    "home.footer.source": "மூலக் குறியீடு (GitHub இணைப்பு சமர்ப்பிப்பில் சேர்க்கப்படும்)", // TODO(ta-review)
+    "home.footer.source": "GitHub-இல் மூலக் குறியீடு", // TODO(ta-review)
 
     "ride.title": "பயணம்", // TODO(ta-review)
     "ride.intro": "பயணத்திற்கு முன் இங்கே எல்லாவற்றையும் அமையுங்கள். ஓட்டும்போது போனைத் தொடாதீர்கள்.", // TODO(ta-review)

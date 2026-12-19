@@ -1,11 +1,11 @@
 # Pilot plan
 
 A 4-week pilot in one Greater Chennai Corporation zone, then a plan for running BumpAhead after the
-pilot. Costs marked TODO(cost) are filled with real quotes before the pitch; nothing here is a
-measured result.
+pilot. Costs that need a supplier quote say so; nothing here is an estimate or a measured result,
+except the data cost per km.
 
-**Proposal:** one GCC zone (suggested: Kodambakkam, where GCC counted 1,204 potholes on 205 roads
-after the 2026 rains; [evidence.md](evidence.md) E4, not yet verified), about 50 delivery or
+**Proposal:** one GCC zone (suggested: Kodambakkam; the zone-level pothole count reported for it
+could not be confirmed, [evidence.md](evidence.md) E4), about 50 delivery or
 student riders, 4 weeks. BumpAhead is a rider-sourced hazard layer designed to feed the city's
 existing systems ([data-feed.md](data-feed.md)); no integration exists today.
 
@@ -39,7 +39,7 @@ GCC complaint system or Namma Salai is a question for after the pilot.
 - share matching GCC's own pothole list for the zone;
 - days from first detection to repair;
 - change in mean and minimum approach speed over the last 50 m, warnings on vs off (E5, with CI
-  and N);
+  and N). Not measured before the pilot: this is its first result;
 - heard rate (HEARD taps / warnings played, with N);
 - false warnings per km; share of riders still using the app in week 4.
 
@@ -51,14 +51,15 @@ shown until real crash data is imported; BumpAhead never makes up crash points.
 | Item | Pilot (4 weeks) | After the pilot (per month) |
 |---|---|---|
 | Rider phone | ₹0: riders' own phones | ₹0 |
-| Handlebar mounts | TODO(cost) per mount × riders without one | |
-| Server (small virtual machine, HTTPS) | TODO(cost) | TODO(cost) |
-| Domain name | TODO(cost) | TODO(cost) per year |
-| People | Volunteers + the team | Part-time maintainer: TODO(cost) |
+| Handlebar mounts | Supplier quote needed: price per mount × riders without one | |
+| Server (small virtual machine, HTTPS) | Hosting quote needed | Hosting quote needed |
+| Domain name | Registrar quote needed | Registrar quote needed (per year) |
+| People | Volunteers + the team | Part-time maintainer: to be agreed with the pilot partner |
 
 There is no hardware to install and no survey vehicle. Data cost per km is measured, not
 claimed: `bumpahead eval cost` writes bytes per km for each consent level from real uploads
-(`eval/results/data_cost.csv`). Rider-level data cost per km: TODO(result).
+(`eval/results/data_cost.csv`). Rider level: 5.25 kB per km, ₹0.047 per 1,000 km at ₹8.97 per GB
+(one ride, 5.875 km; [evidence.md](evidence.md) E6).
 
 ## Routes to fund and adopt
 

@@ -5,8 +5,8 @@
 > the deck and in `docs/evidence.md`.
 
 10 slides, exported to PDF, 50 MB at most. Novelty and the headline result come first. Every
-number comes from `eval/results/` or a `verified: yes` row of `docs/evidence.md`; `TODO(result)` /
-`TODO(cite)` until then. Screenshots are in `docs/screenshots/`. Never claim an integration exists:
+number comes from `eval/results/` or a `verified: yes` row of `docs/evidence.md`; a result that
+was not measured is called "not tested". Screenshots are in `docs/screenshots/`. Never claim an integration exists:
 say "designed to feed".
 
 ## 1. Title
@@ -21,10 +21,10 @@ say "designed to feed".
 - Credit first: Pothole Patrol, Nericell, Street Bump (Boston, 2011–2012), MapmyIndia's pothole
   voice alerts (MoU with MoRTH and IIT Madras, 2021), BIMSTEC 2026 "RoadWatch" (evidence.md E7–E9).
 - What is new: two-rider sensor confirmation; automatic expiry when riders pass without a jolt;
-  direction-aware warnings timed to speed; danger ranking by rider risk; measured behaviour change;
+  direction-aware warnings timed to speed; danger ranking by rider risk; built to measure behaviour change;
   open feed for existing systems; privacy by design.
-- **Headline, warnings on vs off, last 50 m:** mean speed TODO(result) km/h lower, minimum speed
-  TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards.
+- **Headline:** 14 of 20 marked potholes and 48 of 59 speed breakers caught on two real rides
+  (`e1_by_type.csv`). Warnings on vs off (E5): not tested, the pilot's first measurement.
 
 ## 3. Problem, honest evidence and the interior-road gap
 
@@ -33,7 +33,8 @@ say "designed to feed".
   group of road deaths (46.2 %, Table 4.4).
 - Interior-road gap: 82 % of the 14,587 potholes GCC found after the 2026 rains were on interior
   roads (evidence.md E3b). "A survey vehicle visits a road now and then. Riders cross it every day."
-- Field log: TODO(result) potholes on a TODO(result) km route, 2 or 3 photos.
+- Field log: none (no potholes measured on foot); the pillion marked 20 potholes and 59 speed
+  breakers on 10.41 km of riding.
 
 ## 4. The solution
 
@@ -44,14 +45,14 @@ say "designed to feed".
 ## 5. Current stage and results
 
 - Working proof of concept: phone web app, server, map, replay, fix-first list, open feed, offline
-  camera labels. Tested: TODO(result) riders, TODO(result) km, TODO(result) phone models.
-- Table: E1 precision and recall (with per-type recall), E3 found share and position error, E4 lead
-  time and false warnings per km, E5 hard jolts and heard rate. All TODO(result).
+  camera labels. Tested: 2 rides, 10.41 km, one rider and pillion, after dark.
+- Table: E1 precision and recall (with per-type recall), E2 camera, data cost; E3, E4 and E5
+  marked "not tested" with the reason (no hazard confirmed by two rides).
 - E2 row: India val 0.434 is the headline; the motorbike 0.905 carries the leakage label (31% of
   its test images have a near-duplicate in training; 0.872 without them, `e2_leakage.csv`, D18).
-- Side panel "At night": camera 0 of 33 potholes (MWPD web photos) next to the motion sensor 13 of
-  15 (Ride 1, real, after dark), with "different datasets, not a paired comparison".
-- Visuals: `eval/results/e5_approach.png` from a real run only.
+- Side panel "At night": camera 0 of 33 potholes (MWPD web photos) next to the motion sensor 14 of
+  20 (2 real rides, after dark), with "different datasets, not a paired comparison".
+- Visuals: no E5 chart (not tested); `eval/results/e5_approach.png` is used only after a real run.
 
 ## 6. Road safety impact and how a pilot measures it
 
@@ -63,7 +64,7 @@ say "designed to feed".
 ## 7. Limits and privacy
 
 - Where it fails: slow traffic under 8 km/h, GPS error under flyovers, loose mounts, rain
-  TODO(result), first rider gets no warning.
+  (not tested), first rider gets no warning.
 - Privacy by design: Rider level sends no route, raw motion or video; 30-day purge; Delete my data;
   DPDP-aware (design note, not legal advice).
 - Safety: voice only; the pillion handles every button; handlebar mounts are a legal grey area,
@@ -73,8 +74,8 @@ say "designed to feed".
 
 - Deployers: GCC (one zone, suggested Kodambakkam), delivery fleets, bike-taxi operators, student
   riders.
-- Costs: one small server, measured data cost (TODO(result) kB per km), city staff time that already
-  exists for complaints. Mount: TODO(cost).
+- Costs: one small server, measured data cost (5.25 kB per km at the Rider level), city staff time that already
+  exists for complaints. Mount: bought separately, price not recorded.
 - Routes: GCC or TN Highways pilot under existing budgets; CoERS-mentored pilot; later DPIIT
   recognition and GeM Startup Runway.
 

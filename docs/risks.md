@@ -141,19 +141,19 @@ the baseline rows are skipped.
 | Plan item | Status | What replaces it |
 |---|---|---|
 | E5 on/off study (2 riders, ABBA/BAAB) | Open | A1 alternatives |
-| Ground-truth walk (E3) | Open | Possible without riding: a walk only |
+| Ground-truth walk (E3) | Open | Possible without riding: a walk only. `eval/field_log.csv` is still empty |
 | Mapping rides with video | Accepted: not possible | Public camera test sets (D17) |
 | R3 Chennai fine-tune | Dropped | China_MotorBike in training (D17) |
 | Chennai day / night / rain test | Dropped | Motorbike test set + MWPD night / rain |
 | E6 jolt-type classifier | Skipped | Write the skip file with the reason |
-| Real ride in `data/sample/` | Open | Stays synthetic and watermarked unless A1.1 or A1.2 happens |
-| Measured kB per km | Open | Needs one real session of any kind |
+| Real ride in `data/sample/` | Open | Stays synthetic and watermarked until a second ride confirms hazards on the Ride 2 route (D20) |
+| Measured kB per km | Done | Rider and Field-trial levels in `eval/results/data_cost.csv` |
 
 ## D. Other open items
 
 | Item | Risk | What to do |
 |---|---|---|
-| `TODO(cite)` markers | Evidence marks (10) | Done 17 Dec 2026: every row in evidence.md has a source and URL or is marked "not found" and cut; the owner flips rows to `verified: yes` |
+| `TODO(cite)` markers | Evidence marks (10) | Done: every row in evidence.md has a source and URL or is marked "not found" and cut. 19 Dec 2026: 13 of 17 rows found in the source and marked `verified: yes`; the other 4 are not used in the pitch |
 | GCC WhatsApp number and X handle | A wrong civic contact in the app | Leave empty until confirmed on GCC's own site |
 | Mappls pothole alerts (MoRTH, MapmyIndia, IIT Madras) | Judges see BumpAhead as a rival | Pitch it as a feed those systems can take in |
 | Phone on the handlebar | Legal grey area | Voice only, rider never touches the phone; say it on the safety slide |

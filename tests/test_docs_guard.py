@@ -32,11 +32,12 @@ def doc_files():
 
 
 def forms(value: float, ratio: bool) -> set[str]:
-    """Distinctive ways a measured value could be quoted. Round values such as 0.5, 3.0 or
-    50 % are skipped: they appear in docs for other reasons (constants, licences)."""
+    """Distinctive ways a measured value could be quoted. Round values such as 0.5, 0.25, 3.0 or
+    50 % are skipped: they appear in docs for other reasons (constants, licences, outside
+    sources). Quarters are round too: small per-ride counts give 1 of 4 or 3 of 4."""
     out = set()
     two = f"{value:.2f}"
-    if abs(value) >= 0.05 and not two.endswith("0"):
+    if abs(value) >= 0.05 and not two.endswith(("0", "25", "75")):
         out.add(two)
     pct = round(value * 100)
     if ratio and 0 < value < 1 and pct % 5:

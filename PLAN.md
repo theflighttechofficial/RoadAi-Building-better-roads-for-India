@@ -472,6 +472,9 @@ Today is Fri 11 Dec 2026. Dates are targets.
 - [x] `replay.html` using real `warner.js` + audio + HUD.
 - [ ] `scripts/make_sample.py` cuts a 2–3 minute real segment into `data/sample/` (after Ride 1).
       Script written; run it after Ride 1. Until then `make demo` loads SYNTHETIC data (`bumpahead seed-demo`).
+      19 Dec: not cut yet. Ride 2 has a track but no hazard is confirmed, so the sample would play
+      no warnings; cut it after a second ride on the Ride 2 route (D20). No more rides are possible,
+      so the demo stays SYNTHETIC and watermarked (D21).
 - **Done when:** `make demo` on a fresh clone shows the sample map and plays warnings in replay.
 
 ### M4 — Vision layer (Mon 14 – Tue 15 Dec; training can run in parallel from 11 Dec)
@@ -483,8 +486,11 @@ Today is Fri 11 Dec 2026. Dates are targets.
 ### M5 — Evaluation (Wed 16 Dec, after Ride 2 on Tue 15 Dec)
 - [x] `analysis/eval_bumps.py`, `eval_map.py`, `eval_warn.py`, `eval_ab.py`; `make eval` writes CSV +
       PNG charts to `eval/results/`.
-- [ ] `docs/evaluation.md` filled from those files, including the failure list.
+- [x] `docs/evaluation.md` filled from those files, including the failure list.
       Structure and failure list written; numbers stay TODO(result) until real rides.
+      19 Dec: E1, E2, data cost and trial filled from real rides (17 and 19 Dec). E3, E4 and E5 stay
+      TODO(result): empty field log, 0 confirmed hazards, no A/B runs (D20). No more rides: they are
+      reported as "not tested" with the reason (D21).
 - **Done when:** every number in docs traces to a file in `eval/results/`.
 
 ### M6 — Docs, packaging, submission assets (Thu 17 – Fri 18 Dec)
@@ -495,6 +501,7 @@ Today is Fri 11 Dec 2026. Dates are targets.
       `submission/checklist.md`.
 - [x] `make zip`; unzip into a temp folder; run `make setup && make test && make demo` from it.
       Passed 12 Dec 2026 on Windows (tasks.py setup, test: 174 passed, demo: pages and API 200).
+      Passed again 19 Dec 2026 after Ride 2 (test: 245 passed, demo: pages and API 200).
 - **Done when:** the ZIP passes the fresh-unzip test.
 
 ### M7 — Submit (Sat 19 Dec)
@@ -601,6 +608,6 @@ The nine changes are in [`docs/ADDENDUM_C.md`](docs/ADDENDUM_C.md):
 - [x] 7. Data cost measured per consent level, not claimed
 - [x] 8. `docs/evidence.md` and pitch content rewritten around strategy C
 - [ ] 9. Field trial with more than one rider: app support done (`bumpahead trial-summary`);
-  the trial itself is an owner task
+  the trial itself is an owner task. Not possible: no more riders (D21)
 
 Choices made while doing this are in `docs/decisions.md` D15.

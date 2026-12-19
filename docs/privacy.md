@@ -62,7 +62,7 @@ HTTP 403 and nothing is stored (`store.check_consent`).
 
 ## Mapping to the DPDP Act 2023
 
-The Digital Personal Data Protection Rules 2025 were notified on 13 Nov 2025 (reported on 14 Nov).
+The Digital Personal Data Protection Rules 2025 were notified on 13 Nov 2025.
 Most duties (Rules 3, 5–16, 22 and 23) apply 18 months later, from 13 May 2027
 ([evidence.md](evidence.md) E10). This is a design note, not legal advice.
 
@@ -74,7 +74,7 @@ Most duties (Rules 3, 5–16, 22 and 23) apply 18 months later, from 13 May 2027
 | Data minimisation | Rider level sends no route, no raw motion and no video; clean passes are worked out on the phone; 200 m trim at ride start and end |
 | Retention and erasure | `bumpahead purge` (30 days by default) and "Delete my data" (by anonymous device id) |
 | Security safeguards | HTTPS only for the ride page; input checks on every upload; CORS off by default; no IP logging |
-| Grievance contact | TODO(owner): a named contact and email for the pilot, shown on the consent screen before any pilot starts |
+| Grievance contact | Not needed for the owner's own test rides. Before any pilot starts, the pilot partner names a contact and email, and it is shown on the consent screen; no pilot starts without it |
 
 Whether a random device id with ride data is "personal data" under the Act depends on how it could
 be linked to a person. BumpAhead treats it as if it were.

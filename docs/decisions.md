@@ -271,3 +271,73 @@ results.
 3. E5 scores only the confirmed hazards inside the newest stored segment (within
    `AB_SEGMENT_HALF_WIDTH_M` = 50 m of the line between its ends). With no segment, it scores all
    confirmed hazards, as before.
+
+## D20 — Ride 2 confirmation run on a new route; thresholds kept; no sample cut yet (2026-12-19)
+
+**What was ridden.** Ride 2 (19 Dec) was one `collect` run at the Field-trial level: 4.532 km, after
+dark, dry, pillion marking. It has the GPS track and the raw motion. It took a different route
+from Ride 1: only 1 of its 79 jolts is within 15 m of a Ride 1 jolt. So no hazard was hit by two
+rides, and there are 0 confirmed hazards.
+
+**What that means for the evaluation.** E1, the Field-trial data cost and the trial summary now
+include Ride 2. E3 (empty field log), E4 (nothing confirmed to warn about) and E5 (no A/B runs,
+no segment) stay open; D21 marks them "not tested". No numbers were simulated to fill them.
+
+**E1 split per ride.** `e1_by_type.csv` now has one block of rows per ride plus an `ALL` block
+(column `session_id`). Before, it held only the totals, so Ride 1's own per-type recall would have
+disappeared from the results once Ride 2 was added.
+
+**Thresholds kept.** `bumpahead calibrate` on Ride 2 finds a better F1 at `A_MIN` 3.0, `K_MAD`
+10.0 than at the current 4.0 and 6.0 (calibration CSV in `eval/results/`). The thresholds stay as
+they are:
+- the gain rests on one ride of 78 taps;
+- once tuned on Ride 2, E1 must be reported on other rides (PLAN 6.1), and there are none yet;
+- the owner decides on a threshold change (the calibrate command never edits `config.py`).
+
+**No real sample yet.** `scripts/make_sample.py` replaces the synthetic demo with real rides. With
+one tracked ride and no confirmed hazards, the demo would show only candidate hazards and replay
+would play no warnings. The sample is cut after a second ride over the Ride 2 route.
+
+**Next ride.** Ride the Ride 2 route again in `collect` mode, then `bumpahead rebuild`, then follow
+the Ride 2 protocol from step (b) (D19).
+
+## D21 — No more rides: close the evaluation as it stands (2026-12-19)
+
+**Situation.** The owner cannot ride again and has no other riders. The owner asked Claude to
+finish everything else and to choose where a choice was needed.
+
+**Results.** E3, E4 and E5 are reported as **not tested**, with the reason, everywhere
+(README, `docs/evaluation.md`, idea, deck, video script). The `TODO(result)` markers are gone;
+nothing was simulated or estimated to replace them. E5 is no longer called the headline result:
+the headline is E1 by type (14 of 20 potholes, 48 of 59 speed breakers), and E5 becomes the first
+measurement of a pilot. The E5 code stays, tested on synthetic data.
+
+**Thresholds.** `A_MIN` 4.0 and `K_MAD` 6.0 stay (D20). No ride is left to test a new setting on.
+
+**Sample.** `data/sample/` stays empty and the demo stays SYNTHETIC and watermarked (D20). A sample
+from one ride with no confirmed hazards would play no warnings in replay.
+
+**Evidence.** Claude opened every source again on 19 Dec 2026. 13 of 17 rows were found in the
+source and are now `verified: yes`; the column says how each was checked. Changes: E5 is a plan
+("planned an AI survey of 408 km"), not a finished survey; E8 gives the month only; E10 drops "press
+reported 14 Nov"; E11 now quotes the regulation, whose proviso mentions fixing the device on the
+dashboard (this was cut on 17 Dec and is now confirmed), and drops the unconfirmed notification
+number; E12 keeps Apple's "might degrade" for stabilised cameras. E3, E4, E13 and E15 stay `no`
+(blocked or not found) and are not used in the pitch.
+
+**Feed licence.** CC BY 4.0, the value the docs suggested: anyone, including the city and navigation
+apps, may reuse the feed with credit. The feed holds hazard points from riders' jolts, not
+OpenStreetMap data, so ODbL does not apply.
+
+**City contact and wards.** The GCC WhatsApp number and X handle stay empty: they could not be
+checked on an official GCC page, and "Send to the city" works through the share sheet without
+them. No ward boundary file is added; the fix-first list stays on the 1 km grid.
+
+**Costs.** The mount price paid in testing was not recorded, so no price is given. Pilot costs say
+"quote needed" instead of a guess (CLAUDE.md rule 5: no cost estimation).
+
+**Video.** The script no longer needs riding footage. It uses screen recordings (phone standing
+still, real-data map, demo replay with the SYNTHETIC banner) and text cards.
+
+**Still open (owner only).** Team names; Drive links for the video, deck and idea; recording the
+video; a native Tamil review (`TODO(ta-review)` in `web/js/i18n.js`).

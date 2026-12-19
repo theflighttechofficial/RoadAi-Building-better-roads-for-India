@@ -56,9 +56,11 @@ ride, so the feed is never older than the last ride. A consumer polling once an 
 
 ## Licence
 
-TODO(owner): choose the feed licence. Suggested: CC BY 4.0, so anyone can reuse it with credit.
-Until it is chosen, `licence` is `null` and the data must not be presented as openly licensed. Set
-`FEED_LICENCE` in [`bumpahead/config.py`](../bumpahead/config.py) once decided.
+The feed is published under **CC BY 4.0** (<https://creativecommons.org/licenses/by/4.0/>):
+anyone, including the city and navigation apps, may reuse it with credit to BumpAhead. The value
+is `FEED_LICENCE` in [`bumpahead/config.py`](../bumpahead/config.py) and appears as `licence` in
+every feed file (D21). The feed holds hazard points derived from riders' jolts, not OpenStreetMap
+data, so ODbL does not apply to it.
 
 ## Designed to feed
 

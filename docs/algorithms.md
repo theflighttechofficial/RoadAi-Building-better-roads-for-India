@@ -25,7 +25,9 @@ pillion's MARK taps on a ride and writes precision, recall and F1 for each pair 
 `eval/results/calibration_<session>.csv`. It never edits `config.py`: the owner reads the table
 and changes the values by hand.
 
-Calibrated values: TODO(result) from the Ride 1 calibration CSV.
+Calibrated values: not changed yet. Ride 1 sent no raw motion, so it cannot be swept. Ride 2 was
+swept (`eval/results/calibration_036f7478-3f81-4ab9-a1c3-de82e1448232.csv`); the owner kept the
+starting values until another ride can test a new setting (D20).
 
 ## 2. Hazards (server)
 

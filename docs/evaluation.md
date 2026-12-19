@@ -2,8 +2,8 @@
 
 Every number in this file comes from `eval/results/`, written by `make eval` (E1, E3, E4, E5,
 data cost, trial summary) and
-`ml/evaluate.py` (E2). Nothing is typed by hand. Until the field rides are done, results are
-`TODO(result)`.
+`ml/evaluate.py` (E2). Nothing is typed by hand. A result that the rides could not produce is
+marked **not tested**, with the reason; no number is given for it (D21).
 
 When the database has no real rides, `make eval` runs on SYNTHETIC demo data to check the code end
 to end. Those files say `data_source=synthetic` in every row and carry a SYNTHETIC watermark on
@@ -19,9 +19,13 @@ and was on a two-wheeler, so old sessions default to `two_wheeler`.
 
 ## Test route
 
-TODO(owner): the route (5–10 km, Chennai, arterial + residential + one divided stretch), drawn on a
-map, with its length in km. Potholes on it are measured on foot first and logged in
-`eval/field_log.csv` ([how](field-log-howto.md)).
+Planned: one fixed 5–10 km route (arterial, residential and one divided stretch), ridden several
+times, with its potholes measured on foot first and logged in `eval/field_log.csv`
+([how](field-log-howto.md)).
+
+Done: two different routes in west Chennai, 5.875 km (17 Dec) and 4.532 km (19 Dec), close to each
+other but overlapping by only a few metres. No potholes were measured on foot. The routes are not
+drawn here: the bump positions would show where the rides started and ended.
 
 ## Protocols
 
@@ -41,36 +45,62 @@ tested on the ride they were tuned on.
 
 ## Results
 
-**What Ride 1 can and cannot show.** Ride 1 used the Rider privacy level, which sends jolts,
-marker taps and warnings but no GPS track and no raw motion. So for Ride 1:
+**Rides so far.**
 
-- E1 (detection against MARK taps), the data cost and the trial summary are possible, and are
-  reported below.
-- E3 (map against a field log), E4 (warning lead time), E5 (A/B approach speed) and the replay
-  page are **not possible**: each needs the track.
-- The bump thresholds cannot be re-scored on Ride 1, because there is no raw motion to run the
-  detector on again. They stay unchanged until Ride 2 (D19).
+| Ride | Date | Length | Mode | Privacy level | Light, weather |
+|---|---|---|---|---|---|
+| Ride 1 | 17 Dec 2026 | 5.875 km | `ride` | Rider (no track, no raw motion) | After dark, dry |
+| Ride 2, confirmation run | 19 Dec 2026 | 4.532 km | `collect` | Field trial (track and raw motion) | After dark, dry |
 
-Ride 2 uses the Field-trial level, which the ride screen now preselects.
+Both are two-wheeler rides in Chennai with a pillion marking hazards. Lengths come from
+`data_cost.csv` (`km`; one ride at each privacy level).
+
+**What each ride can show.**
+
+- Ride 1 has no GPS track and no raw motion. It counts for E1, the data cost and the trial
+  summary only.
+- Ride 2 has the track and the raw motion. It counts for E1, the Field-trial data cost, the
+  trial summary and calibration.
+- **E3, E4 and E5 are still not possible.** E3 needs `eval/field_log.csv`, which is empty. E4 and
+  E5 need confirmed hazards, and a hazard is confirmed only when two rides hit it. Ride 2 took a
+  different route from Ride 1: only 1 of its 79 jolts lies within 15 m of a Ride 1 jolt. So there
+  are 0 confirmed hazards (`trial_summary.csv`). E5 also needs `ride` and `ride_control` runs on
+  a stored segment, and none were ridden. See D20.
 
 ### E1 — bump detection
 
-From `eval/results/e1_bumps.csv` and `e1_by_type.csv`. Ride 1: 17 Dec 2026, 5.875 km, Chennai,
-after dark, dry, `ride` mode at the Rider level. Two aborted starts a minute earlier (one tap, no
-jolts) count as one miss.
+From `eval/results/e1_bumps.csv` and `e1_by_type.csv`. Thresholds were not changed between the
+rides (D19, D20). "Aborted starts" are two sessions a minute before Ride 1: one tap, no jolts.
 
-| Rides | Jolts | Taps | Matched | Precision | Recall | F1 |
+| Ride | Jolts | Taps | Matched | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|
-| 1 (+2 aborted starts) | 92 | 83 | 53 | 0.576 | 0.639 | 0.606 |
+| Ride 1 | 92 | 82 | 53 | 0.576 | 0.646 | 0.609 |
+| Aborted starts | 0 | 1 | 0 | | 0.000 | |
+| Ride 2 | 79 | 78 | 50 | 0.633 | 0.641 | 0.637 |
+| **All** (N = 3 sessions) | 171 | 161 | 103 | 0.602 | 0.640 | 0.621 |
 
-Day rides and more phone models: TODO(result).
+Both rides were after dark, on one phone model each, so there is no day vs night or phone-model
+split. Day rides and more phone models: not tested.
 
-| Marker type | Markers | Recall | Share of detections |
+Recall by the pillion's marker type, and share of all jolts:
+
+| Marker type | Ride 1 | Ride 2 | All |
 |---|---|---|---|
-| Pothole | 15 | 0.867 (13 of 15) | 0.141 |
-| Speed breaker | 21 | 0.714 (15 of 21) | 0.163 |
-| Other | 47 | 0.532 (25 of 47) | 0.272 |
-| No tap (unmarked) | | | 0.424 (39 of 92) |
+| Pothole | 13 of 14 (0.929) | 1 of 5 (0.200) | 14 of 20 (0.700) |
+| Speed breaker | 15 of 21 (0.714) | 33 of 38 (0.868) | 48 of 59 (0.814) |
+| Other | 25 of 47 (0.532) | 16 of 35 (0.457) | 41 of 82 (0.500) |
+| No tap (share of jolts) | 0.424 | 0.367 | 0.398 |
+
+The "All" pothole row also counts the aborted starts' one pothole tap. Ride 2 had only 5
+pothole taps, so its pothole recall rests on very few cases.
+
+**Calibration on Ride 2** (not an evaluation). `bumpahead calibrate` re-ran the Python detector
+on Ride 2's raw motion for 42 threshold pairs
+(`eval/results/calibration_036f7478-3f81-4ab9-a1c3-de82e1448232.csv`). At the current setting
+(`A_MIN` 4.0, `K_MAD` 6.0) it finds 69 jolts: precision 0.594, recall 0.526, F1 0.558. The best F1
+is at `A_MIN` 3.0, `K_MAD` 10.0: precision 0.652, recall 0.577, F1 0.612. The thresholds were
+not changed (D20). The Python re-run finds fewer jolts than the phone did (69 vs 79) because the
+privacy trim removes the track, and with it the speed, in the first and last 200 m.
 
 ### E2 — camera model
 
@@ -125,33 +155,35 @@ CPU time (`eval/results/e2_latency.csv`): 11.4 ms median per 640 px image with O
 
 ### E3 — map against the field log
 
-Logged potholes TODO(result); found TODO(result); median position error TODO(result) m; precision
-inside the surveyed stretch TODO(result).
+**Not tested.** `eval/field_log.csv` is empty and there are 0 confirmed hazards (D20, D21). No
+recall, precision or position error is given.
 
 ### E4 — warning timing
 
-Passes TODO(result); warned TODO(result); median lead time TODO(result) s; shortest TODO(result) s.
-By speed band (30 / 40 / 50 km/h): TODO(result). False warnings per km: TODO(result).
+**Not tested** on real rides. A warning needs a confirmed hazard, and there are 0 (D20, D21). The
+warning distance at each speed is computed, not measured, in [algorithms.md](algorithms.md).
 
 ### E5 — behaviour (A/B)
 
-Scored only on the confirmed hazards inside the stored A/B segment (`bumpahead segment`, D19);
-`e5` in `summary.md` names the segment and its hazard count.
-
-Headline, last 50 m before a hazard, warnings on vs off: mean speed lower by TODO(result) km/h
-(95 % CI TODO(result)); minimum speed lower by TODO(result) km/h (95 % CI TODO(result));
-N = TODO(result) paired hazards from TODO(result) rides.
-
-Speed drop (100–150 m before minus last 30 m): TODO(result) km/h more with warnings, 95 % CI
-TODO(result). Hard jolts per hazard approached: TODO(result) with warnings, TODO(result) without.
-Heard rate: TODO(result) of TODO(result) warnings played.
+**Not tested.** No `ride` and `ride_control` runs were ridden, no segment is stored and there are
+0 confirmed hazards (D20, D21). The scoring code (paired differences, bootstrap 95 % CI, speed
+drop, hard jolts, heard rate) runs end to end on the SYNTHETIC demo data in `make eval` and in the
+tests, but no real number exists. This is the first measurement a pilot should make
+([pilot-plan.md](pilot-plan.md)).
 
 ### Data cost and trial
 
-Rider level: 5.25 kB per km (1 session, 30,858 bytes over 5.875 km); ₹0.047 per 1,000 km at ₹8.97
-per GB (evidence.md E6). Field-trial level: TODO(result) kB per km. Trial so far: 3 sessions from 2
-browser installs (2 aborted starts), 5.88 km, 76 candidate hazards, 0 confirmed (a second ride over
-the same spots is needed). More riders: TODO(result).
+From `eval/results/data_cost.csv` and `trial_summary.csv`. Rupees use ₹8.97 per GB
+(evidence.md E6).
+
+| Level | Rides | km | Bytes | kB per km | ₹ per 1,000 km |
+|---|---|---|---|---|---|
+| Rider (jolts, taps, warnings) | 1 | 5.875 | 30,858 | 5.25 | 0.047 |
+| Field trial (adds track and raw motion) | 1 | 4.532 | 1,784,713 | 393.80 | 3.53 |
+
+Trial so far: 4 sessions from 3 browser installs (one install made only the 2 aborted starts),
+10.41 km, 135 candidate hazards, 0 confirmed, 0 confirmed by a second rider. A second ride over
+the same spots is needed to confirm any hazard. More riders: not tested.
 
 ## Where it fails
 
@@ -159,14 +191,14 @@ Fill each line with the measured number or "not tested".
 
 | Condition | What happens | Measured |
 |---|---|---|
-| Below 8 km/h | Nothing detected or warned (by design) | TODO(result): share of logged potholes passed below 8 km/h |
-| GPS under flyovers, narrow streets | Hazard position off by several metres; no side hint above 8 m accuracy | TODO(result) from E3 |
-| Loose mount | False jolts | Ride 1: 39 of 92 jolts had no tap within 1.5 s (unmarked bumps and false jolts together); a `collect` ride will separate them |
-| Speed breaker vs pothole | Same jolt; the pillion's marker type or the camera separates them | Ride 1 recall: pothole 13 of 15, speed breaker 15 of 21, other 25 of 47 (`e1_by_type.csv`) |
+| Below 8 km/h | Nothing detected or warned (by design) | Not measured: no field log |
+| GPS under flyovers, narrow streets | Hazard position off by several metres; no side hint above 8 m accuracy | Not measured (E3 not tested) |
+| Loose mount | False jolts | Jolts with no tap within 1.5 s: Ride 1 39 of 92, Ride 2 (`collect`) 29 of 79 (`e1_bumps.csv`, fp). Unmarked bumps and false jolts are still mixed; separating them needs the camera or a second marker |
+| Speed breaker vs pothole | Same jolt; the pillion's marker type or the camera separates them | Both rides: pothole 14 of 20, speed breaker 48 of 59, other 41 of 82 (`e1_by_type.csv`) |
 | First rider | No warning until a second ride confirms | By design |
-| Rain | | Not tested yet: Ride 1 was dry |
+| Rain | | Not tested yet: both rides were dry |
 | Night (camera) | Labels degrade in the dark | MWPD night web photos: 0 of 33 potholes found at the chosen threshold (22 images). Not tested on handlebar frames |
 | Rain (camera) | Wet roads and water-filled potholes | MWPD rain web photos: 4 of 163 potholes found (37 images) |
 | Indian roads (camera) | Most potholes missed at precision 0.8 | RDD2022 India val: 72 of 498 potholes found |
 | Rural roads | | Not tested |
-| Scale | | 1 ride on one route so far; more TODO(result) |
+| Scale | | 2 rides (10.41 km) on two nearby routes, both after dark, one rider; more riders and day rides not tested |

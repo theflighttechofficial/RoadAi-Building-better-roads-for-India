@@ -180,6 +180,34 @@ Next ride: choose the **Field-trial** level and `collect` mode with a pillion ta
 never touches the phone while moving). Then ride the same route in `ride` and `ride_control` modes,
 alternating, and run `.venv\Scripts\bumpahead eval` again.
 
+## Ride 2 (19 Dec 2026)
+
+One `collect` run at the Field-trial level, 15.3 min and 4.5 km, after dark, dry, pillion
+marking, through the Cloudflare tunnel. GPS track, jolts, taps and raw motion all arrived.
+Session `036f7478-3f81-4ab9-a1c3-de82e1448232`; raw motion CSVs in `data/media/<session>/`.
+
+- `bumpahead eval` re-run: E1, data cost (now both levels) and trial summary include Ride 2.
+  README, `docs/evaluation.md`, idea, deck and video script now quote both rides.
+- `e1_by_type.csv` now has rows per ride plus `ALL` (D20).
+- **Different route from Ride 1:** only 1 of 79 jolts is within 15 m of a Ride 1 jolt, so 0
+  hazards are confirmed. E3, E4 and E5 are still empty (D20).
+- `bumpahead calibrate` was run on Ride 2. Best F1 is at `A_MIN` 3.0, `K_MAD` 10.0; the
+  thresholds were **not** changed (D20). Owner decision.
+- The real judges sample was **not** cut: with no confirmed hazards it would show no warnings in
+  replay (D20).
+
+Next: ride the Ride 2 route again in `collect` mode, `bumpahead rebuild`, then from step (b) of
+"Ride 2 protocol" in `docs/ride-day.md`. Then cut the sample with `scripts/make_sample.py`.
+
+## Close-out (19 Dec 2026, night): no more rides (D21)
+
+- E3, E4 and E5 are "not tested" everywhere; no `TODO(result)` is left in the docs.
+- Evidence rechecked: 13 of 17 rows `verified: yes`; the other 4 are not in the pitch.
+- Feed licence CC BY 4.0; homepage links to the GitHub repo.
+- Video script rewritten for screen recordings only (`submission/video_script.md`).
+- Left for the owner: team names (README section 8, deck slide 10, deck outline), the Drive links
+  (`TODO(link)`), recording the video, and a native Tamil review.
+
 ## Done on 17 Dec 2026 (evening)
 
 - E1, data cost and trial filled from Ride 1 in the README, `docs/evaluation.md` and

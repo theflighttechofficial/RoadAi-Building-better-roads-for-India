@@ -1,3 +1,3 @@
 level,vehicle_type,data_source,sessions,km,bytes,kb_per_km,mb_per_km,inr_per_km,inr_per_1000_km,inr_per_gb,price_source
 rider,two_wheeler,real,1,5.875,30858,5.2524,0.0053,0.0,0.0471,8.97,"TRAI press release 127/2026, 2024-25 (docs/evidence.md E6, verified: no)"
-trial,two_wheeler,real,0,,0,,,,,8.97,"TRAI press release 127/2026, 2024-25 (docs/evidence.md E6, verified: no)"
+trial,two_wheeler,real,1,4.532,1784713,393.8025,0.3938,0.0035,3.5324,8.97,"TRAI press release 127/2026, 2024-25 (docs/evidence.md E6, verified: no)"

@@ -11,9 +11,10 @@ already runs. BumpAhead is not one more standalone app; no integration exists ye
 ![Homepage](docs/screenshots/index-1440.png)
 
 > **Status:** Road Safety Hackathon 2027 entry (CoERS + RBG Labs, IIT Madras). The software is
-> complete and tested. One real ride (5.9 km, Chennai, 17 Dec 2026) gives the first detection and
-> data-cost results; the camera model is trained and scored on public data. Results that need
-> repeat rides stay `TODO(result)` until they come from `eval/results/` (`make eval`).
+> complete and tested. Two real rides (10.41 km, Chennai, 17 and 19 Dec 2026) give the first
+> detection and data-cost results; the camera model is trained and scored on public data. Map
+> accuracy (E3), warning timing (E4) and the warnings on/off test (E5) need repeat rides over the
+> same road and are **not tested**: the code for them runs, but no numbers are claimed.
 > Screenshots show **SYNTHETIC** demo data.
 
 **Lineage.** BumpAhead is a ground-up rebuild in the same repository as the owner's earlier Road-AI
@@ -40,15 +41,18 @@ deaths (46.2 %). Sources: MoRTH, *Road Accidents in India 2024*, Tables 3.5, 4.4
 ([docs/evidence.md](docs/evidence.md) E1, E1b, E2). Recording looks uneven between states. So
 BumpAhead does not rest its case on crash totals. It rests on two things:
 
-1. **Measured rider behaviour:** approach speed in the last 50 m before a hazard with warnings on
-   and off, hard jolts, and how often the rider heard the warning (E5, below).
+1. **Rider behaviour, measured rather than assumed:** approach speed in the last 50 m before a
+   hazard with warnings on and off, hard jolts, and how often the rider heard the warning. The
+   test (E5, below) is built and runs end to end, but it needs repeat rides over confirmed
+   hazards. It has not been run on real rides yet; it is the first job of a pilot.
 2. **The interior-road gap:** after the 2026 rains GCC found 14,587 potholes, 11,993 of them (82 %)
    on interior roads (DT Next, 30 Nov 2026 figures; evidence.md E3b). Camera surveys cover a few
-   hundred kilometres of road (E5). A survey vehicle visits a road now and then. Riders cross it
+   hundred kilometres of road (evidence.md E5). A survey vehicle visits a road now and then. Riders cross it
    every day, at near-zero marginal cost.
 
-Speed breakers hit the same riders, so they are hazards too. Field evidence from our route:
-TODO(result) from `eval/field_log.csv` (N potholes on an X km route, depths, photos).
+Speed breakers hit the same riders, so they are hazards too. On our two test rides the pillion
+marked 20 potholes and 59 speed breakers over 10.41 km (`eval/results/e1_by_type.csv`). No
+potholes were measured on foot (`eval/field_log.csv` is empty).
 
 ## 2. Solution overview
 
@@ -115,7 +119,8 @@ BumpAhead publishes confirmed hazards as open GeoJSON and CSV (`/api/feed/hazard
 
 On the map, "Send to the city" builds a pre-filled WhatsApp, X or share-sheet message for one
 hazard. The person sends it; nothing is posted automatically. The city's WhatsApp number and X
-handle are empty until verified on GCC's official site (TODO(owner)).
+handle are left empty on purpose: they must be checked on GCC's official site before a pilot.
+Until then the message goes through the phone's share sheet, and the person picks the recipient.
 
 ### Privacy by design
 
@@ -186,13 +191,14 @@ Hardware per rider:
 | Item | Cost |
 |---|---|
 | The rider's own Android phone or iPhone | ₹0 extra |
-| Rigid handlebar mount | TODO(cost): the price actually paid for the mount used in testing |
-| Earphone (optional, for noisy roads) | TODO(cost) |
+| Rigid handlebar mount | Bought separately; the price paid was not recorded |
+| Earphone (optional, for noisy roads) | The rider's own; nothing to buy |
 
 Server: one small virtual machine or a free hosting tier for a pilot corridor. Data per km is
-measured, not claimed: Rider level 5.25 kB per km (30,858 bytes over 5.875 km, one ride),
-Field-trial level TODO(result) kB per km (`eval/results/data_cost.csv`, from real uploads). At
-TRAI's ₹8.97 per GB (evidence.md E6), that is ₹0.047 per 1,000 km of riding. Full credits: [CREDITS.md](CREDITS.md).
+measured, not claimed (`eval/results/data_cost.csv`, from real uploads): Rider level 5.25 kB per
+km (30,858 bytes over 5.875 km, one ride); Field-trial level, which adds the GPS track and raw
+motion, 393.80 kB per km (1,784,713 bytes over 4.532 km, one ride). At TRAI's ₹8.97 per GB
+(evidence.md E6), that is ₹0.047 per 1,000 km at the Rider level and ₹3.53 at the Field-trial level. Full credits: [CREDITS.md](CREDITS.md).
 
 ## 6. Results
 
@@ -204,12 +210,12 @@ car damps jolts, so a car result is not a two-wheeler result.
 
 | ID | Question | Result |
 |---|---|---|
-| E5 | **Do warned riders slow down more?** (headline) | Last 50 m before a hazard, warnings on vs off: mean speed TODO(result) km/h lower, minimum speed TODO(result) km/h lower, 95 % CI TODO(result), N TODO(result) hazards. Hard jolts per hazard TODO(result) on vs TODO(result) off. Heard rate TODO(result) of N TODO(result) warnings |
-| E1 | Does the phone find the jolts the pillion marks? | **Ride 1** (5.9 km, Chennai, after dark, dry, 17 Dec 2026): 92 jolts detected, 83 MARK taps, 53 matched within 1.5 s. Precision 0.576, recall 0.639, F1 0.606. Recall by marked type: **pothole 13 of 15 (0.867)**, speed breaker 15 of 21 (0.714), other 25 of 47 (0.532). N = 1 ride plus 2 aborted starts (one tap, no jolts, counted as a miss). Day rides: TODO(result). Source: `e1_bumps.csv`, `e1_by_type.csv` |
+| E5 | Do warned riders slow down more? | **Not tested.** It needs alternating warnings-on and warnings-off runs over confirmed hazards, and no hazard is confirmed yet. The scoring code runs end to end on synthetic data (`make eval`); no real number is claimed. First task of a pilot |
+| E1 | Does the phone find the jolts the pillion marks? | **2 rides** in Chennai, both after dark and dry: Ride 1 (5.9 km, 17 Dec 2026) and Ride 2 (4.5 km, 19 Dec 2026), plus 2 aborted starts (one tap, no jolts). Together: 171 jolts detected, 161 MARK taps, 103 matched within 1.5 s. Precision 0.602, recall 0.640, F1 0.621. Per ride: F1 0.609 (Ride 1), 0.637 (Ride 2). Recall by marked type: pothole 14 of 20 (0.700; Ride 1 13 of 14, Ride 2 1 of 5), **speed breaker 48 of 59 (0.814)**, other 41 of 82 (0.500). Day rides: not tested. Source: `e1_bumps.csv`, `e1_by_type.csv` |
 | E2 | Does the camera model label potholes and cracks? | Chosen model: YOLO26n (`bumpahead_camera.pt`), picked on RDD2022 India val pothole mAP50 (0.434 vs 0.409 for YOLO11n); the two tie on the motorbike set (0.9052 vs 0.9048). **RDD2022 India val** (1,200 images, car windshield view): pothole mAP50 0.434 (N = 498 boxes), crack 0.514 (N = 517); at precision 0.8, it finds 72 of 498 potholes. Leakage-free subset (674 images): pothole 0.353 (N = 214). **Held-out motorbike test set** (RDD2022 China_MotorBike, 600 images), *optimistic upper bound, sequence leakage possible*: 188 of 600 held-out images (31.3 %) have a near-duplicate in train (`e2_leakage.csv`, D18). Pothole mAP50 0.905 (N = 88), crack 0.886 (N = 1,375); at the chosen threshold, pothole precision 0.938, recall 0.682 (95 % CI 0.579–0.770). Leakage-free subset (284 images): pothole 0.872 (N = 46). **MWPD web photos** (test only, never trained on): pothole mAP50 0.061 (357 images, 865 boxes); night 0.054 (22 images, 33 boxes); rain 0.076 (37 images, 163 boxes). CPU time: 11.4 ms per 640 px image (ONNX Runtime, Intel i7-14650HX). Previous baseline: not scored (the Road-AI weights were not on the training machine). Own Chennai handlebar frames: not tested (no footage, D16). Sources: `e2_vision.csv`, `e2_operating.csv`, `e2_latency.csv`, `e2_leakage.csv` |
-| E3 | Does the map match potholes measured on foot? | Found TODO(result) of N logged potholes; median position error TODO(result) m |
-| E4 | Do warnings come early enough? | Median lead time TODO(result) s at 30 / 40 / 50 km/h; false warnings per km TODO(result) |
-| Trial | Who rode? | So far: 1 ride, 5.88 km (3 sessions from 2 browser installs, 2 of them aborted starts). 76 candidate hazards, 0 confirmed: confirmation needs a second ride over the same spots. TODO(result) after more rides (`trial_summary.csv`) |
+| E3 | Does the map match potholes measured on foot? | **Not tested.** No potholes were measured on foot (`eval/field_log.csv` is empty) and no hazard is confirmed |
+| E4 | Do warnings come early enough? | **Not tested** on real rides: a warning needs a confirmed hazard, and the two rides took different routes. The warning distances are worked out in [docs/algorithms.md](docs/algorithms.md) |
+| Trial | Who rode? | So far: 2 rides, 10.41 km (4 sessions from 3 browser installs; one install made only the 2 aborted starts). 135 candidate hazards, 0 confirmed: the two rides took different routes, and confirmation needs a second ride over the same spots (`trial_summary.csv`) |
 
 ### Where it fails
 
@@ -218,15 +224,16 @@ Known limits, with numbers where the rides so far give them:
 - **Slow traffic:** below 8 km/h nothing is detected or warned (by design: it ignores walking and
   stop-go traffic). Potholes in jams are missed.
 - **GPS error** under flyovers, in narrow streets and near tall buildings: hazards shift by several
-  metres and the left/right hint is dropped when accuracy is worse than 8 m. TODO(result) from E3.
-- **Loose mounts** shake and cause false jolts. A rigid mount is required. In Ride 1, 39 of 92
-  jolts had no MARK tap within 1.5 s. Some are bumps nobody marked, some are false jolts; a
-  `collect` ride with a dedicated pillion will separate them (TODO(result)).
+  metres and the left/right hint is dropped when accuracy is worse than 8 m. Not measured (E3 not tested).
+- **Loose mounts** shake and cause false jolts. A rigid mount is required. Jolts with no MARK
+  tap within 1.5 s: 39 of 92 in Ride 1 and 29 of 79 in Ride 2. Some are bumps nobody marked,
+  some are false jolts; the taps alone cannot tell them apart.
 - **Speed breakers and potholes** both give jolts. The pillion's marker type or the camera tells
-  them apart; with neither, a hazard is called a pothole. In Ride 1 the phone caught 13 of 15
-  marked potholes but only 25 of 47 "other" bumps, which are smaller (`e1_by_type.csv`).
+  them apart; with neither, a hazard is called a pothole. Over both rides the phone caught 14 of
+  20 marked potholes and 48 of 59 speed breakers, but only 41 of 82 "other" bumps, which are
+  smaller (`e1_by_type.csv`).
 - **First rider gets no warning:** a hazard needs two rides (or a confident camera label) to confirm.
-- **Rain:** not tested yet. Ride 1 was dry (the rider set "raining: no").
+- **Rain:** not tested yet. Both rides were dry (the rider set "raining: no").
 - **Camera on Indian roads:** at the threshold that keeps precision at 0.8, the camera model finds
   72 of 498 potholes in RDD2022 India val (car windshield view). It finds 60 of 88 on the
   motorbike test set, but that set shares near-duplicate scenes with training (31 % of images), so
@@ -237,8 +244,8 @@ Known limits, with numbers where the rides so far give them:
   frames, so the gap is partly the photo style, not only the light or weather. The camera view of
   a handlebar phone in Chennai is not tested.
 - **Rural roads:** not tested.
-- **Scale of testing:** small. One ride (5.9 km) on one route in Chennai so far; more rides
-  TODO(result).
+- **Scale of testing:** small. Two rides (10.41 km) on two nearby routes in Chennai, both after
+  dark, one rider and one pillion. Day rides, more riders and more phone models are not tested.
 - **Danger score** weights are a starting point, not fitted to crash data.
 - **Crash cross-check:** planned with eDAR crash data in a pilot (`bumpahead import-crashes`). Not
   tested: no crash data has been imported, and BumpAhead never makes any up.
